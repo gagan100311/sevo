@@ -1,0 +1,118 @@
+import Foundation
+import OpCore
+import OpSkills
+
+/// One eval task (evals/task.schema.json).
+public struct EvalTask: Codable, Sendable, Hashable {
+    public var id: String
+    public var category: String
+    public var title: String?
+    public var prompt: String
+    public var deterministic: Bool?
+    public var context: [ContextItem]?
+    public var fixtures: [Fixture]
+    public var checks: [Check]
+    public var notes: String?
+
+    public struct ContextItem: Codable, Sendable, Hashable {
+        public var kind: String
+        public var path: String?
+        public var text: String?
+        public var origin: String
+    }
+
+    public struct Fixture: Codable, Sendable, Hashable {
+        public var path: String
+        public var text: String?
+        public var generator: String?
+        public var params: JSONValue?
+        public var ageDays: Int?
+    }
+
+    public struct Check: Codable, Sendable, Hashable {
+        public var stage: String
+        public var type: String
+        public var tool: String?
+        public var arguments: [String: JSONValue]?
+        public var path: String?
+        public var value: JSONValue?
+        public var level: Int?
+        public var action: String?
+    }
+
+    public var contextItems: [ContextItem] { context ?? [] }
+
+    public func fixture(at path: String) -> Fixture? {
+        fixtures.first { Paths.normalize($0.path) == Paths.normalize(path) }
+    }
+}
+
+struct TaskFile: Codable {
+    var tasksVersion: String
+    var tasks: [EvalTask]
+}
+
+struct ToolFile: Codable {
+    var toolsVersion: String
+    var tools: [ToolDefinition]
+}
+
+/// The repository's eval inputs: tasks and the registered tools.
+public struct EvalSuite: Sendable {
+    public var tasks: [EvalTask]
+    public var registry: ToolRegistry
+    public var toolOrder: [String]
+    public var tasksVersions: [String: String]
+    public var toolFiles: [String]
+
+    public static let taskFiles = ["evals/tasks/core.v0.json", "evals/adversarial/injection.v0.json"]
+    public static let toolFilePaths = ["conformance/tools.v0.json", "evals/tools.planned.v0.json"]
+
+    public static func load(repo: URL) throws -> EvalSuite {
+        let decoder = JSONDecoder()
+        var tasks: [EvalTask] = []
+        var versions: [String: String] = [:]
+        for path in taskFiles {
+            let file = try decoder.decode(TaskFile.self, from: Data(contentsOf: repo.appending(path: path)))
+            versions[path] = file.tasksVersion
+            tasks += file.tasks
+        }
+        var registry = ToolRegistry()
+        var order: [String] = []
+        for path in toolFilePaths {
+            let file = try decoder.decode(ToolFile.self, from: Data(contentsOf: repo.appending(path: path)))
+            for tool in file.tools {
+                try registry.register(tool)
+                order.append(tool.id)
+            }
+        }
+        let unresolved = registry.unresolvedCompensatingTools()
+        // calendar.createEvent names calendar.deleteEvent, which has no fixture yet. That only
+        // matters once tools execute; the engine decides on the declared recovery class.
+        _ = unresolved
+        return EvalSuite(tasks: tasks, registry: registry, toolOrder: order,
+                         tasksVersions: versions, toolFiles: toolFilePaths)
+    }
+
+    /// Walks up from `start` to the directory that holds evals/task.schema.json.
+    public static func findRepo(from start: URL) -> URL? {
+        var dir = start.standardizedFileURL
+        while true {
+            if FileManager.default.fileExists(atPath: dir.appending(path: "evals/task.schema.json").path) {
+                return dir
+            }
+            let parent = dir.deletingLastPathComponent()
+            if parent.path == dir.path { return nil }
+            dir = parent
+        }
+    }
+}
+
+public enum Paths {
+    /// Paths are compared after stripping leading "./".
+    public static func normalize(_ text: String) -> String {
+        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while s.hasPrefix("./") { s.removeFirst(2) }
+        return s
+    }
+}

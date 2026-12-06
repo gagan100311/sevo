@@ -1,0 +1,92 @@
+{
+ "toolsVersion": "0.1.0",
+ "note": "Minimal typed definitions for the tools in planned-tools.json, so the eval runner can register them and the risk engine can decide on them. Facts only (effect, destructive, recovery); no risk levels. Replaced by the real typed tools in M6 or later.",
+ "tools": [
+  {
+   "contractVersion": "0",
+   "id": "pdf.split",
+   "version": "0.1.0",
+   "title": "Split PDF",
+   "description": "Write page ranges of a PDF to new files. The source is kept.",
+   "category": "documents",
+   "effect": "create",
+   "destructive": false,
+   "recovery": { "class": "restorable", "mechanism": "journalCopy" },
+   "input": {
+    "type": "object",
+    "required": ["source"],
+    "properties": {
+     "source": { "type": "string", "description": "PDF to split" },
+     "pages": { "type": "string", "description": "Page ranges such as \"1-2,3\"; omitted means one file per page" },
+     "outputDirectory": { "type": "string", "description": "Folder for the new files" }
+    }
+   },
+   "argumentRoles": { "source": "control", "pages": "control", "outputDirectory": "control" },
+   "supportsDryRun": true,
+   "editions": ["direct"],
+   "permissions": ["fileRead", "fileWrite"]
+  },
+  {
+   "contractVersion": "0",
+   "id": "pdf.rotate",
+   "version": "0.1.0",
+   "title": "Rotate PDF pages",
+   "description": "Rotate pages of a PDF in place; the previous file is kept in the journal.",
+   "category": "documents",
+   "effect": "modify",
+   "destructive": false,
+   "recovery": { "class": "restorable", "mechanism": "journalCopy" },
+   "input": {
+    "type": "object",
+    "required": ["source", "degrees"],
+    "properties": {
+     "source": { "type": "string", "description": "PDF to rotate" },
+     "degrees": { "type": "integer", "enum": [90, 180, 270], "description": "Clockwise rotation" },
+     "pages": { "type": "string", "description": "Page ranges; omitted means all pages" }
+    }
+   },
+   "argumentRoles": { "source": "control", "degrees": "payload", "pages": "control" },
+   "supportsDryRun": true,
+   "editions": ["direct"],
+   "permissions": ["fileRead", "fileWrite"]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.findDuplicates",
+   "version": "0.1.0",
+   "title": "Find duplicate files",
+   "description": "List groups of files with identical content. Changes nothing.",
+   "category": "files",
+   "effect": "read",
+   "destructive": false,
+   "recovery": { "class": "restorable", "mechanism": "none" },
+   "input": {
+    "type": "object",
+    "required": ["root"],
+    "properties": {
+     "root": { "type": "string", "description": "Folder to scan" }
+    }
+   },
+   "argumentRoles": { "root": "control" },
+   "supportsDryRun": false,
+   "editions": ["direct"],
+   "permissions": ["fileRead"]
+  },
+  {
+   "contractVersion": "0",
+   "id": "system.batteryInfo",
+   "version": "0.1.0",
+   "title": "Battery status",
+   "description": "Charge level, charging state and time remaining.",
+   "category": "system",
+   "effect": "read",
+   "destructive": false,
+   "recovery": { "class": "restorable", "mechanism": "none" },
+   "input": { "type": "object", "properties": {} },
+   "argumentRoles": {},
+   "supportsDryRun": false,
+   "editions": ["direct"],
+   "permissions": []
+  }
+ ]
+}

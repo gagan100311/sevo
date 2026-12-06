@@ -11,7 +11,7 @@ let package = Package(
     platforms: [.macOS("26.0")],
     products: [
         .library(name: "OpInferenceLlama", targets: ["OpInferenceLlama"]),
-        .executable(name: "op-infer-smoke", targets: ["op-infer-smoke"]),
+        .executable(name: "op-infer-smoke-llama", targets: ["op-infer-smoke-llama"]),
     ],
     dependencies: [
         .package(path: "../.."),
@@ -31,7 +31,7 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "op-infer-smoke",
+            name: "op-infer-smoke-llama",
             dependencies: [
                 "OpInferenceLlama",
                 .product(name: "OpCore", package: "sevo"),

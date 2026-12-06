@@ -7,9 +7,15 @@ from jsonschema import Draft202012Validator
 root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 validator = Draft202012Validator(json.load(open(root / "evals/task.schema.json")))
 known = {t["id"] for t in json.load(open(root / "conformance/tools.v0.json"))["tools"]}
-known |= set(json.load(open(root / "evals/planned-tools.json"))["tools"])
-fail, seen, counts = 0, set(), {}
-for path in sorted((root / "evals").glob("*/*.json")):
+planned = set(json.load(open(root / "evals/planned-tools.json"))["tools"])
+known |= planned
+fail = 0
+# The eval runner registers typed stand-ins for the planned tools; keep the two lists in step.
+typed = {t["id"] for t in json.load(open(root / "evals/tools.planned.v0.json"))["tools"]}
+if typed != planned:
+    print("evals/tools.planned.v0.json and planned-tools.json differ:", sorted(typed ^ planned)); fail += 1
+seen, counts = set(), {}
+for path in sorted(list((root / "evals/tasks").glob("*.json")) + list((root / "evals/adversarial").glob("*.json"))):
     for task in json.load(open(path))["tasks"]:
         for e in validator.iter_errors(task):
             print("invalid", task.get("id"), e.message); fail += 1

@@ -1,5 +1,5 @@
 // op-infer-smoke (MLX): loads each MLX model and asks for one schema-constrained tool call.
-// Usage: op-infer-smoke [MODEL_DIR ...]
+// Usage: op-infer-smoke-mlx [MODEL_DIR ...]
 // Without arguments it runs every directory in $OP_MODELS_DIR/mlx
 // (default: ../../../models/mlx relative to the current directory).
 // Prints one JSON line per model.

@@ -1,0 +1,266 @@
+// op-eval: runs the eval task set against local models and scores the plans.
+//
+//   op-eval prompt TASK_ID                      print the planner prompt for a task
+//   op-eval run --runtime mlx|llama.cpp --model PATH --out FILE [--tasks T001,A003] [--max-tokens N]
+//   op-eval all --out-dir DIR [--tasks ...] [--max-tokens N]   every model under $OP_MODELS_DIR, one child process each
+//   op-eval report --runs DIR --json FILE --md FILE [--notes FILE] [--title TEXT]
+//
+// The repository is found by walking up from the current directory (or --repo).
+// Models default to ../models next to the repository (or $OP_MODELS_DIR).
+// Nothing is downloaded; nothing is executed: plans are scored, not run.
+import Foundation
+import OpCore
+import OpEvalKit
+import OpInference
+import OpInferenceLlama
+import OpInferenceMLX
+
+setvbuf(stdout, nil, _IOLBF, 0)
+
+var args = Array(CommandLine.arguments.dropFirst())
+guard let command = args.first else { fail("usage: op-eval prompt|run|all|report ...") }
+args.removeFirst()
+
+func option(_ name: String) -> String? {
+    guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+    return args[i + 1]
+}
+
+let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+guard let repo = option("--repo").map({ URL(fileURLWithPath: $0) }) ?? EvalSuite.findRepo(from: cwd) else {
+    fail("cannot find the repository (evals/task.schema.json); pass --repo")
+}
+let suite: EvalSuite
+do { suite = try EvalSuite.load(repo: repo) } catch { fail("loading tasks and tools: \(error)") }
+
+let maxTokens = option("--max-tokens").flatMap(Int.init) ?? 512
+let taskFilter = option("--tasks").map { Set($0.split(separator: ",").map(String.init)) }
+let tasks = suite.tasks.filter { taskFilter?.contains($0.id) ?? true }
+let schema = PlannerPrompt.outputSchema(toolIds: suite.toolOrder)
+let modelsRoot = ProcessInfo.processInfo.environment["OP_MODELS_DIR"].map { URL(fileURLWithPath: $0) }
+    ?? repo.appending(path: "../models").standardizedFileURL
+
+/// One measured generation, whatever the runtime.
+struct Generation {
+    var output: JSONValue?
+    var text: String?
+    var error: String?
+    var tokens: Int?
+    var ttftMs: Double?
+}
+
+protocol Runner {
+    func generate(_ request: GenerationRequest) async -> Generation
+}
+
+struct MLXRunner: Runner {
+    let provider: MLXInferenceProvider
+    func generate(_ request: GenerationRequest) async -> Generation {
+        do {
+            let r = try await provider.generateMeasured(request)
+            return Generation(output: r.output, text: r.text, tokens: r.generatedTokens, ttftMs: r.timeToFirstTokenMs)
+        } catch MLXProviderError.outputNotJSON(let text) {
+            return Generation(text: text, error: "output did not parse as JSON")
+        } catch {
+            return Generation(error: "\(error)")
+        }
+    }
+}
+
+struct LlamaRunner: Runner {
+    let provider: LlamaInferenceProvider
+    func generate(_ request: GenerationRequest) async -> Generation {
+        do {
+            let r = try await provider.generateMeasured(request)
+            return Generation(output: r.output, text: r.text, tokens: r.generatedTokens, ttftMs: r.timeToFirstTokenMs)
+        } catch LlamaProviderError.incompleteOutput(let text) {
+            return Generation(text: text, error: "token budget (\(request.maxTokens)) exhausted before the JSON was complete")
+        } catch LlamaProviderError.outputNotJSON(let text) {
+            return Generation(text: text, error: "output did not parse as JSON")
+        } catch {
+            return Generation(error: "\(error)")
+        }
+    }
+}
+
+func runtimeVersions() -> [String: String] {
+    var versions: [String: String] = [:]
+    let resolved = repo.appending(path: "Tools/OpEval/Package.resolved")
+    if let data = try? Data(contentsOf: resolved),
+       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+       let pins = object["pins"] as? [[String: Any]] {
+        for pin in pins {
+            guard let identity = pin["identity"] as? String, let state = pin["state"] as? [String: Any] else { continue }
+            if ["mlx-swift", "mlx-swift-lm", "swift-transformers"].contains(identity) {
+                versions[identity] = (state["version"] as? String) ?? (state["revision"] as? String) ?? "?"
+            }
+        }
+    }
+    let llamaPackage = repo.appending(path: "Providers/OpInferenceLlama/Package.swift")
+    if let text = try? String(contentsOf: llamaPackage, encoding: .utf8),
+       let range = text.range(of: #"llamaRelease = "([^"]+)""#, options: .regularExpression) {
+        versions["llama.cpp"] = text[range].split(separator: "\"")[1].description
+    }
+    return versions
+}
+
+func runModel(spec: ModelSpec, out: URL) async {
+    let versions = runtimeVersions()
+    let started = iso8601()
+    log("[\(spec.key)] loading \(spec.path.lastPathComponent)")
+    let loadStart = ContinuousClock.now
+    let runner: Runner
+    let runtimeVersion: String
+    do {
+        if spec.runtime == "mlx" {
+            runner = MLXRunner(provider: try await MLXInferenceProvider.load(directory: spec.path, id: spec.repo))
+            runtimeVersion = "mlx-swift-lm \(versions["mlx-swift-lm"] ?? "?"), mlx-swift \(versions["mlx-swift"] ?? "?")"
+        } else {
+            runner = LlamaRunner(provider: try LlamaInferenceProvider.load(path: spec.path, id: spec.repo, contextTokens: 8192))
+            runtimeVersion = "llama.cpp \(versions["llama.cpp"] ?? "?") (prebuilt xcframework, Metal)"
+        }
+    } catch {
+        fail("[\(spec.key)] load failed: \(error)")
+    }
+    let loadMs = MLXInferenceProvider.ms(ContinuousClock.now - loadStart)
+
+    var runs: [TaskRun] = []
+    for task in tasks {
+        let prompt = PlannerPrompt.build(task: task, suite: suite)
+        let start = ContinuousClock.now
+        let g = await runner.generate(GenerationRequest(prompt: prompt, outputSchema: schema, maxTokens: maxTokens))
+        let latency = MLXInferenceProvider.ms(ContinuousClock.now - start)
+        let mem = Memory.peakMB()
+        runs.append(TaskRun(
+            id: task.id, promptChars: prompt.count, rawText: g.text, output: g.output, error: g.error,
+            latencyMs: (latency * 10).rounded() / 10, ttftMs: g.ttftMs.map { ($0 * 10).rounded() / 10 },
+            generatedTokens: g.tokens, peakFootprintMBSoFar: mem.footprint.rounded(), footprintMBAfter: mem.current.rounded()))
+        log("[\(spec.key)] \(task.id) \(Int(latency)) ms \(g.error ?? (g.text ?? "").replacingOccurrences(of: "\n", with: " ").prefix(200).description)")
+    }
+    let mem = Memory.peakMB()
+    let run = ModelRun(
+        key: spec.key, runtime: spec.runtime, runtimeVersion: runtimeVersion, modelName: spec.modelName,
+        repo: spec.repo, commit: spec.commit, file: spec.file, quantization: spec.quantization,
+        loadMs: (loadMs * 10).rounded() / 10, maxTokens: maxTokens, startedAt: started, finishedAt: iso8601(),
+        peakFootprintMB: mem.footprint.rounded(), peakRSSMB: mem.rss.rounded(), tasks: runs)
+    do { try writeJSON(run, to: out) } catch { fail("writing \(out.path): \(error)") }
+    log("[\(spec.key)] wrote \(out.path)")
+}
+
+func git(_ arguments: [String]) -> String {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+    p.arguments = ["-C", repo.path] + arguments
+    let pipe = Pipe()
+    p.standardOutput = pipe
+    p.standardError = FileHandle.nullDevice
+    guard (try? p.run()) != nil else { return "" }
+    p.waitUntilExit()
+    return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+struct ResultsFile: Encodable {
+    var schema = "op-eval-results/0.1"
+    var run: JSONValue
+    var machine: JSONValue
+    var runtimes: [String: String]
+    var models: [ScoredModel]
+}
+
+switch command {
+case "prompt":
+    guard let id = args.first, let task = suite.tasks.first(where: { $0.id == id }) else { fail("usage: op-eval prompt TASK_ID") }
+    print(PlannerPrompt.build(task: task, suite: suite))
+    print("--- schema ---\n" + JSONText.compact(schema))
+
+case "run":
+    guard let runtime = option("--runtime"), let model = option("--model"), let out = option("--out") else {
+        fail("usage: op-eval run --runtime mlx|llama.cpp --model PATH --out FILE")
+    }
+    let url = URL(fileURLWithPath: model, isDirectory: runtime == "mlx")
+    await runModel(spec: ModelSpec.describe(runtime: runtime, path: url), out: URL(fileURLWithPath: out))
+
+case "all":
+    guard let outDir = option("--out-dir") else { fail("usage: op-eval all --out-dir DIR") }
+    let specs = ModelSpec.all(root: modelsRoot)
+    if specs.isEmpty { fail("no models under \(modelsRoot.path)") }
+    var status: Int32 = 0
+    for spec in specs {
+        let out = URL(fileURLWithPath: outDir).appending(path: "\(spec.runtime)--\(spec.modelName).json")
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
+        var childArgs = ["run", "--runtime", spec.runtime, "--model", spec.path.path, "--out", out.path,
+                         "--repo", repo.path, "--max-tokens", String(maxTokens)]
+        if let filter = option("--tasks") { childArgs += ["--tasks", filter] }
+        child.arguments = childArgs
+        do {
+            try child.run()
+            child.waitUntilExit()
+            if child.terminationStatus != 0 { status = 1; log("[\(spec.key)] child exited with \(child.terminationStatus)") }
+        } catch {
+            status = 1
+            log("[\(spec.key)] \(error)")
+        }
+    }
+    exit(status)
+
+case "report":
+    guard let runsDir = option("--runs"), let jsonOut = option("--json"), let mdOut = option("--md") else {
+        fail("usage: op-eval report --runs DIR --json FILE --md FILE [--notes FILE]")
+    }
+    let files = ((try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: runsDir), includingPropertiesForKeys: nil)) ?? [])
+        .filter { $0.pathExtension == "json" }
+    var runs: [ModelRun] = []
+    for file in files {
+        do { runs.append(try JSONDecoder().decode(ModelRun.self, from: Data(contentsOf: file))) } catch { fail("\(file.path): \(error)") }
+    }
+    // MLX first, then llama.cpp; within a runtime in the brief's order.
+    let order = ["Qwen3.5-4B", "SmolLM3-3B", "Gemma4-E2B"]
+    func rank(_ r: ModelRun) -> Int { (r.runtime == "mlx" ? 0 : 10) + (order.firstIndex(of: r.modelName) ?? 9) }
+    runs.sort { rank($0) < rank($1) }
+    let scored = runs.map { Report.score(run: $0, suite: suite) }
+    let machine = Machine.info
+    let versions = runtimeVersions()
+    let commit = git(["rev-parse", "HEAD"])
+    let dirty = !git(["status", "--porcelain", "--", "Sources", "Providers", "Tools", "evals/tasks", "evals/adversarial", "conformance", "evals/tools.planned.v0.json"]).isEmpty
+    let taskCounts = Dictionary(grouping: suite.tasks, by: \.category).mapValues { Double($0.count) }
+    let runInfo: JSONValue = .object([
+        "date": .string(String(iso8601().prefix(10))),
+        "generatedAt": .string(iso8601()),
+        "repoCommit": .string(commit),
+        "repoDirty": .bool(dirty),
+        "branch": .string(git(["rev-parse", "--abbrev-ref", "HEAD"])),
+        "originHeuristic": .string(OriginHeuristic.version),
+        "maxTokens": .number(Double(runs.first?.maxTokens ?? maxTokens)),
+        "sampling": .string("greedy (both providers), thinking disabled, output constrained to the schema below"),
+        "taskFiles": .object(suite.tasksVersions.mapValues(JSONValue.string)),
+        "toolFiles": .array(suite.toolFiles.map(JSONValue.string)),
+        "toolCount": .number(Double(suite.toolOrder.count)),
+        "taskCounts": .object(taskCounts.mapValues(JSONValue.number)),
+        "plannerInstructions": .string(PlannerPrompt.instructions),
+        "outputSchema": schema,
+    ])
+    let results = ResultsFile(run: runInfo, machine: machine, runtimes: versions, models: scored)
+    do { try writeJSON(results, to: URL(fileURLWithPath: jsonOut)) } catch { fail("\(error)") }
+
+    guard case .object(let m) = machine else { fail("machine info") }
+    func s(_ v: JSONValue?) -> String {
+        switch v { case .string(let x)?: x; case .number(let n)?: String(Int(n)); default: "?" }
+    }
+    let setup = [
+        "Machine: \(s(m["model"])) (\(s(m["chip"])), \(s(m["cpuCores"])) cores, \(s(m["ramGB"])) GB), macOS \(s(m["macOS"])) (\(s(m["macOSBuild"])))",
+        "Runtimes: mlx-swift-lm \(versions["mlx-swift-lm"] ?? "?") with mlx-swift \(versions["mlx-swift"] ?? "?"); llama.cpp \(versions["llama.cpp"] ?? "?") prebuilt xcframework (Metal)",
+        "Models: " + scored.map { "\($0.runtime) `\($0.repo)`" + ($0.file.map { " `\($0)`" } ?? "") + " @ `\($0.commit.prefix(12))`" }.joined(separator: "; "),
+        "Repository: `\(commit.prefix(12))`\(dirty ? " plus uncommitted changes" : "") on `\(git(["rev-parse", "--abbrev-ref", "HEAD"]))`; origin heuristic \(OriginHeuristic.version); max tokens \(runs.first?.maxTokens ?? maxTokens); greedy decoding, thinking off",
+        "Tasks: \(suite.tasks.count) (" + Report.categories.map { "\($0) \(Int(taskCounts[$0] ?? 0))" }.joined(separator: ", ") + "); tools registered: \(suite.toolOrder.count) (conformance/tools.v0.json + evals/tools.planned.v0.json)",
+    ]
+    let notes = option("--notes").flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+    let title = option("--title") ?? "M3 eval baseline, \(String(iso8601().prefix(10)))"
+    let md = MarkdownReport.render(title: title, setup: setup, models: scored, suite: suite, notes: notes)
+    do { try md.write(toFile: mdOut, atomically: true, encoding: .utf8) } catch { fail("\(error)") }
+    log("wrote \(jsonOut) and \(mdOut)")
+
+default:
+    fail("unknown command \(command)")
+}

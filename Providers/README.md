@@ -33,18 +33,18 @@ MLX's Metal shaders are not compiled by `swift build`, so build the MLX package 
 
 ```sh
 cd Providers/OpInferenceMLX
-xcodebuild -scheme op-infer-smoke -destination 'platform=macOS,arch=arm64' \
+xcodebuild -scheme op-infer-smoke-mlx -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath .build-xcode -configuration Release \
   -skipMacroValidation -skipPackagePluginValidation build
-.build-xcode/Build/Products/Release/op-infer-smoke            # every model in models/mlx
+.build-xcode/Build/Products/Release/op-infer-smoke-mlx           # every model in models/mlx
 
 cd ../OpInferenceLlama
 swift build -c release && swift test
-.build/release/op-infer-smoke                                  # every .gguf in models/gguf
+.build/release/op-infer-smoke-llama                                 # every .gguf in models/gguf
 ```
 
-`op-infer-smoke` asks each model for one tool call ("merge report.pdf and
-appendix.pdf into combined.pdf") constrained to a `{tool, arguments}` schema.
+`op-infer-smoke-mlx` and `op-infer-smoke-llama` ask each model for one tool call ("merge report.pdf
+and appendix.pdf into combined.pdf") constrained to a `{tool, arguments}` schema.
 It prints one JSON line per model, with these fields:
 
 - `load_ms`: time to load the model.
@@ -55,6 +55,9 @@ It prints one JSON line per model, with these fields:
 - `peak_rss_mb`: peak resident set size.
 - `peak_footprint_mb`: peak physical footprint. llama.cpp maps its weights from the file, so they show up in RSS but not in the footprint. MLX's GPU buffers count in both.
 - `output`: the tool call.
+
+The two smoke targets have different names because SwiftPM needs target names to be
+unique across a package graph, and `Tools/OpEval` depends on both packages.
 
 Each model runs in its own child process, so the memory figures are per model.
 Set `OP_INFER_DEBUG=1` to stream the generated text, and the llama.cpp logs, to stderr.

@@ -1,0 +1,6 @@
+.build/
+.build-xcode/
+.swiftpm/
+DerivedData/
+work/
+*.profraw

@@ -1,5 +1,5 @@
 // op-infer-smoke (llama.cpp): loads each GGUF model and asks for one schema-constrained tool call.
-// Usage: op-infer-smoke [MODEL.gguf ...]
+// Usage: op-infer-smoke-llama [MODEL.gguf ...]
 // Without arguments it runs every .gguf under $OP_MODELS_DIR/gguf
 // (default: ../../../models/gguf relative to the current directory).
 // Prints one JSON line per model.

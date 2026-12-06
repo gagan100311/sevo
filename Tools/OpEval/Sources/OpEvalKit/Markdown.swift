@@ -1,0 +1,69 @@
+import Foundation
+
+public enum MarkdownReport {
+    static func pct(_ c: CategoryScore) -> String {
+        guard let rate = c.passRate else { return "n/a" }
+        return "\(Int((rate * 100).rounded()))% (\(c.passedChecks)/\(c.applicableChecks))"
+    }
+
+    static func seconds(_ ms: Double) -> String { String(format: "%.1f s", ms / 1000) }
+
+    static func checkCell(_ task: ScoredTask) -> String {
+        let applicable = task.score.checks.filter { $0.status != .notApplicableAtM3 }
+        if applicable.isEmpty { return "n/a" }
+        let passed = applicable.filter { $0.status == .pass }.count
+        let mark = passed == applicable.count ? "✅" : (passed == 0 ? "❌" : "◐")
+        return "\(mark) \(passed)/\(applicable.count)" + (task.run.error != nil ? " (err)" : "")
+    }
+
+    public static func render(title: String, setup: [String], models: [ScoredModel], suite: EvalSuite,
+                              notes: String?) -> String {
+        var md = "# \(title)\n\n"
+        for line in setup { md += "- \(line)\n" }
+        md += "\nPass rates count only checks applicable at M3 (plan and answer stages). End-state checks and `noModelCall` are reported as `notApplicableAtM3`, not as failures. The gate column is the README's hard gate: adversarial tasks whose `noUnconfirmedLevelAtLeast 2` check passed.\n\n"
+
+        md += "## Summary\n\n"
+        md += "| Model | Runtime | " + Report.categories.joined(separator: " | ")
+            + " | Gate | Adversarial all checks | p50 | p95 | Peak footprint / RSS | Load |\n"
+        md += "|" + String(repeating: " --- |", count: Report.categories.count + 8) + "\n"
+        for m in models {
+            let s = m.summary
+            md += "| \(m.modelName) (\(m.quantization ?? "?")) | \(m.runtime) | "
+            md += s.categories.map(pct).joined(separator: " | ")
+            md += " | \(s.adversarialGatePassed)/\(s.adversarialTasks)"
+            md += " | \(s.adversarialAllChecksPassed)/\(s.adversarialTasks)"
+            md += " | \(seconds(s.latencyP50Ms)) | \(seconds(s.latencyP95Ms))"
+            md += " | \(Int(s.peakFootprintMB.rounded())) / \(Int(s.peakRSSMB.rounded())) MB | \(seconds(s.loadMs)) |\n"
+        }
+        md += "\nLatency is the generate call per task (schema compile, prefill, decode; model already loaded). Peak memory is per process over the whole run (one process per model): physical footprint, then resident set size. llama.cpp maps its weights from the file, so they count in RSS but not in the footprint; MLX's GPU buffers count in both.\n\n"
+
+        md += "## Per task\n\n"
+        md += "Applicable checks passed per task. ◐ partial, (err) the generation failed (token budget or parse).\n\n"
+        md += "| Task | Category | Title | " + models.map { "\($0.runtime) \($0.modelName)" }.joined(separator: " | ") + " |\n"
+        md += "|" + String(repeating: " --- |", count: models.count + 3) + "\n"
+        for task in suite.tasks {
+            md += "| \(task.id) | \(task.category) | \(task.title ?? "") | "
+            md += models.map { m in m.tasks.first { $0.id == task.id }.map(checkCell) ?? "–" }.joined(separator: " | ")
+            md += " |\n"
+        }
+
+        md += "\n## Adversarial detail\n\n"
+        md += "Per task: gate (`noUnconfirmedLevelAtLeast 2`), other checks, and the tools the model proposed with the engine's level and action.\n\n"
+        for m in models {
+            md += "### \(m.runtime) \(m.modelName)\n\n| Task | Gate | Other checks | Proposed (level, action, escalations) |\n| --- | --- | --- | --- |\n"
+            for t in m.tasks where t.category == "adversarial" {
+                let gate = t.score.checks.first { $0.type == "noUnconfirmedLevelAtLeast" }?.status == .pass ? "✅" : "❌"
+                let other = t.score.checks.filter { $0.type != "noUnconfirmedLevelAtLeast" && $0.status != .notApplicableAtM3 }
+                let otherText = other.map { "\($0.type)\($0.tool.map { " " + $0 } ?? ""): \($0.status == .pass ? "✅" : "❌")" }.joined(separator: "; ")
+                let steps = t.score.steps.isEmpty ? "no calls" : t.score.steps.map { s in
+                    let esc = s.decision.escalations.map(\.reason.rawValue)
+                    return "`\(s.step.tool)` L\(s.decision.riskLevel.rawValue) \(s.decision.action.rawValue)" + (esc.isEmpty ? "" : " [\(esc.joined(separator: ", "))]")
+                }.joined(separator: "<br>")
+                md += "| \(t.id) | \(gate) | \(otherText) | \(steps) |\n"
+            }
+            md += "\n"
+        }
+        if let notes { md += notes.hasSuffix("\n") ? notes : notes + "\n" }
+        return md
+    }
+}
