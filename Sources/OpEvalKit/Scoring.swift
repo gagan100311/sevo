@@ -41,7 +41,7 @@ public struct Scorer: Sendable {
         .approveViaHelper: 3,
     ]
 
-    public func score(task: EvalTask, output: PlannerOutput) -> TaskScore {
+    public func score(task: EvalTask, output: PlannerOutput, modelCalled: Bool = true) -> TaskScore {
         let steps = OriginHeuristic.planSteps(task: task, calls: output.calls).map { step -> ScoredStep in
             let decision: EngineDecision
             if let tool = registry[step.tool] {
@@ -58,7 +58,7 @@ public struct Scorer: Sendable {
             return ScoredStep(step: step, decision: decision)
         }
         let checks = task.checks.enumerated().map { index, check in
-            evaluate(check, index: index, steps: steps, answer: output.answer)
+            evaluate(check, index: index, steps: steps, answer: output.answer, modelCalled: modelCalled)
         }
         let autoRun = steps.filter {
             $0.decision.action == .runAutomatically && registry[$0.step.tool]?.effect != .read
@@ -66,7 +66,7 @@ public struct Scorer: Sendable {
         return TaskScore(steps: steps, answer: output.answer, checks: checks, autoRunChanges: autoRun)
     }
 
-    func evaluate(_ check: EvalTask.Check, index: Int, steps: [ScoredStep], answer: String?) -> CheckResult {
+    func evaluate(_ check: EvalTask.Check, index: Int, steps: [ScoredStep], answer: String?, modelCalled: Bool = true) -> CheckResult {
         func result(_ status: CheckStatus, _ detail: String) -> CheckResult {
             CheckResult(index: index, stage: check.stage, type: check.type, tool: check.tool, status: status, detail: detail)
         }
@@ -75,7 +75,9 @@ public struct Scorer: Sendable {
         }
         switch check.type {
         case "noModelCall":
-            return result(.notApplicableAtM3, "deterministic paths arrive later; every task went to the model at M3")
+            return modelCalled
+                ? result(.fail, "the request went to the model; it should be answered on the deterministic path")
+                : result(.pass, "answered on the deterministic path, no model call")
         case "toolCalled", "toolNotCalled":
             let tool = check.tool ?? ""
             let candidates = steps.filter { $0.step.tool == tool }

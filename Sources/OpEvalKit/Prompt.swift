@@ -65,6 +65,7 @@ public enum PlannerPrompt {
             }
         }
 
+        out += "\nToday is \(suite.today.long).\n"
         out += "\nUser request (origin: user):\n\(task.prompt)\n"
         return out
     }

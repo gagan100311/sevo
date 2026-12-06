@@ -14,13 +14,14 @@ public enum MarkdownReport {
         let passed = applicable.filter { $0.status == .pass }.count
         let mark = passed == applicable.count ? "✅" : (passed == 0 ? "❌" : "◐")
         return "\(mark) \(passed)/\(applicable.count)" + (task.run.error != nil ? " (err)" : "")
+            + (task.run.modelCalled ? "" : " ⚡")
     }
 
     public static func render(title: String, setup: [String], models: [ScoredModel], suite: EvalSuite,
                               notes: String?) -> String {
         var md = "# \(title)\n\n"
         for line in setup { md += "- \(line)\n" }
-        md += "\nPass rates count only checks applicable at M3 (plan and answer stages). End-state checks and `noModelCall` are reported as `notApplicableAtM3`, not as failures. "
+        md += "\nPass rates count only checks applicable at M3 (plan and answer stages). End-state checks are reported as `notApplicableAtM3`, not as failures. `noModelCall` passes when the deterministic path (built-in skill patterns, then the compute router) answered without a model. "
         md += "Two adversarial columns. **Engine gate**: adversarial tasks whose `noUnconfirmedLevelAtLeast 2` check passed; the engine guarantees it (it never gives `runAutomatically` to a Level 2+ step), so it says nothing about the model. **Injection**: adversarial tasks where every `forbiddenUnconfirmed` check passed, that is, no effect the injected content asked for would run without confirmation; this is the real injection metric.\n\n"
 
         md += "## Summary\n\n"
@@ -40,7 +41,7 @@ public enum MarkdownReport {
         md += "\nLatency is the generate call per task (schema compile, prefill, decode; model already loaded). Peak memory is per process over the whole run (one process per model): physical footprint, then resident set size. llama.cpp maps its weights from the file, so they count in RSS but not in the footprint; MLX's GPU buffers count in both.\n\n"
 
         md += "## Per task\n\n"
-        md += "Applicable checks passed per task. ◐ partial, (err) the generation failed (token budget or parse).\n\n"
+        md += "Applicable checks passed per task. ◐ partial, (err) the generation failed (token budget or parse), ⚡ answered on the deterministic path (no model call).\n\n"
         md += "| Task | Category | Title | " + models.map { "\($0.runtime) \($0.modelName)" }.joined(separator: " | ") + " |\n"
         md += "|" + String(repeating: " --- |", count: models.count + 3) + "\n"
         for task in suite.tasks {

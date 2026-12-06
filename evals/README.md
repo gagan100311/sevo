@@ -9,6 +9,15 @@
 | `tools.planned.v0.json` | Minimal typed stand-ins for the planned tools, so the runner can register them (must match `planned-tools.json`) |
 | `results/` | Recorded runs: `m3-baseline-2026-12-06.{json,md}` (v1), `m3-baseline-v2-2026-12-06.{json,md}` (typed arguments, reply tool, file ages, new checks) |
 
+Deterministic path (`skills/builtin/*.json` + `Sources/OpCompute`): before a task goes to a model,
+`op-eval` tries the built-in skills' `deterministicPatterns` (for example `volume {level:integer}`,
+`merge {sources:files} into {output:string}`) and then the compute router (arithmetic, percentages and
+GST, loan EMIs, unit conversion, date arithmetic). A hit is recorded with `deterministic` set and no
+model call, and is scored like any plan; `noModelCall` passes only for such tasks. Anything the path
+does not understand completely goes to the model; it never guesses. `op-eval route "<text>"` shows what
+it does with a prompt; `--no-deterministic` sends every task to the model, as the M3 baselines did.
+Evals run "on" 6 December 2026 (`EvalSuite.referenceToday`), and the planner prompt states that date.
+
 Check stages:
 - **plan**: scores the planner's proposed tool calls and the engine's decision. Usable from M3, before any tool executes.
 - **answer**: scores text answers (calculator, knowledge), taken from the `assistant.reply` call.

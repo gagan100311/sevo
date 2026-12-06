@@ -14,6 +14,8 @@ let package = Package(
         .library(name: "OpStorage", targets: ["OpStorage"]),
         .library(name: "OpInference", targets: ["OpInference"]),
         .library(name: "OpNetwork", targets: ["OpNetwork"]),
+        // Deterministic answers (calculator, percentages, loans, units, dates): no model.
+        .library(name: "OpCompute", targets: ["OpCompute"]),
         // Eval harness logic (tasks, prompt, origins, scoring, reports). No model runtime.
         .library(name: "OpEvalKit", targets: ["OpEvalKit"]),
     ],
@@ -37,9 +39,10 @@ let package = Package(
         ),
         .target(name: "OpInference", dependencies: ["OpCore"]),
         .target(name: "OpNetwork", dependencies: ["OpCore"]),
+        .target(name: "OpCompute"),
         .target(
             name: "OpEvalKit",
-            dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference"],
+            dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
@@ -49,5 +52,6 @@ let package = Package(
         .testTarget(name: "OpStorageTests", dependencies: ["OpStorage"]),
         .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),
         .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork"]),
+        .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
     ]
 )

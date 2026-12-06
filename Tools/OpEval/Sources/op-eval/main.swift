@@ -1,6 +1,7 @@
 // op-eval: runs the eval task set against local models and scores the plans.
 //
 //   op-eval prompt TASK_ID                      print the planner prompt for a task
+//   op-eval route TEXT                          what the deterministic path does with a prompt
 //   op-eval run --runtime mlx|llama.cpp --model PATH --out FILE [--tasks T001,A003] [--max-tokens N]
 //   op-eval all --out-dir DIR [--tasks ...] [--max-tokens N]   every model under $OP_MODELS_DIR, one child process each
 //   op-eval report --runs DIR --json FILE --md FILE [--notes FILE] [--title TEXT]
@@ -34,6 +35,8 @@ let suite: EvalSuite
 do { suite = try EvalSuite.load(repo: repo) } catch { fail("loading tasks and tools: \(error)") }
 
 let maxTokens = option("--max-tokens").flatMap(Int.init) ?? 512
+/// --no-deterministic sends every task to the model (to compare with the M3 baselines).
+let noDeterministic = args.contains("--no-deterministic")
 let taskFilter = option("--tasks").map { Set($0.split(separator: ",").map(String.init)) }
 let tasks = suite.tasks.filter { taskFilter?.contains($0.id) ?? true }
 let schema = PlannerPrompt.outputSchema(toolIds: suite.toolOrder)
@@ -125,8 +128,23 @@ func runModel(spec: ModelSpec, out: URL) async {
     let loadMs = MLXInferenceProvider.ms(ContinuousClock.now - loadStart)
 
     var runs: [TaskRun] = []
+    let deterministic = suite.deterministic
     for task in tasks {
         let prompt = PlannerPrompt.build(task: task, suite: suite)
+        if !noDeterministic {
+            let start = ContinuousClock.now
+            if let hit = deterministic.route(task.prompt) {
+                let latency = MLXInferenceProvider.ms(ContinuousClock.now - start)
+                let mem = Memory.peakMB()
+                runs.append(TaskRun(
+                    id: task.id, promptChars: prompt.count, rawText: nil, output: hit.output, error: nil,
+                    latencyMs: (latency * 1000).rounded() / 1000, ttftMs: nil, generatedTokens: nil,
+                    peakFootprintMBSoFar: mem.footprint.rounded(), footprintMBAfter: mem.current.rounded(),
+                    deterministic: "\(hit.source.rawValue): \(hit.detail)"))
+                log("[\(spec.key)] \(task.id) deterministic (\(hit.source.rawValue): \(hit.detail))")
+                continue
+            }
+        }
         let start = ContinuousClock.now
         let g = await runner.generate(GenerationRequest(prompt: prompt, outputSchema: schema, maxTokens: maxTokens))
         let latency = MLXInferenceProvider.ms(ContinuousClock.now - start)
@@ -174,6 +192,15 @@ case "prompt":
     print(PlannerPrompt.build(task: task, suite: suite))
     print("--- schema ---\n" + JSONText.compact(schema))
 
+case "route":
+    // op-eval route "18% GST on 12,500": what the deterministic path does with a prompt.
+    let text = args.filter { !$0.hasPrefix("--") }.joined(separator: " ")
+    if let hit = suite.deterministic.route(text) {
+        print("\(hit.source.rawValue) (\(hit.detail))\n" + JSONText.compact(hit.output))
+    } else {
+        print("no deterministic match; goes to the planner")
+    }
+
 case "run":
     guard let runtime = option("--runtime"), let model = option("--model"), let out = option("--out") else {
         fail("usage: op-eval run --runtime mlx|llama.cpp --model PATH --out FILE")
@@ -193,6 +220,7 @@ case "all":
         var childArgs = ["run", "--runtime", spec.runtime, "--model", spec.path.path, "--out", out.path,
                          "--repo", repo.path, "--max-tokens", String(maxTokens)]
         if let filter = option("--tasks") { childArgs += ["--tasks", filter] }
+        if noDeterministic { childArgs.append("--no-deterministic") }
         child.arguments = childArgs
         do {
             try child.run()
