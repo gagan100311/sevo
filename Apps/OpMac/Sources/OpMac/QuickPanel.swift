@@ -418,7 +418,7 @@ final class SubmitTextView: NSTextView {
             .foregroundColor: QuickPanelTheme.placeholder,
         ]
         let padding = textContainer?.lineFragmentPadding ?? 5
-        let origin = NSPoint(x: textContainerInset.width + padding + 4, y: textContainerInset.height)
+        let origin = NSPoint(x: textContainerInset.width + padding, y: textContainerInset.height)
         (placeholder as NSString).draw(at: origin, withAttributes: attributes)
     }
 
