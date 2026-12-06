@@ -216,7 +216,7 @@ case "report":
         do { runs.append(try JSONDecoder().decode(ModelRun.self, from: Data(contentsOf: file))) } catch { fail("\(file.path): \(error)") }
     }
     // MLX first, then llama.cpp; within a runtime in the brief's order.
-    let order = ["Qwen3.5-4B", "SmolLM3-3B", "Gemma4-E2B"]
+    let order = ["Qwen3.5-4B", "SmolLM3-3B"]
     func rank(_ r: ModelRun) -> Int { (r.runtime == "mlx" ? 0 : 10) + (order.firstIndex(of: r.modelName) ?? 9) }
     runs.sort { rank($0) < rank($1) }
     let scored = runs.map { Report.score(run: $0, suite: suite) }

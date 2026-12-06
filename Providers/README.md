@@ -61,3 +61,7 @@ unique across a package graph, and `Tools/OpEval` depends on both packages.
 
 Each model runs in its own child process, so the memory figures are per model.
 Set `OP_INFER_DEBUG=1` to stream the generated text, and the llama.cpp logs, to stderr.
+
+## Default model
+
+Qwen3.5-4B (4-bit) is the default on both MLX and llama.cpp, chosen from the M3 baseline v2 eval (evals/results/m3-baseline-v2-2026-12-06.md). SmolLM3-3B stays as the challenger. Gemma 4 E2B was dropped on 2026-12-06.

@@ -20,4 +20,6 @@ compatible with MPL 2.0.
 | --- | --- | --- |
 | Qwen3.5-4B | mlx-community/Qwen3.5-4B-MLX-4bit, unsloth/Qwen3.5-4B-GGUF (Q4_K_M) | Apache 2.0 |
 | SmolLM3-3B | mlx-community/SmolLM3-3B-4bit, ggml-org/SmolLM3-3B-GGUF (Q4_K_M) | Apache 2.0 |
-| Gemma 4 E2B-it | mlx-community/Gemma4-E2B-IT-Text-int4 (MLX only) | Apache 2.0 |
+| Gemma 4 E2B-it (dropped 2026-12-06) | mlx-community/Gemma4-E2B-IT-Text-int4 (MLX only) | Apache 2.0 |
+
+Default model: Qwen3.5-4B on both runtimes; SmolLM3-3B is the challenger. Gemma 4 E2B was dropped after baseline v2 (malformed tool calls); see evals/results/m3-baseline-v2-2026-12-06.md.
