@@ -122,6 +122,34 @@ final class NetworkCenter: ObservableObject {
     }
 }
 
+extension NetworkCenter {
+    /// `OpMac --download-model <id>`: downloads a catalogue model headless (the licence counts as
+    /// accepted by whoever runs the command), prints the activity log as JSON lines, then quits.
+    func downloadForTesting(_ id: String) {
+        Task {
+            while gate == nil { try? await Task.sleep(for: .milliseconds(50)) }
+            guard let model = catalogue?.models.first(where: { $0.id == id }), let gate else {
+                print(#"{"error":"unknown model id or no catalogue"}"#); exit(2)
+            }
+            var status: Int32 = 0
+            do {
+                let dir = try await ModelDownloader(gate: gate).download(model, into: Self.modelsDirectory, licenceAccepted: true)
+                print(#"{"result":"downloaded and verified","path":"\#(dir.path)"}"#)
+            } catch {
+                print(#"{"error":"\#(String(describing: error).replacingOccurrences(of: """, with: "'"))"}"#)
+                status = 1
+            }
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.sortedKeys]
+            for entry in ((try? await store?.networkLog(limit: 50)) ?? []).reversed() {
+                if let data = try? encoder.encode(entry) { print(String(decoding: data, as: UTF8.self)) }
+            }
+            exit(status)
+        }
+    }
+}
+
 struct NetworkActivityView: View {
     @ObservedObject var center: NetworkCenter
 

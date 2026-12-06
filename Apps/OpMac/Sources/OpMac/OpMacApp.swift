@@ -31,6 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.start()
             QuickPanelController.shared.prepare(model: model)
             HotKey.shared.register { QuickPanelController.shared.toggle(trigger: .hotKey) }
+            if let index = CommandLine.arguments.firstIndex(of: "--download-model"),
+               let id = CommandLine.arguments.dropFirst(index + 1).first {
+                NetworkCenter.shared.downloadForTesting(id)
+            }
             if let index = CommandLine.arguments.firstIndex(of: "--measure-open") {
                 let runs = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Int.init) ?? 20
                 LatencyBenchmark.run(runs: runs)
