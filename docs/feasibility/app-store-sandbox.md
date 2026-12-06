@@ -1,31 +1,45 @@
 # App Store sandbox feasibility probe (M0)
 
-**Result: the PRD's App Store column holds so far.** In the sandbox the app is confined to its container and user-selected files, Accessibility calls fail differently from an untrusted Direct app, and clipboard read, model download and Apple Foundation Models all work.
+**Result: app control works only in the Direct edition.** With trust granted, the sandboxed app is still refused when it reads another app's window (AXError -25204), while the Direct app succeeds (AXError 0). Picked folders, clipboard, model download and Apple Foundation Models work in both. The App Store edition is therefore a reduced "files and chat" product, as the PRD's matrix assumed, and app automation is Direct-only.
 
-Run: `spikes/appstore-sandbox/build.sh` on the owner's MacBook Pro, macOS 27.2.1 (26B7131), ad-hoc signed, 6 December 2026. Each probe ran twice: sandboxed (App Store edition) and unsandboxed (Direct edition). No permissions were granted for this run.
+Runs on the owner's MacBook Pro, macOS 27.2.1 (26B7131), ad-hoc signed, 6 December 2026. Each probe ran twice: sandboxed (App Store edition) and unsandboxed (Direct edition).
+1. `build.sh`, no permissions granted.
+2. `build.sh --interactive`, with a folder picked in the open panel.
+3. `build.sh` with Terminal granted under Privacy & Security > Device Control and Data Access (the macOS 27 name for Accessibility). The probe is started from Terminal, so macOS checks Terminal's grant; both apps reported `AXIsProcessTrusted=true`.
 
 | Capability (PRD matrix) | Sandboxed | Direct | Reading |
 | --- | --- | --- | --- |
 | Sandbox applied | Yes, own container | No | Probe is valid |
-| Accessibility (read focused window) | AXError -25204 (cannot complete) | AXError -25211 (API disabled: not yet trusted) | Sandbox fails at a different point than "not trusted"; consistent with Apple's statement that AX is unsupported in sandboxed apps. Confirm by granting AX to both (step 2 below) |
-| Event posting (auto-paste) | Not permitted | Not permitted | Untested until permission is granted |
+| Accessibility, untrusted | AXError -25204 | AXError -25211 (API disabled) | Expected |
+| Accessibility, trusted | **AXError -25204 (cannot complete)** | **AXError 0, focused window read** | The sandbox blocks AX even when trusted. UI automation is Direct-only |
+| Event posting / listening, trusted | Preflight true | Preflight true | The OS allows it; App Review 2.4.5 still makes auto-paste Direct-only |
 | Read ~/Documents without a picker | Sees only its container's empty Documents | Lists the real folder (6 items) | Confirms "user-selected folders only" |
+| User-selected folder (picker + security-scoped bookmark) | Works: listed, wrote, trashed a file | Works | File work is fine in both editions |
 | Clipboard read | Works | Works | As expected |
-| Model download to app storage | Works (726 bytes, HTTP 200, into the container) | Works | Downloads feasible; App Review policy not tested |
+| Model download to app storage | Works (HTTP 200, into the container) | Works | Downloads feasible; App Review policy not tested |
 | Apple Foundation Models | Available | Available | Candidate provider usable in both editions |
 | Login item (SMAppService main app) | Not found (ad-hoc build in a build folder) | Not found | Needs a signed app in /Applications |
 | Background scheduler | Created | Created | Firing not observed |
 
-## Probe caveat
-`readDocumentsWithoutPicker` reports `ok: true` in the sandbox because the home path resolves to the container. The detail line shows the real outcome. Fixed in the probe after this run.
+## macOS 27.3 permission split
+Apple is splitting Device Control and Data Access into **Accessibility** and **System & App Protection Override** in macOS 27.3 ([Apple developer news](https://developer.apple.com/news?id=oqng0zjk); summary at [mjtsai.com](https://mjtsai.com/blog/2026/11/17/system-app-protection-override/)). What is public so far:
+- Override is the broad "control your Mac, apps and settings" grant. Apps using it show a blue menu bar indicator, and users can limit it to chosen apps or set it to ask every time.
+- Accessibility is aimed at assistive apps. Their developers can request an entitlement to keep pre-27.3 access; it is not yet clear whether general automation apps qualify. Synthetic keystrokes (auto-paste) appear to stay under Accessibility.
+- Entitlement names and the exact API split are not published yet.
 
-## Still to run (needs the owner at the Mac)
-1. `build.sh --interactive`: pick a folder in the open panel to test security-scoped bookmarks and a write plus Trash inside it.
-2. Grant Accessibility and Input Monitoring to both built apps in System Settings, re-run, then remove the grants. This shows whether the sandbox blocks AX even when trusted.
-3. Signed build with a Developer ID, installed in /Applications, to test login items and background scheduling.
+What it means for Sevo (Direct edition):
+1. Plan for app control to need System & App Protection Override on 27.3+, with the indicator visible while Sevo acts. That fits the PRD's transparency goals; onboarding copy and the permission flow must name it.
+2. Support "only these apps" and "ask every time" grants: the tool registry must treat app control as possibly limited per target app and fail with a clear recovery message, not a crash.
+3. Re-run this probe on 27.3 when it ships, granting each setting separately, to map AXUIElement reads, AX actions and CGEvent posting to the new settings.
+4. Track Apple's entitlement docs; if one is needed, apply before the public alpha (M6).
+5. The App Store edition is unaffected in practice: it cannot use AX in the sandbox anyway.
+
+## Still to run
+- Signed build with a Developer ID, installed in /Applications, to test login items and background scheduling (needs an Apple Developer account; later milestone).
+- The 27.3 re-run above.
 
 ## App Review risk (not testable here)
 A clipboard manager was rejected under guideline 2.4.5 for posting keystrokes, so auto-paste stays Direct-only whatever the sandbox allows.
 
 ## Recommendation
-Keep the App Store edition as a goal with the reduced capability profile in the PRD. Decide release timing (proposal 16) after steps 1 and 2.
+Ship Direct first as the full product. Keep the App Store edition as a later, reduced edition (picked folders, documents, chat, no app control); decide its timing (proposal 16) at the alpha gate.
