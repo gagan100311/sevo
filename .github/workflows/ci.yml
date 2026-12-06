@@ -43,3 +43,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift build
       - run: swift test --parallel
+      - name: Type-check the App Store sandbox probe
+        run: xcrun swiftc -typecheck -target arm64-apple-macos26.0 spikes/appstore-sandbox/Probe.swift
