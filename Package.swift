@@ -19,7 +19,20 @@ let package = Package(
         .target(name: "OpCore"),
         .target(name: "OpSafety", dependencies: ["OpCore"]),
         .target(name: "OpSkills", dependencies: ["OpCore"]),
-        .target(name: "OpStorage", dependencies: ["OpCore"]),
+        // System SQLite on macOS and Linux (apt: libsqlite3-dev). Windows needs a bundled
+        // SQLite later; until then OpStorage builds there without the SQLite store.
+        .systemLibrary(
+            name: "CSQLite3",
+            pkgConfig: "sqlite3",
+            providers: [.apt(["libsqlite3-dev"])]
+        ),
+        .target(
+            name: "OpStorage",
+            dependencies: [
+                "OpCore",
+                .target(name: "CSQLite3", condition: .when(platforms: [.macOS, .linux])),
+            ]
+        ),
         .target(name: "OpInference", dependencies: ["OpCore"]),
         .target(name: "OpNetwork", dependencies: ["OpCore"]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
