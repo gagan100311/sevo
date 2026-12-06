@@ -1,0 +1,27 @@
+# Network boundary (M4)
+
+The network activity log is a record of **the app's own network activity**. It is not proof that no data can leave the Mac. This page says exactly what the log covers.
+
+| Process or path | In the log | How |
+| --- | --- | --- |
+| Main app: features, Skills, connectors, web search | Yes | Only `OpNetwork.NetworkGate` opens connections. `scripts/network_lint.sh` fails CI if any other source file in `Sources/`, `Apps/`, `Providers/` or `Tools/` uses URLSession, URLRequest, Network.framework or sockets. |
+| Model and asset downloads | Yes | `ModelDownloader` goes through the gate. Files are pinned in `catalogue/models.v0.json`, which ships inside the signed app bundle, by revision, size and SHA-256. Each file request and each redirect hop is a separate log entry. |
+| Model runtimes (MLX, llama.cpp) | No traffic | The providers load models from disk only. The Hugging Face client inside swift-transformers is never asked to download, so its network code never runs. |
+| Update checks (Sparkle, from M6) | Yes, when added | Each check will be wrapped and logged. Until then there are no update checks. |
+| Privileged helper | No network | The helper gets no network entitlement. |
+| MCP servers and other external processes | Partly | Launching a server and each tool call are logged. The server's own traffic happens outside the app and is labelled as such. |
+| Apple system services (for example Foundation Models, if adopted) | No | Outside the app's control. Disclosed in Settings. |
+| Third-party packages | Not called | Some dependencies contain networking code that the app never calls. The lint covers our own sources, not dependencies, so new dependencies are reviewed for network use. |
+
+## Rules the gate enforces on every request
+- **Offline switch**: when it's on, every request is refused and logged as blocked. It starts off: the app makes no requests until the user starts something that needs the network, such as a model download.
+- **Allowed hosts for each initiator**: app features have fixed host lists. Skills get only their manifest's `networkDomains`. The downloader gets the catalogue's hosts (`huggingface.co`, `*.hf.co`). Anything else is refused.
+- **HTTPS only**, and no credentials in URLs.
+- **Redirects** are followed by the gate, never by the transport, and each hop is checked against the same rules.
+- **User content** (file text, clipboard, selected text, contacts, messages) needs a disclosure the user approved for that action. From M5 the safety engine issues and checks these.
+
+## What a log entry holds
+Time, initiator, purpose, method, host, path (query values replaced by "…"), bytes sent and received, a payload summary written by the caller, the outcome (completed, blocked or failed), the status or reason, and the duration. Entries stay in the local SQLite store for 30 days by default and are never sent anywhere.
+
+## Not yet verified
+An independent check that the app makes no connections outside the gate, for example a firewall test in CI, is a 1.0 goal (PRD section 11).

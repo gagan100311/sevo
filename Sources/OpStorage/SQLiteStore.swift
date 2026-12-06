@@ -1,11 +1,12 @@
 #if canImport(CSQLite3)
 import CSQLite3
+import Foundation
 import OpCore
 
 /// Local SQLite store for tasks, settings and receipts. One connection, used
 /// from one actor. WAL mode; schema versioned with PRAGMA user_version.
 public actor SQLiteStore {
-    public static let schemaVersion: Int32 = 1
+    public static let schemaVersion: Int32 = 2
 
     private let connection: Connection
 
@@ -53,6 +54,32 @@ public actor SQLiteStore {
                 hash TEXT NOT NULL
             );
             PRAGMA user_version = 1;
+            COMMIT;
+            """)
+        }
+        if current < 2 {
+            // M4: the network activity log. Local only; pruned by age (default 30 days).
+            try exec(db, """
+            BEGIN;
+            CREATE TABLE network_log (
+                id TEXT PRIMARY KEY,
+                timestamp REAL NOT NULL,
+                initiator TEXT NOT NULL,
+                purpose TEXT NOT NULL,
+                method TEXT NOT NULL,
+                host TEXT NOT NULL,
+                path TEXT NOT NULL,
+                bytes_sent INTEGER NOT NULL,
+                bytes_received INTEGER NOT NULL,
+                payload_summary TEXT NOT NULL,
+                outcome TEXT NOT NULL,
+                status INTEGER,
+                detail TEXT,
+                duration_ms REAL NOT NULL,
+                redirected_from TEXT
+            );
+            CREATE INDEX network_log_time ON network_log(timestamp DESC);
+            PRAGMA user_version = 2;
             COMMIT;
             """)
         }
@@ -118,6 +145,73 @@ public actor SQLiteStore {
         _ = try s.step()
     }
 
+    // MARK: Network activity log
+
+    public static let defaultNetworkLogRetentionDays = 30
+
+    public func appendNetworkLog(_ e: NetworkLogEntry) throws {
+        let s = try Statement(try handle(), """
+            INSERT INTO network_log (id, timestamp, initiator, purpose, method, host, path, bytes_sent, bytes_received,
+                payload_summary, outcome, status, detail, duration_ms, redirected_from)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """)
+        s.bind(1, e.id)
+        s.bind(2, e.timestamp.timeIntervalSince1970)
+        s.bind(3, e.initiator)
+        s.bind(4, e.purpose)
+        s.bind(5, e.method)
+        s.bind(6, e.host)
+        s.bind(7, e.path)
+        s.bind(8, Int64(e.bytesSent))
+        s.bind(9, Int64(e.bytesReceived))
+        s.bind(10, e.payloadSummary)
+        s.bind(11, e.outcome.rawValue)
+        s.bindOptional(12, e.status.map(Int64.init))
+        s.bindOptional(13, e.detail)
+        s.bind(14, e.durationMs)
+        s.bindOptional(15, e.redirectedFrom)
+        _ = try s.step()
+    }
+
+    /// Newest first. `outcome` and `host` filter when given.
+    public func networkLog(limit: Int = 500, outcome: NetworkLogEntry.Outcome? = nil, host: String? = nil) throws -> [NetworkLogEntry] {
+        var sql = """
+            SELECT id, timestamp, initiator, purpose, method, host, path, bytes_sent, bytes_received,
+                payload_summary, outcome, status, detail, duration_ms, redirected_from FROM network_log
+            """
+        var conditions: [String] = []
+        if outcome != nil { conditions.append("outcome = ?") }
+        if host != nil { conditions.append("host = ?") }
+        if !conditions.isEmpty { sql += " WHERE " + conditions.joined(separator: " AND ") }
+        sql += " ORDER BY timestamp DESC, rowid DESC LIMIT ?;"
+        let s = try Statement(try handle(), sql)
+        var index: Int32 = 1
+        if let outcome { s.bind(index, outcome.rawValue); index += 1 }
+        if let host { s.bind(index, host); index += 1 }
+        s.bind(index, Int64(limit))
+        var rows: [NetworkLogEntry] = []
+        while try s.step() {
+            rows.append(NetworkLogEntry(
+                id: s.text(0), timestamp: Date(timeIntervalSince1970: s.double(1)), initiator: s.text(2),
+                purpose: s.text(3), method: s.text(4), host: s.text(5), path: s.text(6),
+                bytesSent: Int(s.int64(7)), bytesReceived: Int(s.int64(8)), payloadSummary: s.text(9),
+                outcome: NetworkLogEntry.Outcome(rawValue: s.text(10)) ?? .failed,
+                status: s.isNull(11) ? nil : Int(s.int64(11)), detail: s.isNull(12) ? nil : s.text(12),
+                durationMs: s.double(13), redirectedFrom: s.isNull(14) ? nil : s.text(14)))
+        }
+        return rows
+    }
+
+    /// Deletes entries older than `days` before `now`; returns how many were removed.
+    @discardableResult
+    public func pruneNetworkLog(olderThanDays days: Int = SQLiteStore.defaultNetworkLogRetentionDays, now: Date = Date()) throws -> Int {
+        let cutoff = now.timeIntervalSince1970 - Double(days) * 86_400
+        let s = try Statement(try handle(), "DELETE FROM network_log WHERE timestamp < ?;")
+        s.bind(1, cutoff)
+        _ = try s.step()
+        return Int(sqlite3_changes(try handle()))
+    }
+
     // MARK: Helpers
 
     private func handle() throws -> OpaquePointer {
@@ -162,6 +256,12 @@ final class Statement {
     func bind(_ index: Int32, _ value: String) { sqlite3_bind_text(statement, index, value, -1, Self.transient) }
     func bind(_ index: Int32, _ value: Double) { sqlite3_bind_double(statement, index, value) }
     func bind(_ index: Int32, _ value: Int64) { sqlite3_bind_int64(statement, index, value) }
+    func bindOptional(_ index: Int32, _ value: String?) {
+        if let value { bind(index, value) } else { sqlite3_bind_null(statement, index) }
+    }
+    func bindOptional(_ index: Int32, _ value: Int64?) {
+        if let value { bind(index, value) } else { sqlite3_bind_null(statement, index) }
+    }
 
     /// Returns true when a row is available, false when done.
     func step() throws -> Bool {
@@ -180,5 +280,17 @@ final class Statement {
 
     func double(_ column: Int32) -> Double { sqlite3_column_double(statement, column) }
     func int32(_ column: Int32) -> Int32 { sqlite3_column_int(statement, column) }
+    func int64(_ column: Int32) -> Int64 { sqlite3_column_int64(statement, column) }
+    func isNull(_ column: Int32) -> Bool { sqlite3_column_type(statement, column) == SQLITE_NULL }
+}
+#endif
+
+#if canImport(CSQLite3)
+/// The app's network activity log lives in the store.
+extension SQLiteStore: NetworkLogSink {
+    public func record(_ entry: NetworkLogEntry) {
+        // Logging must never break a request; a failed insert is dropped.
+        try? appendNetworkLog(entry)
+    }
 }
 #endif

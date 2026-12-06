@@ -28,6 +28,7 @@ final class AppModel: ObservableObject {
             storeError = "Could not open the local store: \(error)"
             return
         }
+        if let store { NetworkCenter.shared.start(store: store) }
         Task {
             if let mode = try? await store?.setting("defaultInputMode") { defaultInputMode = mode }
             if let value = try? await store?.setting("lastQuickPanelOpenMs"), let ms = Double(value) { lastOpenLatencyMs = ms }

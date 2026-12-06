@@ -14,6 +14,7 @@ let package = Package(
             dependencies: [
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpStorage", package: "sevo"),
+                .product(name: "OpNetwork", package: "sevo"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         )

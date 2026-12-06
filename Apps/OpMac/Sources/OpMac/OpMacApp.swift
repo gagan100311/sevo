@@ -13,6 +13,10 @@ struct OpMacApp: App {
             WorkspaceView(model: AppModel.shared)
         }
         .defaultSize(width: 720, height: 480)
+        Window("Network Activity", id: "network") {
+            NetworkActivityView(center: NetworkCenter.shared)
+        }
+        .defaultSize(width: 960, height: 480)
         Settings {
             SettingsView(model: AppModel.shared)
         }
@@ -27,6 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.start()
             QuickPanelController.shared.prepare(model: model)
             HotKey.shared.register { QuickPanelController.shared.toggle(trigger: .hotKey) }
+            if let index = CommandLine.arguments.firstIndex(of: "--download-model"),
+               let id = CommandLine.arguments.dropFirst(index + 1).first {
+                NetworkCenter.shared.downloadForTesting(id)
+            }
             if let index = CommandLine.arguments.firstIndex(of: "--measure-open") {
                 let runs = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Int.init) ?? 20
                 LatencyBenchmark.run(runs: runs)
@@ -37,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct MenuContent: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var network = NetworkCenter.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -45,6 +54,11 @@ struct MenuContent: View {
             openWindow(id: "workspace")
             NSApp.activate()
         }
+        Button("Network Activity") {
+            openWindow(id: "network")
+            NSApp.activate()
+        }
+        Toggle("Offline", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
         SettingsLink { Text("Settings…") }
         Divider()
         if let ms = model.lastOpenLatencyMs {
