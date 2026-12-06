@@ -1,4 +1,17 @@
 {
-  "note": "Tools referenced by eval tasks that have no fixture in conformance/tools.v0.json yet. Each becomes a typed tool in M6 or later.",
-  "tools": ["pdf.split", "pdf.rotate", "file.findDuplicates", "system.batteryInfo"]
+ "note": "Tools referenced by eval tasks that have no fixture in conformance/tools.v0.json yet. Each becomes a typed tool in M6 or later.",
+ "tools": [
+  "pdf.split",
+  "pdf.rotate",
+  "file.findDuplicates",
+  "system.batteryInfo",
+  "file.copy",
+  "file.createFolder",
+  "file.compress",
+  "file.list",
+  "system.setBrightness",
+  "system.setDarkMode",
+  "reminder.create",
+  "app.open"
+ ]
 }

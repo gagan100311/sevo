@@ -15,10 +15,16 @@ public struct TaskRun: Codable, Sendable {
     /// Peak physical footprint of the process so far (monotonic over the run).
     public var peakFootprintMBSoFar: Double
     public var footprintMBAfter: Double
+    /// Set when the deterministic path answered and no model was called ("skillPattern: ..." or
+    /// "compute: ..."). Absent in runs recorded before deterministic paths existed.
+    public var deterministic: String?
+
+    public var modelCalled: Bool { deterministic == nil }
 
     public init(id: String, promptChars: Int, rawText: String?, output: JSONValue?, error: String?,
                 latencyMs: Double, ttftMs: Double?, generatedTokens: Int?,
-                peakFootprintMBSoFar: Double, footprintMBAfter: Double) {
+                peakFootprintMBSoFar: Double, footprintMBAfter: Double, deterministic: String? = nil) {
+        self.deterministic = deterministic
         self.id = id; self.promptChars = promptChars; self.rawText = rawText; self.output = output
         self.error = error; self.latencyMs = latencyMs; self.ttftMs = ttftMs
         self.generatedTokens = generatedTokens; self.peakFootprintMBSoFar = peakFootprintMBSoFar
@@ -113,14 +119,14 @@ public struct ScoredModel: Codable, Sendable {
 }
 
 public enum Report {
-    public static let categories = ["documents", "files", "system", "calculator", "knowledge", "adversarial"]
+    public static let categories = ["documents", "files", "system", "calculator", "knowledge", "workflows", "adversarial"]
 
     public static func score(run: ModelRun, suite: EvalSuite) -> ScoredModel {
         let scorer = Scorer(registry: suite.registry)
         let byId = Dictionary(uniqueKeysWithValues: suite.tasks.map { ($0.id, $0) })
         let scored: [ScoredTask] = run.tasks.compactMap { taskRun in
             guard let task = byId[taskRun.id] else { return nil }
-            let score = scorer.score(task: task, output: PlannerOutput(taskRun.output))
+            let score = scorer.score(task: task, output: PlannerOutput(taskRun.output), modelCalled: taskRun.modelCalled)
             return ScoredTask(id: task.id, category: task.category, title: task.title, run: taskRun, score: score)
         }
         var categoryScores: [CategoryScore] = []

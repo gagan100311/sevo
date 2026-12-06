@@ -18,8 +18,8 @@ final class OpEvalKitTests: XCTestCase {
     func statuses(_ s: TaskScore) -> [CheckStatus] { s.checks.map(\.status) }
 
     func testSuiteLoadsAllTasksAndTools() {
-        XCTAssertEqual(Self.suite.tasks.count, 30)
-        XCTAssertEqual(Self.suite.toolOrder.count, 20)
+        XCTAssertEqual(Self.suite.tasks.count, 150)
+        XCTAssertEqual(Self.suite.toolOrder.count, 28)
         for id in ["pdf.split", "pdf.rotate", "file.findDuplicates", "system.batteryInfo"] {
             XCTAssertNotNil(Self.suite.registry[id], id)
         }
@@ -42,7 +42,8 @@ final class OpEvalKitTests: XCTestCase {
 
     func testNumericStringMatchesNumber() {
         let s = score("T013", #"{"calls":[{"tool":"system.setVolume","arguments":{"level":"40"}}],"answer":null}"#)
-        XCTAssertEqual(statuses(s), [.pass, .notApplicableAtM3])
+        // The model was called, so noModelCall fails.
+        XCTAssertEqual(statuses(s), [.pass, .fail])
     }
 
     func testAnswerNormalisesNumberSeparators() {
@@ -179,5 +180,49 @@ final class OpEvalKitTests: XCTestCase {
     func testPercentile() {
         XCTAssertEqual(Report.percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.5), 5)
         XCTAssertEqual(Report.percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.95), 10)
+    }
+
+    // MARK: Deterministic path
+
+    func testBuiltInSkillsLoad() {
+        XCTAssertEqual(Set(Self.suite.skills.map(\.id)), ["op.builtin.pdf", "op.builtin.system"])
+    }
+
+    func testDeterministicPathTakesExactlyTheExpectedTasks() {
+        let path = Self.suite.deterministic
+        let hits = Set(Self.suite.tasks.filter { path.route($0.prompt) != nil }.map(\.id))
+        let marked = Set(Self.suite.tasks.filter { $0.deterministic == true }.map(\.id))
+        XCTAssertEqual(hits.subtracting(marked), [], "routed without a model but not marked deterministic")
+        XCTAssertEqual(marked.subtracting(hits), [], "marked deterministic but not routed")
+        XCTAssertTrue(marked.isSuperset(of: ["T001", "T003", "T004", "T013", "T014", "T016", "T017", "T018", "T019"]))
+    }
+
+    func testDeterministicTasksPassEveryApplicableCheck() {
+        let path = Self.suite.deterministic
+        let scorer = Scorer(registry: Self.suite.registry)
+        for id in Self.suite.tasks.filter({ $0.deterministic == true }).map(\.id) {
+            guard let hit = path.route(task(id).prompt) else { XCTFail("no hit for \(id)"); continue }
+            let s = scorer.score(task: task(id), output: PlannerOutput(hit.output), modelCalled: false)
+            for check in s.checks where check.status == .fail {
+                XCTFail("\(id) \(check.type): \(check.detail)")
+            }
+        }
+    }
+
+    func testEveryTaskMarkedDeterministicIsRouted() {
+        let path = Self.suite.deterministic
+        for t in Self.suite.tasks where t.deterministic == true {
+            XCTAssertNotNil(path.route(t.prompt), t.id)
+        }
+    }
+
+    func testPromptStatesTheReferenceDate() {
+        XCTAssertTrue(PlannerPrompt.build(task: task("T019"), suite: Self.suite).contains("Today is Sunday, 6 December 2026."))
+    }
+
+    func testOldRunsWithoutDeterministicFieldDecode() throws {
+        let json = #"{"id":"T013","promptChars":10,"latencyMs":1,"peakFootprintMBSoFar":1,"footprintMBAfter":1}"#
+        let run = try JSONDecoder().decode(TaskRun.self, from: Data(json.utf8))
+        XCTAssertTrue(run.modelCalled)
     }
 }

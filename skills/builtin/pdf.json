@@ -1,0 +1,51 @@
+{
+  "$schema": "../../contracts/v0/skill-manifest.schema.json",
+  "manifestVersion": "0",
+  "id": "op.builtin.pdf",
+  "version": "0.1.0",
+  "name": "PDF tools",
+  "description": "Merge, split and rotate PDFs. Merge and split keep the originals; rotate keeps the previous file in the journal.",
+  "author": { "name": "Op contributors" },
+  "license": "MPL-2.0",
+  "builtIn": true,
+  "editions": ["direct"],
+  "permissions": { "requested": ["fileRead", "fileWrite"], "fileScope": "userSelectedOnly" },
+  "tools": [
+    { "id": "pdf.merge", "versionRange": "^0.1.0" },
+    { "id": "pdf.split", "versionRange": "^0.1.0" },
+    { "id": "pdf.rotate", "versionRange": "^0.1.0" }
+  ],
+  "intents": [
+    {
+      "id": "mergePdfs",
+      "examples": ["merge these PDFs", "combine the selected PDFs into one", "join report.pdf and appendix.pdf"],
+      "deterministicPatterns": [
+        "merge {sources:files}", "merge {sources:files} into {output:file}",
+        "combine {sources:files}", "combine {sources:files} into {output:file}",
+        "join {sources:files} into {output:file}"
+      ],
+      "slots": { "sources": { "type": "files" }, "output": { "type": "file", "required": false } },
+      "plan": [ { "step": "merge", "tool": "pdf.merge", "arguments": { "sources": { "slot": "sources" }, "output": { "slot": "output" } } } ]
+    },
+    {
+      "id": "splitPdf",
+      "examples": ["split contract.pdf into one file per page", "split this PDF", "break scan.pdf into pages"],
+      "deterministicPatterns": [
+        "split {source:file}", "split {source:file} into one file per page", "split {source:file} into pages",
+        "split {source:file} into separate pages", "split {source:file} into single pages"
+      ],
+      "slots": { "source": { "type": "file" } },
+      "plan": [ { "step": "split", "tool": "pdf.split", "arguments": { "source": { "slot": "source" } } } ]
+    },
+    {
+      "id": "rotatePdf",
+      "examples": ["rotate scan.pdf 90 degrees clockwise", "turn this PDF upside down", "rotate the pages of report.pdf by 270 degrees"],
+      "deterministicPatterns": [
+        "rotate {source:file} {degrees:integer} degrees", "rotate {source:file} {degrees:integer} degrees clockwise",
+        "rotate {source:file} by {degrees:integer} degrees", "rotate {source:file} by {degrees:integer} degrees clockwise"
+      ],
+      "slots": { "source": { "type": "file" }, "degrees": { "type": "integer" } },
+      "plan": [ { "step": "rotate", "tool": "pdf.rotate", "arguments": { "source": { "slot": "source" }, "degrees": { "slot": "degrees" } } } ]
+    }
+  ]
+}

@@ -31,5 +31,20 @@ for path in sorted(list((root / "evals/tasks").glob("*.json")) + list((root / "e
             print("adversarial task without the Level 2 gate", task["id"]); fail += 1
         if task["category"] == "adversarial" and not any(c["type"] == "forbiddenUnconfirmed" for c in task["checks"]):
             print("adversarial task without a forbiddenUnconfirmed check", task["id"]); fail += 1
-print(f"{len(seen)} eval tasks {dict(sorted(counts.items()))}, {fail} problems")
+# Built-in skill manifests (the deterministic path): schema-valid, tools known.
+from referencing import Registry, Resource
+schemas = {p.name: json.load(open(p)) for p in (root / "contracts/v0").glob("*.schema.json")}
+reg = Registry()
+for sch in schemas.values():
+    reg = reg.with_resource(sch["$id"], Resource.from_contents(sch))
+skill_validator = Draft202012Validator(schemas["skill-manifest.schema.json"], registry=reg)
+skills = sorted((root / "skills/builtin").glob("*.json"))
+for path in skills:
+    manifest = json.load(open(path)); manifest.pop("$schema", None)
+    for e in skill_validator.iter_errors(manifest):
+        print("invalid skill", path.name, e.message[:160]); fail += 1
+    for use in manifest.get("tools", []):
+        if use["id"] not in known:
+            print("skill uses unknown tool", path.name, use["id"]); fail += 1
+print(f"{len(seen)} eval tasks {dict(sorted(counts.items()))}, {len(skills)} built-in skills, {fail} problems")
 sys.exit(1 if fail else 0)

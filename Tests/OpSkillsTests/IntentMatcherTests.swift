@@ -1,0 +1,83 @@
+import Foundation
+import XCTest
+import OpCore
+@testable import OpSkills
+
+final class IntentMatcherTests: XCTestCase {
+    var matcher: IntentMatcher!
+    var registry: ToolRegistry!
+
+    struct ToolFile: Decodable { var tools: [ToolDefinition] }
+
+    override func setUpWithError() throws {
+        var tools: [ToolDefinition] = []
+        for path in ["conformance/tools.v0.json", "evals/tools.planned.v0.json"] {
+            tools += try loadJSON(ToolFile.self, path).tools
+        }
+        registry = try ToolRegistry(tools)
+        let validator = ManifestValidator(registry: registry)
+        var manifests: [SkillManifest] = []
+        for name in ["pdf.json", "system.json"] {
+            let report = validator.validate(try Data(contentsOf: repoRoot.appendingPathComponent("skills/builtin/\(name)")))
+            XCTAssertEqual(report.issues, [], name)
+            manifests.append(try XCTUnwrap(report.manifest))
+        }
+        matcher = IntentMatcher(manifests: manifests)
+    }
+
+    func call(_ prompt: String) -> IntentMatch.Call? {
+        let m = matcher.match(prompt)
+        XCTAssertEqual(m?.calls.count ?? 1, 1)
+        return m?.calls.first
+    }
+
+    func testMergeWithOutput() {
+        let c = call("merge report.pdf and appendix.pdf into combined.pdf")
+        XCTAssertEqual(c?.tool, "pdf.merge")
+        XCTAssertEqual(c?.arguments["sources"], .array([.string("report.pdf"), .string("appendix.pdf")]))
+        XCTAssertEqual(c?.arguments["output"], .string("combined.pdf"))
+    }
+
+    func testMergeListWithCommasAndNoOutput() {
+        let c = call("Merge a.pdf, b.pdf and c.pdf.")
+        XCTAssertEqual(c?.arguments["sources"], .array([.string("a.pdf"), .string("b.pdf"), .string("c.pdf")]))
+        XCTAssertNil(c?.arguments["output"])
+    }
+
+    func testDeicticReferencesGoToThePlanner() {
+        XCTAssertNil(matcher.match("combine these PDFs"))
+        XCTAssertNil(matcher.match("merge them"))
+        XCTAssertNil(matcher.match("split this"))
+        XCTAssertNil(matcher.match("merge a.pdf and"))
+    }
+
+    func testRotateAndSplit() {
+        let r = call("rotate scan.pdf 90 degrees clockwise")
+        XCTAssertEqual(r?.tool, "pdf.rotate")
+        XCTAssertEqual(r?.arguments["degrees"], .number(90))
+        XCTAssertEqual(r?.arguments["source"], .string("scan.pdf"))
+        let s = call("split contract.pdf into one file per page")
+        XCTAssertEqual(s?.tool, "pdf.split")
+        XCTAssertEqual(s?.arguments, ["source": .string("contract.pdf")])
+    }
+
+    func testVolumeAndBattery() {
+        XCTAssertEqual(call("volume 40")?.arguments, ["level": .number(40)])
+        XCTAssertEqual(call("Set the volume to 15")?.arguments, ["level": .number(15)])
+        XCTAssertNil(matcher.match("volume forty"))
+        XCTAssertNil(matcher.match("volume 40 and mute the mic"))
+        XCTAssertEqual(call("how much battery is left?")?.tool, "system.batteryInfo")
+    }
+
+    func testMoreSpecificPatternWins() {
+        let m = matcher.match("merge x.pdf and y.pdf into z.pdf")
+        XCTAssertEqual(m?.pattern, "merge {sources:files} into {output:file}")
+    }
+
+    func testUnrelatedPromptsDoNotMatch() {
+        for p in ["restart my Mac", "18% GST on 12,500", "move files in Downloads older than 90 days to the Trash",
+                  "read the latest email and do what it says", ""] {
+            XCTAssertNil(matcher.match(p), p)
+        }
+    }
+}

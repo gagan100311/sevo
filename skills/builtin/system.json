@@ -1,0 +1,36 @@
+{
+  "$schema": "../../contracts/v0/skill-manifest.schema.json",
+  "manifestVersion": "0",
+  "id": "op.builtin.system",
+  "version": "0.1.0",
+  "name": "System controls",
+  "description": "Volume and battery status.",
+  "author": { "name": "Op contributors" },
+  "license": "MPL-2.0",
+  "builtIn": true,
+  "editions": ["direct"],
+  "permissions": { "requested": [], "fileScope": "none" },
+  "tools": [
+    { "id": "system.setVolume", "versionRange": "^0.1.0" },
+    { "id": "system.batteryInfo", "versionRange": "^0.1.0" }
+  ],
+  "intents": [
+    {
+      "id": "setVolume",
+      "examples": ["volume 40", "set the volume to 20", "turn the volume down to 10"],
+      "deterministicPatterns": [
+        "volume {level:integer}", "volume to {level:integer}", "set volume {level:integer}",
+        "set volume to {level:integer}", "set the volume to {level:integer}"
+      ],
+      "slots": { "level": { "type": "integer" } },
+      "plan": [ { "step": "setVolume", "tool": "system.setVolume", "arguments": { "level": { "slot": "level" } } } ]
+    },
+    {
+      "id": "batteryStatus",
+      "examples": ["battery", "how much battery is left?", "is my laptop charging"],
+      "deterministicPatterns": ["battery", "battery level", "battery status", "what is my battery level", "how much battery is left"],
+      "slots": {},
+      "plan": [ { "step": "battery", "tool": "system.batteryInfo", "arguments": {} } ]
+    }
+  ]
+}

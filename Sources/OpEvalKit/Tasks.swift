@@ -1,4 +1,5 @@
 import Foundation
+import OpCompute
 import OpCore
 import OpSkills
 
@@ -65,6 +66,15 @@ public struct EvalSuite: Sendable {
     public var toolOrder: [String]
     public var tasksVersions: [String: String]
     public var toolFiles: [String]
+    /// Built-in skill manifests (skills/builtin), for the deterministic path.
+    public var skills: [SkillManifest]
+
+    /// The date evals run "on", so that relative dates ("3 weeks from today") score the same every day.
+    public static let referenceToday = CivilDate(year: 2026, month: 12, day: 6)
+    public var today: CivilDate { Self.referenceToday }
+    public var deterministic: DeterministicPath { DeterministicPath(manifests: skills, today: today) }
+
+    public static let skillsDirectory = "skills/builtin"
 
     public static let taskFiles = ["evals/tasks/core.v0.json", "evals/adversarial/injection.v0.json"]
     public static let toolFilePaths = ["conformance/tools.v0.json", "evals/tools.planned.v0.json"]
@@ -91,8 +101,18 @@ public struct EvalSuite: Sendable {
         // calendar.createEvent names calendar.deleteEvent, which has no fixture yet. That only
         // matters once tools execute; the engine decides on the declared recovery class.
         _ = unresolved
+        let validator = ManifestValidator(registry: registry)
+        var skills: [SkillManifest] = []
+        let skillDir = repo.appending(path: skillsDirectory)
+        let skillFiles = ((try? FileManager.default.contentsOfDirectory(at: skillDir, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        for file in skillFiles {
+            let report = validator.validate(try Data(contentsOf: file))
+            guard let manifest = report.manifest else { throw SkillLoadError(file: file.lastPathComponent, issues: report.issues) }
+            skills.append(manifest)
+        }
         return EvalSuite(tasks: tasks, registry: registry, toolOrder: order,
-                         tasksVersions: versions, toolFiles: toolFilePaths)
+                         tasksVersions: versions, toolFiles: toolFilePaths, skills: skills)
     }
 
     /// Walks up from `start` to the directory that holds evals/task.schema.json.
@@ -107,6 +127,12 @@ public struct EvalSuite: Sendable {
             dir = parent
         }
     }
+}
+
+public struct SkillLoadError: Error, Sendable, CustomStringConvertible {
+    public var file: String
+    public var issues: [ManifestIssue]
+    public var description: String { "\(file): \(issues)" }
 }
 
 public enum Paths {
