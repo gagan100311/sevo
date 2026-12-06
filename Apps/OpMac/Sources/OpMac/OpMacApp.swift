@@ -1,0 +1,56 @@
+import AppKit
+import SwiftUI
+
+@main
+struct OpMacApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    var body: some Scene {
+        MenuBarExtra("Op", systemImage: "checkmark.shield") {
+            MenuContent(model: AppModel.shared)
+        }
+        Window("Task Workspace", id: "workspace") {
+            WorkspaceView(model: AppModel.shared)
+        }
+        .defaultSize(width: 720, height: 480)
+        Settings {
+            SettingsView(model: AppModel.shared)
+        }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        MainActor.assumeIsolated {
+            let model = AppModel.shared
+            model.start()
+            QuickPanelController.shared.prepare(model: model)
+            HotKey.shared.register { QuickPanelController.shared.toggle(trigger: .hotKey) }
+            if let index = CommandLine.arguments.firstIndex(of: "--measure-open") {
+                let runs = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Int.init) ?? 20
+                LatencyBenchmark.run(runs: runs)
+            }
+        }
+    }
+}
+
+struct MenuContent: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Open Quick Panel  ⌥Space") { QuickPanelController.shared.toggle(trigger: .menu) }
+        Button("Task Workspace") {
+            openWindow(id: "workspace")
+            NSApp.activate()
+        }
+        SettingsLink { Text("Settings…") }
+        Divider()
+        if let ms = model.lastOpenLatencyMs {
+            Text(String(format: "Last panel open: %.0f ms", ms))
+        }
+        Button("Quit") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
+    }
+}

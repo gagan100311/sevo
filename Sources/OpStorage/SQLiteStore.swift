@@ -7,7 +7,7 @@ import OpCore
 public actor SQLiteStore {
     public static let schemaVersion: Int32 = 1
 
-    private var db: OpaquePointer?
+    private let connection: Connection
 
     /// Opens or creates the store. Pass ":memory:" for tests.
     public init(path: String) throws {
@@ -19,13 +19,9 @@ public actor SQLiteStore {
             sqlite3_close(handle)
             throw StoreError.open(message)
         }
-        db = handle
+        connection = Connection(handle)
         try Self.exec(handle, "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")
         try Self.migrate(handle)
-    }
-
-    deinit {
-        sqlite3_close(db)
     }
 
     // MARK: Schema
@@ -125,8 +121,7 @@ public actor SQLiteStore {
     // MARK: Helpers
 
     private func handle() throws -> OpaquePointer {
-        guard let db else { throw StoreError.unavailable }
-        return db
+        connection.pointer
     }
 
     private static func exec(_ db: OpaquePointer, _ sql: String) throws {
@@ -138,6 +133,14 @@ public actor SQLiteStore {
             throw StoreError.sql(message, code: rc)
         }
     }
+}
+
+/// Owns the sqlite3 handle and closes it when the store goes away. Only the
+/// owning actor touches it, which is why the unchecked Sendable is sound.
+final class Connection: @unchecked Sendable {
+    let pointer: OpaquePointer
+    init(_ pointer: OpaquePointer) { self.pointer = pointer }
+    deinit { sqlite3_close(pointer) }
 }
 
 /// Thin prepared-statement wrapper. Not shared across threads.
