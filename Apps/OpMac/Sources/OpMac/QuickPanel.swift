@@ -146,7 +146,13 @@ final class QuickPanelController {
 
         let hint = NSTextField(labelWithString: "Return to submit \u{00B7} Shift+Return for a new line \u{00B7} Esc to close \u{00B7} requests are saved to the Task Workspace")
         hint.font = .systemFont(ofSize: 11)
-        hint.textColor = theme.text.withAlphaComponent(0.6)
+        hint.textColor = theme.text.withAlphaComponent(0.85)
+        // No surface behind the hint, so a dark halo keeps it legible on light wallpapers.
+        let halo = NSShadow()
+        halo.shadowColor = theme.ink.withAlphaComponent(0.8)
+        halo.shadowBlurRadius = 3
+        halo.shadowOffset = .zero
+        hint.shadow = halo
         hint.alignment = .center
 
         for view in [pill, accent, list, hint] {
