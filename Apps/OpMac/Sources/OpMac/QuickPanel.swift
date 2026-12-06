@@ -66,7 +66,9 @@ final class QuickPanelController {
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        // The glass surfaces draw their own shadows; a window shadow on this
+        // transparent, borderless panel shows up as a box around the list.
+        panel.hasShadow = false
         panel.isMovableByWindowBackground = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
@@ -222,7 +224,6 @@ final class QuickPanelController {
             let ms = (CACurrentMediaTime() - start) * 1000
             if trigger != .benchmark { self.model?.recordOpenLatency(ms) }
             completion?(ms)
-            self.panel?.invalidateShadow()
         }
     }
 
