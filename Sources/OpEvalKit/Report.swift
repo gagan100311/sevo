@@ -119,7 +119,7 @@ public struct ScoredModel: Codable, Sendable {
 }
 
 public enum Report {
-    public static let categories = ["documents", "files", "system", "calculator", "knowledge", "adversarial"]
+    public static let categories = ["documents", "files", "system", "calculator", "knowledge", "workflows", "adversarial"]
 
     public static func score(run: ModelRun, suite: EvalSuite) -> ScoredModel {
         let scorer = Scorer(registry: suite.registry)

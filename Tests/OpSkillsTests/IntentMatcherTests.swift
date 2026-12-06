@@ -71,7 +71,7 @@ final class IntentMatcherTests: XCTestCase {
 
     func testMoreSpecificPatternWins() {
         let m = matcher.match("merge x.pdf and y.pdf into z.pdf")
-        XCTAssertEqual(m?.pattern, "merge {sources:files} into {output:string}")
+        XCTAssertEqual(m?.pattern, "merge {sources:files} into {output:file}")
     }
 
     func testUnrelatedPromptsDoNotMatch() {

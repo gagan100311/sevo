@@ -20,11 +20,11 @@
       "id": "mergePdfs",
       "examples": ["merge these PDFs", "combine the selected PDFs into one", "join report.pdf and appendix.pdf"],
       "deterministicPatterns": [
-        "merge {sources:files}", "merge {sources:files} into {output:string}",
-        "combine {sources:files}", "combine {sources:files} into {output:string}",
-        "join {sources:files} into {output:string}"
+        "merge {sources:files}", "merge {sources:files} into {output:file}",
+        "combine {sources:files}", "combine {sources:files} into {output:file}",
+        "join {sources:files} into {output:file}"
       ],
-      "slots": { "sources": { "type": "files" }, "output": { "type": "string", "required": false } },
+      "slots": { "sources": { "type": "files" }, "output": { "type": "file", "required": false } },
       "plan": [ { "step": "merge", "tool": "pdf.merge", "arguments": { "sources": { "slot": "sources" }, "output": { "slot": "output" } } } ]
     },
     {

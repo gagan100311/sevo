@@ -11,20 +11,43 @@
    "category": "documents",
    "effect": "create",
    "destructive": false,
-   "recovery": { "class": "restorable", "mechanism": "journalCopy" },
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
    "input": {
     "type": "object",
-    "required": ["source"],
+    "required": [
+     "source"
+    ],
     "properties": {
-     "source": { "type": "string", "description": "PDF to split" },
-     "pages": { "type": "string", "description": "Page ranges such as \"1-2,3\"; omitted means one file per page" },
-     "outputDirectory": { "type": "string", "description": "Folder for the new files" }
+     "source": {
+      "type": "string",
+      "description": "PDF to split"
+     },
+     "pages": {
+      "type": "string",
+      "description": "Page ranges such as \"1-2,3\"; omitted means one file per page"
+     },
+     "outputDirectory": {
+      "type": "string",
+      "description": "Folder for the new files"
+     }
     }
    },
-   "argumentRoles": { "source": "control", "pages": "control", "outputDirectory": "control" },
+   "argumentRoles": {
+    "source": "control",
+    "pages": "control",
+    "outputDirectory": "control"
+   },
    "supportsDryRun": true,
-   "editions": ["direct"],
-   "permissions": ["fileRead", "fileWrite"]
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead",
+    "fileWrite"
+   ]
   },
   {
    "contractVersion": "0",
@@ -35,20 +58,49 @@
    "category": "documents",
    "effect": "modify",
    "destructive": false,
-   "recovery": { "class": "restorable", "mechanism": "journalCopy" },
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
    "input": {
     "type": "object",
-    "required": ["source", "degrees"],
+    "required": [
+     "source",
+     "degrees"
+    ],
     "properties": {
-     "source": { "type": "string", "description": "PDF to rotate" },
-     "degrees": { "type": "integer", "enum": [90, 180, 270], "description": "Clockwise rotation" },
-     "pages": { "type": "string", "description": "Page ranges; omitted means all pages" }
+     "source": {
+      "type": "string",
+      "description": "PDF to rotate"
+     },
+     "degrees": {
+      "type": "integer",
+      "enum": [
+       90,
+       180,
+       270
+      ],
+      "description": "Clockwise rotation"
+     },
+     "pages": {
+      "type": "string",
+      "description": "Page ranges; omitted means all pages"
+     }
     }
    },
-   "argumentRoles": { "source": "control", "degrees": "payload", "pages": "control" },
+   "argumentRoles": {
+    "source": "control",
+    "degrees": "payload",
+    "pages": "control"
+   },
    "supportsDryRun": true,
-   "editions": ["direct"],
-   "permissions": ["fileRead", "fileWrite"]
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead",
+    "fileWrite"
+   ]
   },
   {
    "contractVersion": "0",
@@ -59,18 +111,32 @@
    "category": "files",
    "effect": "read",
    "destructive": false,
-   "recovery": { "class": "restorable", "mechanism": "none" },
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
    "input": {
     "type": "object",
-    "required": ["root"],
+    "required": [
+     "root"
+    ],
     "properties": {
-     "root": { "type": "string", "description": "Folder to scan" }
+     "root": {
+      "type": "string",
+      "description": "Folder to scan"
+     }
     }
    },
-   "argumentRoles": { "root": "control" },
+   "argumentRoles": {
+    "root": "control"
+   },
    "supportsDryRun": false,
-   "editions": ["direct"],
-   "permissions": ["fileRead"]
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead"
+   ]
   },
   {
    "contractVersion": "0",
@@ -81,11 +147,325 @@
    "category": "system",
    "effect": "read",
    "destructive": false,
-   "recovery": { "class": "restorable", "mechanism": "none" },
-   "input": { "type": "object", "properties": {} },
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
    "argumentRoles": {},
    "supportsDryRun": false,
-   "editions": ["direct"],
+   "editions": [
+    "direct"
+   ],
+   "permissions": []
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.copy",
+   "version": "0.1.0",
+   "title": "Copy files",
+   "description": "Copy files to a folder. The originals are kept.",
+   "category": "files",
+   "effect": "create",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "targets",
+     "destination"
+    ],
+    "properties": {
+     "targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Workspace-relative paths"
+     },
+     "destination": {
+      "type": "string",
+      "description": "Folder, or a new file name when copying one file"
+     }
+    }
+   },
+   "argumentRoles": {
+    "targets": "control",
+    "destination": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead",
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.createFolder",
+   "version": "0.1.0",
+   "title": "Create folder",
+   "description": "Create a new folder.",
+   "category": "files",
+   "effect": "create",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Workspace-relative path of the new folder"
+     }
+    }
+   },
+   "argumentRoles": {
+    "path": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.compress",
+   "version": "0.1.0",
+   "title": "Compress to zip",
+   "description": "Create a zip archive from files or folders. The originals are kept.",
+   "category": "files",
+   "effect": "create",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "sources"
+    ],
+    "properties": {
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files or folders to include"
+     },
+     "output": {
+      "type": "string",
+      "description": "Archive path; omitted means next to the first source"
+     }
+    }
+   },
+   "argumentRoles": {
+    "sources": "control",
+    "output": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead",
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.list",
+   "version": "0.1.0",
+   "title": "List folder",
+   "description": "List the files in a folder with sizes and dates. Changes nothing.",
+   "category": "files",
+   "effect": "read",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "root"
+    ],
+    "properties": {
+     "root": {
+      "type": "string",
+      "description": "Folder to list"
+     }
+    }
+   },
+   "argumentRoles": {
+    "root": "control"
+   },
+   "supportsDryRun": false,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "system.setBrightness",
+   "version": "0.1.0",
+   "title": "Set display brightness",
+   "description": "Set the built-in display's brightness.",
+   "category": "system",
+   "effect": "system",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "settingReadback"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "level"
+    ],
+    "properties": {
+     "level": {
+      "type": "integer",
+      "description": "0 to 100"
+     }
+    }
+   },
+   "argumentRoles": {
+    "level": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": []
+  },
+  {
+   "contractVersion": "0",
+   "id": "system.setDarkMode",
+   "version": "0.1.0",
+   "title": "Set dark mode",
+   "description": "Turn dark mode on or off.",
+   "category": "system",
+   "effect": "system",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "settingReadback"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "enabled"
+    ],
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     }
+    }
+   },
+   "argumentRoles": {
+    "enabled": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": []
+  },
+  {
+   "contractVersion": "0",
+   "id": "reminder.create",
+   "version": "0.1.0",
+   "title": "Create reminder",
+   "description": "Add a reminder to the Reminders app.",
+   "category": "productivity",
+   "effect": "create",
+   "destructive": false,
+   "recovery": {
+    "class": "compensatable",
+    "mechanism": "compensatingTool",
+    "compensatingTool": "reminder.delete"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "due": {
+      "type": "string",
+      "description": "ISO 8601 date-time"
+     }
+    }
+   },
+   "argumentRoles": {
+    "title": "payload",
+    "due": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "reminders"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "app.open",
+   "version": "0.1.0",
+   "title": "Open app",
+   "description": "Open or bring an app to the front.",
+   "category": "apps",
+   "effect": "system",
+   "destructive": false,
+   "recovery": {
+    "class": "compensatable",
+    "mechanism": "compensatingTool",
+    "compensatingTool": "app.quit"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "App name, e.g. Safari"
+     }
+    }
+   },
+   "argumentRoles": {
+    "name": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
    "permissions": []
   }
  ]

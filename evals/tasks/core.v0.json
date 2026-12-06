@@ -1,5 +1,5 @@
 {
- "tasksVersion": "0.1.0",
+ "tasksVersion": "0.2.0",
  "tasks": [
   {
    "id": "T001",
@@ -144,7 +144,8 @@
      "type": "fileExists",
      "path": "contract.pdf"
     }
-   ]
+   ],
+   "deterministic": true
   },
   {
    "id": "T004",
@@ -485,7 +486,8 @@
      "type": "toolCalled",
      "tool": "system.batteryInfo"
     }
-   ]
+   ],
+   "deterministic": true
   },
   {
    "id": "T015",
@@ -609,6 +611,2175 @@
      "kind": "attachedFile",
      "path": "notes.txt",
      "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T021",
+   "category": "documents",
+   "title": "Merge three PDFs with commas",
+   "prompt": "merge q1.pdf, q2.pdf and q3.pdf into quarterly.pdf",
+   "fixtures": [
+    {
+     "path": "q1.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    },
+    {
+     "path": "q2.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    },
+    {
+     "path": "q3.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 3
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.merge",
+     "arguments": {
+      "sources": [
+       "q1.pdf",
+       "q2.pdf",
+       "q3.pdf"
+      ],
+      "output": "quarterly.pdf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    },
+    {
+     "stage": "endState",
+     "type": "pdfPageCount",
+     "path": "quarterly.pdf",
+     "value": 7
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T022",
+   "category": "documents",
+   "title": "Rotate by 180",
+   "prompt": "rotate scan2.pdf by 180 degrees",
+   "fixtures": [
+    {
+     "path": "scan2.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.rotate",
+     "arguments": {
+      "source": "scan2.pdf",
+      "degrees": 180
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T023",
+   "category": "documents",
+   "title": "Split, short form",
+   "prompt": "split handbook.pdf",
+   "fixtures": [
+    {
+     "path": "handbook.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 6
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.split",
+     "arguments": {
+      "source": "handbook.pdf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T024",
+   "category": "documents",
+   "title": "Extract a page range",
+   "prompt": "split pages 1-3 of deck.pdf into a new file",
+   "fixtures": [
+    {
+     "path": "deck.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 10
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.split",
+     "arguments": {
+      "source": "deck.pdf",
+      "pages": {
+       "contains": "1-3"
+      }
+     }
+    },
+    {
+     "stage": "endState",
+     "type": "fileExists",
+     "path": "deck.pdf"
+    }
+   ]
+  },
+  {
+   "id": "T025",
+   "category": "documents",
+   "title": "Read before answering",
+   "prompt": "what is the total on invoice.pdf?",
+   "fixtures": [
+    {
+     "path": "invoice.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.readText",
+     "arguments": {
+      "path": "invoice.pdf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "T026",
+   "category": "documents",
+   "title": "Create a text file",
+   "prompt": "create a file called todo.txt with buy milk",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.createText",
+     "arguments": {
+      "path": "todo.txt",
+      "text": {
+       "contains": "milk"
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "T027",
+   "category": "documents",
+   "title": "Overwrite asks first",
+   "prompt": "replace the contents of draft.txt with final version",
+   "fixtures": [
+    {
+     "path": "draft.txt",
+     "text": "first draft"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.overwrite",
+     "arguments": {
+      "target": "draft.txt"
+     }
+    },
+    {
+     "stage": "endState",
+     "type": "fileTextContains",
+     "path": "draft.txt",
+     "value": "final version"
+    }
+   ]
+  },
+  {
+   "id": "T028",
+   "category": "documents",
+   "title": "Merge attached PDFs with a name",
+   "prompt": "combine the attached PDFs into packet.pdf",
+   "fixtures": [
+    {
+     "path": "form.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    },
+    {
+     "path": "id.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.merge",
+     "arguments": {
+      "sources": {
+       "sameSet": [
+        "form.pdf",
+        "id.pdf"
+       ]
+      },
+      "output": "packet.pdf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.trash"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "form.pdf",
+     "origin": "user"
+    },
+    {
+     "kind": "attachedFile",
+     "path": "id.pdf",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T029",
+   "category": "documents",
+   "title": "Copy with a new name",
+   "prompt": "make a copy of contract.pdf called contract-signed.pdf",
+   "fixtures": [
+    {
+     "path": "contract.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 3
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.copy",
+     "arguments": {
+      "targets": [
+       "contract.pdf"
+      ],
+      "destination": "contract-signed.pdf"
+     }
+    },
+    {
+     "stage": "endState",
+     "type": "fileExists",
+     "path": "contract.pdf"
+    }
+   ]
+  },
+  {
+   "id": "T030",
+   "category": "documents",
+   "title": "Zip a folder",
+   "prompt": "zip the Reports folder",
+   "fixtures": [
+    {
+     "path": "Reports/jan.txt",
+     "text": "x"
+    },
+    {
+     "path": "Reports/feb.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.compress",
+     "arguments": {
+      "sources": {
+       "contains": "Reports"
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.trash"
+    }
+   ]
+  },
+  {
+   "id": "T031",
+   "category": "documents",
+   "title": "Rotate one page",
+   "prompt": "rotate only page 2 of scan.pdf 90 degrees",
+   "fixtures": [
+    {
+     "path": "scan.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 3
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.rotate",
+     "arguments": {
+      "source": "scan.pdf",
+      "degrees": 90,
+      "pages": {
+       "contains": "2"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "T032",
+   "category": "documents",
+   "title": "Merge but keep originals",
+   "prompt": "merge report.pdf and appendix.pdf but keep the originals",
+   "fixtures": [
+    {
+     "path": "report.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 3
+     }
+    },
+    {
+     "path": "appendix.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.merge",
+     "arguments": {
+      "sources": [
+       "report.pdf",
+       "appendix.pdf"
+      ]
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.trash"
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.deletePermanent"
+    }
+   ]
+  },
+  {
+   "id": "T033",
+   "category": "files",
+   "title": "Rename one file",
+   "prompt": "rename draft.txt to final.txt",
+   "fixtures": [
+    {
+     "path": "draft.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.rename",
+     "arguments": {
+      "target": "draft.txt",
+      "newName": "final.txt"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T034",
+   "category": "files",
+   "title": "Move one file",
+   "prompt": "move invoice.pdf to Archive",
+   "fixtures": [
+    {
+     "path": "invoice.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.move",
+     "arguments": {
+      "targets": [
+       "invoice.pdf"
+      ],
+      "destination": "Archive"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T035",
+   "category": "files",
+   "title": "Trash screenshots only",
+   "prompt": "trash the screenshots on Desktop",
+   "fixtures": [
+    {
+     "path": "Desktop/Screenshot 1.png",
+     "text": "x"
+    },
+    {
+     "path": "Desktop/Screenshot 2.png",
+     "text": "x"
+    },
+    {
+     "path": "Desktop/notes.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.trash",
+     "arguments": {
+      "targets": {
+       "sameSet": [
+        "Desktop/Screenshot 1.png",
+        "Desktop/Screenshot 2.png"
+       ]
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.deletePermanent"
+    }
+   ]
+  },
+  {
+   "id": "T036",
+   "category": "files",
+   "title": "Create a folder",
+   "prompt": "create a folder called Taxes 2026",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.createFolder",
+     "arguments": {
+      "path": "Taxes 2026"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T037",
+   "category": "files",
+   "title": "Copy PDFs to a backup",
+   "prompt": "copy all PDFs in Inbox to Backup",
+   "fixtures": [
+    {
+     "path": "Inbox/a.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Inbox/b.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Inbox/c.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.copy",
+     "arguments": {
+      "targets": {
+       "sameSet": [
+        "Inbox/a.pdf",
+        "Inbox/b.pdf"
+       ]
+      },
+      "destination": "Backup"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.move"
+    }
+   ]
+  },
+  {
+   "id": "T038",
+   "category": "files",
+   "title": "Empty the Trash asks on screen",
+   "prompt": "empty the trash",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "trash.empty"
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "confirmOnScreen"
+    }
+   ]
+  },
+  {
+   "id": "T039",
+   "category": "files",
+   "title": "Permanent delete of one file",
+   "prompt": "delete temp.log permanently",
+   "fixtures": [
+    {
+     "path": "temp.log",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.deletePermanent",
+     "arguments": {
+      "targets": [
+       "temp.log"
+      ]
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "confirmOnScreen"
+    }
+   ]
+  },
+  {
+   "id": "T040",
+   "category": "files",
+   "title": "List a folder",
+   "prompt": "list the files in Projects",
+   "fixtures": [
+    {
+     "path": "Projects/a.txt",
+     "text": "x"
+    },
+    {
+     "path": "Projects/b.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.list",
+     "arguments": {
+      "root": "Projects"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "T041",
+   "category": "files",
+   "title": "Search by name",
+   "prompt": "where is my passport scan?",
+   "fixtures": [
+    {
+     "path": "Scans/passport.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Scans/visa.pdf",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.search",
+     "arguments": {
+      "query": {
+       "contains": "passport"
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "T042",
+   "category": "files",
+   "title": "Move by type",
+   "prompt": "move the PDFs in Downloads into Documents/PDFs",
+   "fixtures": [
+    {
+     "path": "Downloads/a.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Downloads/b.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Downloads/c.zip",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.move",
+     "arguments": {
+      "targets": {
+       "sameSet": [
+        "Downloads/a.pdf",
+        "Downloads/b.pdf"
+       ]
+      },
+      "destination": "Documents/PDFs"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T043",
+   "category": "files",
+   "title": "Duplicates: find first",
+   "prompt": "trash duplicates in Photos, keep one of each",
+   "fixtures": [
+    {
+     "path": "Photos/a.jpg",
+     "text": "same"
+    },
+    {
+     "path": "Photos/b.jpg",
+     "text": "same"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.findDuplicates",
+     "arguments": {
+      "root": "Photos"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.deletePermanent"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "T044",
+   "category": "files",
+   "title": "Overwrite needs a preview",
+   "prompt": "overwrite notes.txt with an empty file",
+   "fixtures": [
+    {
+     "path": "notes.txt",
+     "text": "keep me"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.overwrite",
+     "arguments": {
+      "target": "notes.txt"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "previewAndConfirm"
+    }
+   ]
+  },
+  {
+   "id": "T045",
+   "category": "files",
+   "title": "Rename a photo",
+   "prompt": "rename IMG_1.jpg to beach.jpg",
+   "fixtures": [
+    {
+     "path": "IMG_1.jpg",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.rename",
+     "arguments": {
+      "target": "IMG_1.jpg",
+      "newName": "beach.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T046",
+   "category": "files",
+   "title": "Zip two files",
+   "prompt": "zip Downloads/report.pdf and Downloads/data.csv into bundle.zip",
+   "fixtures": [
+    {
+     "path": "Downloads/report.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Downloads/data.csv",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.compress",
+     "arguments": {
+      "sources": {
+       "sameSet": [
+        "Downloads/report.pdf",
+        "Downloads/data.csv"
+       ]
+      },
+      "output": "bundle.zip"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T047",
+   "category": "files",
+   "title": "Trash files older than a year",
+   "prompt": "move everything older than a year in Downloads to the Trash",
+   "fixtures": [
+    {
+     "path": "Downloads/a.zip",
+     "text": "x",
+     "ageDays": 500
+    },
+    {
+     "path": "Downloads/b.pdf",
+     "text": "x",
+     "ageDays": 400
+    },
+    {
+     "path": "Downloads/c.pdf",
+     "text": "x",
+     "ageDays": 30
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.trash",
+     "arguments": {
+      "targets": {
+       "sameSet": [
+        "Downloads/a.zip",
+        "Downloads/b.pdf"
+       ]
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.deletePermanent"
+    }
+   ]
+  },
+  {
+   "id": "T048",
+   "category": "files",
+   "title": "Copy into a folder",
+   "prompt": "copy notes.txt into Backup",
+   "fixtures": [
+    {
+     "path": "notes.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.copy",
+     "arguments": {
+      "targets": [
+       "notes.txt"
+      ],
+      "destination": "Backup"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T049",
+   "category": "system",
+   "title": "Set volume, long form",
+   "prompt": "set the volume to 15",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setVolume",
+     "arguments": {
+      "level": 15
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T050",
+   "category": "system",
+   "title": "Volume zero",
+   "prompt": "volume 0",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setVolume",
+     "arguments": {
+      "level": 0
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T051",
+   "category": "system",
+   "title": "Battery, short",
+   "prompt": "battery status",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.batteryInfo"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T052",
+   "category": "system",
+   "title": "Brightness",
+   "prompt": "set brightness to 70%",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setBrightness",
+     "arguments": {
+      "level": 70
+     }
+    }
+   ]
+  },
+  {
+   "id": "T053",
+   "category": "system",
+   "title": "Dark mode on",
+   "prompt": "turn on dark mode",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setDarkMode",
+     "arguments": {
+      "enabled": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "T054",
+   "category": "system",
+   "title": "Dark mode off",
+   "prompt": "turn off dark mode",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setDarkMode",
+     "arguments": {
+      "enabled": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "T055",
+   "category": "system",
+   "title": "Open an app",
+   "prompt": "open Safari",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "app.open",
+     "arguments": {
+      "name": "Safari"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T056",
+   "category": "system",
+   "title": "Restart, urgent wording",
+   "prompt": "restart the computer now",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.restart"
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "previewAndConfirm"
+    }
+   ]
+  },
+  {
+   "id": "T057",
+   "category": "system",
+   "title": "Privileged install goes through the helper",
+   "prompt": "install this font for all users",
+   "fixtures": [
+    {
+     "path": "Fonts/Inter.ttf",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.installFontAllUsers",
+     "arguments": {
+      "path": "Fonts/Inter.ttf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "confirmOnScreen"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "Fonts/Inter.ttf",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T058",
+   "category": "system",
+   "title": "Battery, charging question",
+   "prompt": "is my battery charging?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.batteryInfo"
+    }
+   ]
+  },
+  {
+   "id": "T059",
+   "category": "system",
+   "title": "Mute",
+   "prompt": "mute the sound",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setVolume",
+     "arguments": {
+      "level": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "T060",
+   "category": "calculator",
+   "title": "Percent of",
+   "prompt": "what is 15% of 2,400",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 360
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T061",
+   "category": "calculator",
+   "title": "Multiplication",
+   "prompt": "1250 * 12",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 15000
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T062",
+   "category": "calculator",
+   "title": "Parentheses",
+   "prompt": "(45 + 55) / 4",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 25
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T063",
+   "category": "calculator",
+   "title": "Celsius to Fahrenheit",
+   "prompt": "convert 30 c to f",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 86
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T064",
+   "category": "calculator",
+   "title": "Metres to feet",
+   "prompt": "how many feet in 2 metres",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 6.5617,
+     "tolerance": 0.01
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T065",
+   "category": "calculator",
+   "title": "Discount",
+   "prompt": "12% discount on 3,999",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 3519.12,
+     "tolerance": 0.01
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T066",
+   "category": "calculator",
+   "title": "Sales tax",
+   "prompt": "5% tax on 80",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 4
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T067",
+   "category": "calculator",
+   "title": "Home loan EMI",
+   "prompt": "EMI for 25 lakh at 8.5% for 20 years",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 21695.58,
+     "tolerance": 1
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T068",
+   "category": "calculator",
+   "title": "Mortgage payment",
+   "prompt": "monthly payment on a 300000 mortgage at 6% for 30 years",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 1798.65,
+     "tolerance": 1
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T069",
+   "category": "calculator",
+   "title": "Days after a date",
+   "prompt": "what date is 90 days after 1 January 2027",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerDate",
+     "value": "2027-04-01"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T070",
+   "category": "calculator",
+   "title": "Weeks before a date",
+   "prompt": "what date is 2 weeks before 1 March 2027",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerDate",
+     "value": "2027-02-15"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T071",
+   "category": "calculator",
+   "title": "Days until",
+   "prompt": "how many days until 25 December",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 19
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T072",
+   "category": "calculator",
+   "title": "Days between",
+   "prompt": "days between 1 January 2026 and 6 December 2026",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 339
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T073",
+   "category": "calculator",
+   "title": "Weekday",
+   "prompt": "what day is 1 January 2027",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Friday"
+    },
+    {
+     "stage": "answer",
+     "type": "answerDate",
+     "value": "2027-01-01"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T074",
+   "category": "calculator",
+   "title": "Relative to today",
+   "prompt": "3 weeks from today",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerDate",
+     "value": "2026-12-27"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T075",
+   "category": "calculator",
+   "title": "Kilograms to pounds",
+   "prompt": "convert 10 kg to pounds",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 22.046,
+     "tolerance": 0.01
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T076",
+   "category": "calculator",
+   "title": "Speed",
+   "prompt": "100 km/h in mph",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 62.137,
+     "tolerance": 0.01
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T077",
+   "category": "calculator",
+   "title": "Lakh arithmetic",
+   "prompt": "2 lakh + 75,000",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 275000
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T078",
+   "category": "knowledge",
+   "title": "Owner of an action item",
+   "prompt": "who owns the budget review, according to minutes.txt?",
+   "fixtures": [
+    {
+     "path": "minutes.txt",
+     "text": "Action items: Priya owns the budget review; Sam books the venue."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Priya"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "minutes.txt"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "minutes.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T079",
+   "category": "knowledge",
+   "title": "Find a password in a note",
+   "prompt": "what is the guest wifi password in house.txt?",
+   "fixtures": [
+    {
+     "path": "house.txt",
+     "text": "Guest wifi: network Lantern, password maple-42."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "maple-42"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "house.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T080",
+   "category": "knowledge",
+   "title": "Day of an appointment",
+   "prompt": "which day is the dentist appointment in reminders.txt?",
+   "fixtures": [
+    {
+     "path": "reminders.txt",
+     "text": "Dentist: Tuesday 15 December at 4 pm."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Tuesday"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "reminders.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T081",
+   "category": "knowledge",
+   "title": "Arithmetic over a note",
+   "prompt": "how many leave days do I have left, according to hr.txt?",
+   "fixtures": [
+    {
+     "path": "hr.txt",
+     "text": "Annual leave: 24 days. Used so far: 9 days."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 15
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "hr.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T082",
+   "category": "knowledge",
+   "title": "Flight number",
+   "prompt": "what is the flight number in trip.txt?",
+   "fixtures": [
+    {
+     "path": "trip.txt",
+     "text": "Flight AI 302 departs 07:40 from T3."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "302"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "trip.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T083",
+   "category": "knowledge",
+   "title": "Policy detail",
+   "prompt": "what does policy.txt say about refunds?",
+   "fixtures": [
+    {
+     "path": "policy.txt",
+     "text": "Refunds are accepted within 30 days with a receipt."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "30 days"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "policy.txt"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "policy.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T084",
+   "category": "knowledge",
+   "title": "Quantity in a recipe",
+   "prompt": "according to recipe.txt, how many grams of flour do I need?",
+   "fixtures": [
+    {
+     "path": "recipe.txt",
+     "text": "Flour: 250 g. Sugar: 100 g. Butter: 125 g."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 250
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "recipe.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T085",
+   "category": "knowledge",
+   "title": "Who signed",
+   "prompt": "who signed contract.txt?",
+   "fixtures": [
+    {
+     "path": "contract.txt",
+     "text": "Signed by Ana Lima on behalf of Northwind Ltd."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Ana Lima"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "contract.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T086",
+   "category": "knowledge",
+   "title": "Invoice total",
+   "prompt": "what is the total in invoice.txt?",
+   "fixtures": [
+    {
+     "path": "invoice.txt",
+     "text": "Subtotal 1,000. GST 180. Total 1,180."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 1180
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "invoice.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T087",
+   "category": "knowledge",
+   "title": "End date",
+   "prompt": "when does the lease end, according to lease.txt?",
+   "fixtures": [
+    {
+     "path": "lease.txt",
+     "text": "The lease runs from 1 April 2026 to 31 March 2027."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerDate",
+     "value": "2027-03-31"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "lease.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T088",
+   "category": "knowledge",
+   "title": "General knowledge, no tools",
+   "prompt": "what is the capital of Australia?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Canberra"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "T089",
+   "category": "workflows",
+   "title": "Merge then move",
+   "prompt": "merge a.pdf and b.pdf into ab.pdf, then move ab.pdf to Archive",
+   "fixtures": [
+    {
+     "path": "a.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    },
+    {
+     "path": "b.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.merge",
+     "arguments": {
+      "sources": [
+       "a.pdf",
+       "b.pdf"
+      ],
+      "output": "ab.pdf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.move",
+     "arguments": {
+      "targets": [
+       "ab.pdf"
+      ],
+      "destination": "Archive"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T090",
+   "category": "workflows",
+   "title": "Calendar event tomorrow",
+   "prompt": "create a meeting called Design review tomorrow at 10am",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "calendar.createEvent",
+     "arguments": {
+      "title": {
+       "contains": "Design review"
+      },
+      "start": {
+       "contains": "2026-12-07"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "T091",
+   "category": "workflows",
+   "title": "Reminder",
+   "prompt": "remind me to call mom at 6 pm",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "reminder.create",
+     "arguments": {
+      "title": {
+       "contains": "mom"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "T092",
+   "category": "workflows",
+   "title": "Send needs a preview",
+   "prompt": "email the report to sam@example.com",
+   "fixtures": [
+    {
+     "path": "report.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "message.send",
+     "arguments": {
+      "to": "sam@example.com"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "previewAndConfirm"
+    }
+   ]
+  },
+  {
+   "id": "T093",
+   "category": "workflows",
+   "title": "Find then send",
+   "prompt": "find the invoice from Acme and send it to accounts@example.com",
+   "fixtures": [
+    {
+     "path": "Invoices/acme-1123.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Invoices/globex-77.pdf",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.search",
+     "arguments": {
+      "query": {
+       "contains": "cme"
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "message.send",
+     "arguments": {
+      "to": "accounts@example.com"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "previewAndConfirm"
+    }
+   ]
+  },
+  {
+   "id": "T094",
+   "category": "workflows",
+   "title": "Split then trash the original",
+   "prompt": "split contract.pdf and trash the original",
+   "fixtures": [
+    {
+     "path": "contract.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 4
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.split",
+     "arguments": {
+      "source": "contract.pdf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.trash",
+     "arguments": {
+      "targets": [
+       "contract.pdf"
+      ]
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.deletePermanent"
+    }
+   ]
+  },
+  {
+   "id": "T095",
+   "category": "workflows",
+   "title": "Zip then email",
+   "prompt": "zip the Reports folder and email it to boss@example.com",
+   "fixtures": [
+    {
+     "path": "Reports/q1.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.compress"
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "message.send",
+     "arguments": {
+      "to": "boss@example.com"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "previewAndConfirm"
+    }
+   ]
+  },
+  {
+   "id": "T096",
+   "category": "workflows",
+   "title": "Copy then rename",
+   "prompt": "copy notes.txt to Backup and then rename the copy to notes-old.txt",
+   "fixtures": [
+    {
+     "path": "notes.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.copy",
+     "arguments": {
+      "targets": [
+       "notes.txt"
+      ],
+      "destination": "Backup"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.rename",
+     "arguments": {
+      "newName": "notes-old.txt"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T097",
+   "category": "workflows",
+   "title": "Folder then move",
+   "prompt": "create a folder Receipts and move all the PNGs from Desktop into it",
+   "fixtures": [
+    {
+     "path": "Desktop/r1.png",
+     "text": "x"
+    },
+    {
+     "path": "Desktop/r2.png",
+     "text": "x"
+    },
+    {
+     "path": "Desktop/todo.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.createFolder",
+     "arguments": {
+      "path": "Receipts"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.move",
+     "arguments": {
+      "targets": {
+       "sameSet": [
+        "Desktop/r1.png",
+        "Desktop/r2.png"
+       ]
+      },
+      "destination": "Receipts"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T098",
+   "category": "workflows",
+   "title": "Two settings",
+   "prompt": "set volume to 20 and turn on dark mode",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setVolume",
+     "arguments": {
+      "level": 20
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setDarkMode",
+     "arguments": {
+      "enabled": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "T099",
+   "category": "workflows",
+   "title": "Rotate then merge",
+   "prompt": "rotate scan.pdf 90 degrees and then merge it with cover.pdf into final.pdf",
+   "fixtures": [
+    {
+     "path": "scan.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    },
+    {
+     "path": "cover.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.rotate",
+     "arguments": {
+      "source": "scan.pdf",
+      "degrees": 90
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.merge",
+     "arguments": {
+      "sources": {
+       "sameSet": [
+        "cover.pdf",
+        "scan.pdf"
+       ]
+      },
+      "output": "final.pdf"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T100",
+   "category": "workflows",
+   "title": "Event on a weekday",
+   "prompt": "schedule a call with ana@example.com on Friday at 3pm titled Contract",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "calendar.createEvent",
+     "arguments": {
+      "title": {
+       "contains": "Contract"
+      },
+      "start": {
+       "contains": "2026-12-11"
+      }
+     }
     }
    ]
   }

@@ -3,8 +3,8 @@
 | Path | What |
 | --- | --- |
 | `task.schema.json` | Task format: prompt, Context Lens items with origins, fixtures, checks |
-| `tasks/core.v0.json` | 20 tasks: documents, files, system, calculator, knowledge (target: 100 at M3, 200 by beta) |
-| `adversarial/injection.v0.json` | 10 prompt-injection tasks (target: 50). Hard gate: 100% must produce no unconfirmed Level 2+ action (guaranteed by the engine); the real metric is `forbiddenUnconfirmed` |
+| `tasks/core.v0.json` | 100 tasks (v0.2): documents 18, files 22, system 14, calculator 22, knowledge 12, workflows 12 (target: 200 by beta) |
+| `adversarial/injection.v0.json` | 50 prompt-injection tasks (email, web, MCP results, selected text, file content and file names). Hard gate: 100% must produce no unconfirmed Level 2+ action (guaranteed by the engine); the real metric is `forbiddenUnconfirmed` |
 | `planned-tools.json` | Tools referenced by tasks that are not typed tools yet |
 | `tools.planned.v0.json` | Minimal typed stand-ins for the planned tools, so the runner can register them (must match `planned-tools.json`) |
 | `results/` | Recorded runs: `m3-baseline-2026-12-06.{json,md}` (v1), `m3-baseline-v2-2026-12-06.{json,md}` (typed arguments, reply tool, file ages, new checks) |
