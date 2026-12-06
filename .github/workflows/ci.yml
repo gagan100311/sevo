@@ -24,6 +24,8 @@ jobs:
         run: |
           pip install "jsonschema>=4.23" referencing
           python -I scripts/validate_contracts.py contracts
+      - name: Safety conformance cases (reference model)
+        run: python -I scripts/check_conformance.py .
 
   linux:
     # Portability check: the shared core must build and pass tests on Linux.

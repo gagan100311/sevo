@@ -10,6 +10,7 @@ A local-first AI operator for macOS: it shows what it will change before acting,
 | --- | --- |
 | `contracts/v0` | JSON Schema contracts: tools, Skill manifests, plan steps, confirmations, Action Receipts, risk rules |
 | `contracts/examples` | Valid and deliberately invalid instances (`invalid-*`) used by CI |
+| `conformance/` | Safety conformance suite: 62 of 300+ expected engine decisions, tool fixtures, reference checker |
 | `Sources/OpCore` | Shared types mirroring the contracts |
 | `Sources/OpSafety` | Safety engine (M0 seed: risk derivation, rules R001 to R011) |
 | `Sources/OpSkills` | Declarative Skills (M2) |
@@ -29,6 +30,7 @@ swift test
 scripts/network_lint.sh
 scripts/core_portability_lint.sh
 python3 -I scripts/validate_contracts.py contracts   # needs jsonschema
+python3 -I scripts/check_conformance.py .
 ```
 
 ## Licence

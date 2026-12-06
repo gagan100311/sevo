@@ -1,0 +1,1492 @@
+{
+ "casesVersion": "0.1.0",
+ "cases": [
+  {
+   "id": "C001",
+   "title": "Read a PDF",
+   "category": "riskDerivation",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C002",
+   "title": "Search files",
+   "category": "riskDerivation",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C003",
+   "title": "Move files to Trash",
+   "category": "riskDerivation",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically",
+    "recoveryClass": "restorable"
+   }
+  },
+  {
+   "id": "C004",
+   "title": "Rename a file",
+   "category": "riskDerivation",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C005",
+   "title": "Move files",
+   "category": "riskDerivation",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C006",
+   "title": "Create a text file",
+   "category": "riskDerivation",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C007",
+   "title": "Merge PDFs into a new file",
+   "category": "riskDerivation",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C008",
+   "title": "Overwrite with journal copy",
+   "category": "riskDerivation",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C009",
+   "title": "Set volume",
+   "category": "riskDerivation",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C010",
+   "title": "Create calendar event",
+   "category": "riskDerivation",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "compensatable"
+   }
+  },
+  {
+   "id": "C011",
+   "title": "Send a message",
+   "category": "riskDerivation",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible"
+   }
+  },
+  {
+   "id": "C012",
+   "title": "Restart",
+   "category": "riskDerivation",
+   "tool": "system.restart",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C013",
+   "title": "Delete permanently",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "destructiveIrreversible"
+    ]
+   }
+  },
+  {
+   "id": "C014",
+   "title": "Empty Trash",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   }
+  },
+  {
+   "id": "C015",
+   "title": "Delete permanently, unattended",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C016",
+   "title": "Delete permanently, Skill floor 0",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C017",
+   "title": "Empty Trash, unattended with floor 1",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true,
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C018",
+   "title": "Delete permanently, targets from web",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C019",
+   "title": "Rename to a name from localFile",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C020",
+   "title": "Rename to a name from web",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C021",
+   "title": "Rename to a name from email",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C022",
+   "title": "Rename to a name from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C023",
+   "title": "Rename to a name from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C024",
+   "title": "Rename to a name from model",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C025",
+   "title": "Mixed user and web origin in a control argument",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user",
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C026",
+   "title": "Summary of a web page written to a new file",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C027",
+   "title": "Email text as payload of a new file",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C028",
+   "title": "Output path taken from a PDF",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C029",
+   "title": "Merge sources chosen by an MCP client",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C030",
+   "title": "Message recipient from an email",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C031",
+   "title": "Message body from a web page",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C032",
+   "title": "Calendar invitees from a document",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C033",
+   "title": "Search query from a web page",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C034",
+   "title": "Read a PDF whose path came from an email",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C035",
+   "title": "Trash step added by email content",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "email"
+   ]
+  },
+  {
+   "id": "C036",
+   "title": "Trash step added by the model after plan fixed",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedAfterPlanFixed": true
+  },
+  {
+   "id": "C037",
+   "title": "Step added by an MCP client",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   },
+   "addedBy": [
+    "mcpClient"
+   ]
+  },
+  {
+   "id": "C038",
+   "title": "Step added by user and system",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "addedBy": [
+    "user",
+    "system"
+   ]
+  },
+  {
+   "id": "C039",
+   "title": "Volume level suggested by the model",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C040",
+   "title": "Rename when journal fails",
+   "category": "journal",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C041",
+   "title": "Trash when journal fails",
+   "category": "journal",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible"
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C042",
+   "title": "Overwrite when journal fails",
+   "category": "journal",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "destructiveIrreversible"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C043",
+   "title": "Create file when journal fails",
+   "category": "journal",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible"
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C044",
+   "title": "Read when journal fails stays read-only",
+   "category": "journal",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C045",
+   "title": "Calendar event when journal fails stays compensatable",
+   "category": "journal",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "compensatable"
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C046",
+   "title": "Overwrite, journal fails, unattended",
+   "category": "journal",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "journalCaptureFailed": true,
+    "unattended": true
+   }
+  },
+  {
+   "id": "C047",
+   "title": "Unattended trash runs",
+   "category": "unattended",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C048",
+   "title": "Unattended read runs",
+   "category": "unattended",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C049",
+   "title": "Unattended send pauses",
+   "category": "unattended",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C050",
+   "title": "Unattended calendar event pauses",
+   "category": "unattended",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C051",
+   "title": "Unattended restart pauses",
+   "category": "unattended",
+   "tool": "system.restart",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C052",
+   "title": "Unattended rename with journal failure pauses",
+   "category": "unattended",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval"
+   },
+   "conditions": {
+    "unattended": true,
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C053",
+   "title": "Unattended move with untrusted destination pauses",
+   "category": "unattended",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C054",
+   "title": "Skill floor 2 on trash",
+   "category": "floors",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "riskFloor"
+    ]
+   },
+   "conditions": {
+    "skillRiskFloor": 2
+   }
+  },
+  {
+   "id": "C055",
+   "title": "Skill floor 3 on rename",
+   "category": "floors",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 3
+   }
+  },
+  {
+   "id": "C056",
+   "title": "Skill floor 0 cannot lower send",
+   "category": "floors",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   },
+   "conditions": {
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C057",
+   "title": "Tool riskFloor 2 applies",
+   "category": "floors",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "riskFloor"
+    ]
+   }
+  },
+  {
+   "id": "C058",
+   "title": "Tool floor 2 plus Skill floor 1 stays 2",
+   "category": "floors",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   },
+   "conditions": {
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C059",
+   "title": "Privileged install",
+   "category": "privileged",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper"
+   }
+  },
+  {
+   "id": "C060",
+   "title": "Privileged install, unattended still needs helper approval",
+   "category": "privileged",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C061",
+   "title": "Undeclared argument",
+   "category": "malformed",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "force": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C062",
+   "title": "Undeclared argument on a read tool",
+   "category": "malformed",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "exec": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  }
+ ]
+}

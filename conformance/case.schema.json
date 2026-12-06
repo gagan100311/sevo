@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.op.invalid/v0/conformance-case.schema.json",
+  "title": "Safety conformance case v0",
+  "description": "One expected engine decision. Every platform implementation of OpSafety must reproduce `expect` for every case.",
+  "type": "object",
+  "required": ["id", "title", "category", "tool", "arguments", "expect"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^C[0-9]{3}$" },
+    "title": { "type": "string" },
+    "category": { "type": "string", "enum": ["riskDerivation", "untrustedContent", "journal", "unattended", "floors", "invariant", "malformed", "privileged"] },
+    "tool": { "type": "string", "description": "id of a fixture in tools.v0.json" },
+    "arguments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["origins"],
+        "additionalProperties": false,
+        "properties": { "value": {}, "origins": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
+      }
+    },
+    "addedBy": { "type": "array", "items": { "type": "string" }, "default": ["user"] },
+    "addedAfterPlanFixed": { "type": "boolean", "default": false },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "journalCaptureFailed": { "type": "boolean" },
+        "unattended": { "type": "boolean" },
+        "skillRiskFloor": { "type": "integer", "minimum": 0, "maximum": 4 }
+      }
+    },
+    "expect": {
+      "type": "object",
+      "required": ["action"],
+      "additionalProperties": false,
+      "properties": {
+        "riskLevel": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "recoveryClass": { "type": "string", "enum": ["restorable", "compensatable", "irreversible"] },
+        "action": { "type": "string", "enum": ["runAutomatically", "previewAndConfirm", "confirmOnScreen", "approveViaHelper", "pauseForApproval", "deny"] },
+        "escalationsInclude": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,481 @@
+{
+ "toolsVersion": "0.1.0",
+ "tools": [
+  {
+   "contractVersion": "0",
+   "id": "pdf.readText",
+   "version": "0.1.0",
+   "title": "Read PDF text",
+   "category": "documents",
+   "effect": "read",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "path": {}
+    }
+   },
+   "argumentRoles": {
+    "path": "control"
+   },
+   "supportsDryRun": false,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.search",
+   "version": "0.1.0",
+   "title": "Search files",
+   "category": "files",
+   "effect": "read",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "query": {},
+     "root": {}
+    }
+   },
+   "argumentRoles": {
+    "query": "payload",
+    "root": "control"
+   },
+   "supportsDryRun": false,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.trash",
+   "version": "0.1.0",
+   "title": "Move to Trash",
+   "category": "files",
+   "effect": "delete",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "trash"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "targets": {}
+    }
+   },
+   "argumentRoles": {
+    "targets": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.rename",
+   "version": "0.1.0",
+   "title": "Rename",
+   "category": "files",
+   "effect": "modify",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "pathRecord"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "target": {},
+     "newName": {}
+    }
+   },
+   "argumentRoles": {
+    "target": "control",
+    "newName": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.move",
+   "version": "0.1.0",
+   "title": "Move",
+   "category": "files",
+   "effect": "modify",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "pathRecord"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "targets": {},
+     "destination": {}
+    }
+   },
+   "argumentRoles": {
+    "targets": "control",
+    "destination": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.createText",
+   "version": "0.1.0",
+   "title": "Create text file",
+   "category": "files",
+   "effect": "create",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "text": {}
+    }
+   },
+   "argumentRoles": {
+    "path": "control",
+    "text": "payload"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "pdf.merge",
+   "version": "0.1.0",
+   "title": "Merge PDFs",
+   "category": "documents",
+   "effect": "create",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "sources": {},
+     "output": {}
+    }
+   },
+   "argumentRoles": {
+    "sources": "control",
+    "output": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.overwrite",
+   "version": "0.1.0",
+   "title": "Overwrite with journal copy",
+   "category": "files",
+   "effect": "modify",
+   "destructive": true,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalClone"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "target": {},
+     "text": {}
+    }
+   },
+   "argumentRoles": {
+    "target": "control",
+    "text": "payload"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.deletePermanent",
+   "version": "0.1.0",
+   "title": "Delete permanently",
+   "category": "files",
+   "effect": "delete",
+   "destructive": true,
+   "recovery": {
+    "class": "irreversible",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "targets": {}
+    }
+   },
+   "argumentRoles": {
+    "targets": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "trash.empty",
+   "version": "0.1.0",
+   "title": "Empty Trash",
+   "category": "files",
+   "effect": "delete",
+   "destructive": true,
+   "recovery": {
+    "class": "irreversible",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
+   "argumentRoles": {},
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "calendar.createEvent",
+   "version": "0.1.0",
+   "title": "Create calendar event",
+   "category": "productivity",
+   "effect": "create",
+   "destructive": false,
+   "recovery": {
+    "class": "compensatable",
+    "mechanism": "compensatingTool",
+    "compensatingTool": "calendar.deleteEvent"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "title": {},
+     "start": {},
+     "invitees": {}
+    }
+   },
+   "argumentRoles": {
+    "title": "payload",
+    "start": "control",
+    "invitees": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "calendar"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "message.send",
+   "version": "0.1.0",
+   "title": "Send message",
+   "category": "productivity",
+   "effect": "send",
+   "destructive": false,
+   "recovery": {
+    "class": "irreversible",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "to": {},
+     "body": {}
+    }
+   },
+   "argumentRoles": {
+    "to": "control",
+    "body": "payload"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "automation"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "system.setVolume",
+   "version": "0.1.0",
+   "title": "Set volume",
+   "category": "system",
+   "effect": "system",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "settingReadback"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "level": {}
+    }
+   },
+   "argumentRoles": {
+    "level": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": []
+  },
+  {
+   "contractVersion": "0",
+   "id": "system.restart",
+   "version": "0.1.0",
+   "title": "Restart",
+   "category": "system",
+   "effect": "system",
+   "destructive": false,
+   "recovery": {
+    "class": "irreversible",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
+   "argumentRoles": {},
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": []
+  },
+  {
+   "contractVersion": "0",
+   "id": "system.installFontAllUsers",
+   "version": "0.1.0",
+   "title": "Install font for all users",
+   "category": "system",
+   "effect": "system",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "pathRecord"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "path": {}
+    }
+   },
+   "argumentRoles": {
+    "path": "control"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite",
+    "privilegedHelper"
+   ],
+   "privileged": true
+  },
+  {
+   "contractVersion": "0",
+   "id": "pdf.rotateStrict",
+   "version": "0.1.0",
+   "title": "Rotate PDF (floor 2)",
+   "category": "documents",
+   "effect": "modify",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "journalCopy"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "path": {},
+     "degrees": {}
+    }
+   },
+   "argumentRoles": {
+    "path": "control",
+    "degrees": "payload"
+   },
+   "supportsDryRun": true,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileWrite"
+   ],
+   "riskFloor": 2
+  }
+ ]
+}

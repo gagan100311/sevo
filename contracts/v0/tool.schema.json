@@ -105,28 +105,6 @@
           "if": {
             "properties": {
               "class": {
-                "const": "restorable"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "mechanism": {
-                "enum": [
-                  "journalClone",
-                  "journalCopy",
-                  "trash",
-                  "pathRecord",
-                  "settingReadback"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "class": {
                 "const": "compensatable"
               }
             }
@@ -158,7 +136,8 @@
             }
           }
         }
-      ]
+      ],
+      "description": "Read tools use class restorable with mechanism none (nothing changes)."
     },
     "riskFloor": {
       "description": "Optional minimum level. The engine uses max(derived, riskFloor).",
@@ -240,6 +219,59 @@
           "permissions": {
             "contains": {
               "const": "privilegedHelper"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect": {
+            "const": "read"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "recovery": {
+            "properties": {
+              "class": {
+                "const": "restorable"
+              },
+              "mechanism": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "recovery": {
+              "properties": {
+                "class": {
+                  "const": "restorable"
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "recovery": {
+              "properties": {
+                "mechanism": {
+                  "enum": [
+                    "journalClone",
+                    "journalCopy",
+                    "trash",
+                    "pathRecord",
+                    "settingReadback"
+                  ]
+                }
+              }
             }
           }
         }

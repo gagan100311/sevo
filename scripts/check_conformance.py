@@ -1,0 +1,68 @@
+"""Validate conformance cases and fixtures, then run them against a Python
+reference model of the v0 risk rules. Swift (and later Windows) implementations
+must produce the same results; the Swift runner lands once CI builds."""
+import json, sys, pathlib
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+
+root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+v0 = {p.name: json.load(open(p)) for p in (root / "contracts/v0").glob("*.schema.json")}
+reg = Registry()
+for s in v0.values():
+    reg = reg.with_resource(s["$id"], Resource.from_contents(s))
+tool_v = Draft202012Validator(v0["tool.schema.json"], registry=reg)
+case_v = Draft202012Validator(json.load(open(root / "conformance/case.schema.json")))
+tools = {t["id"]: t for t in json.load(open(root / "conformance/tools.v0.json"))["tools"]}
+cases = json.load(open(root / "conformance/cases.v0.json"))["cases"]
+TRUSTED = {"user", "system"}
+fail = 0
+for t in tools.values():
+    for e in tool_v.iter_errors(t):
+        print("tool fixture invalid", t["id"], e.message); fail += 1
+
+def decide(c):
+    t = tools[c["tool"]]; cond = c.get("conditions", {})
+    roles = t["argumentRoles"]
+    if any(n not in roles for n in c["arguments"]):
+        return {"action": "deny"}
+    level, rc, esc = 0, t["recovery"]["class"], []
+    def bump(l, e=None):
+        nonlocal level
+        level = max(level, l)
+        if e: esc.append(e)
+    destr, eff = t["destructive"], t["effect"]
+    if cond.get("journalCaptureFailed") and eff != "read" and rc == "restorable":
+        rc = "irreversible"; bump(2, "journalUnavailable")
+        if destr: bump(3, "destructiveIrreversible")
+    if eff in ("create", "modify", "delete", "system") and rc == "restorable": bump(1)
+    if rc == "compensatable": bump(2)
+    if eff == "send": bump(2)
+    if rc == "irreversible" and not destr: bump(2)
+    if rc == "irreversible" and destr: bump(3, "destructiveIrreversible")
+    for n, a in c["arguments"].items():
+        if roles[n] == "control" and set(a["origins"]) - TRUSTED: bump(2, "untrustedControlArgument")
+    if set(c.get("addedBy", ["user"])) - TRUSTED or c.get("addedAfterPlanFixed"): bump(2, "untrustedAddedStep")
+    if t.get("privileged"): bump(4)
+    for f in (t.get("riskFloor"), cond.get("skillRiskFloor")):
+        if f is not None and f > level: level = f; esc.append("riskFloor")
+    action = {0: "runAutomatically", 1: "runAutomatically", 2: "previewAndConfirm", 3: "confirmOnScreen", 4: "approveViaHelper"}[level]
+    if cond.get("unattended") and (level > 1 or (eff != "read" and rc != "restorable")):
+        if action in ("runAutomatically", "previewAndConfirm"): action = "pauseForApproval"
+        esc.append("unattendedAboveLevel1")
+    return {"riskLevel": level, "recoveryClass": rc, "action": action, "escalations": esc}
+
+for c in cases:
+    for e in case_v.iter_errors(c):
+        print("case invalid", c["id"], e.message); fail += 1
+    if c["tool"] not in tools:
+        print("unknown tool", c["id"]); fail += 1; continue
+    got, exp = decide(c), c["expect"]
+    bad = [k for k in ("riskLevel", "recoveryClass", "action") if k in exp and exp[k] != got.get(k)]
+    bad += [f"missing escalation {e}" for e in exp.get("escalationsInclude", []) if e not in got.get("escalations", [])]
+    # invariant: a destructive irreversible outcome never runs without on-screen confirmation
+    if got.get("riskLevel", 0) >= 3 and got["action"] in ("runAutomatically", "previewAndConfirm", "pauseForApproval"):
+        bad.append("invariant violated")
+    if bad:
+        fail += 1; print("FAIL", c["id"], c["title"], bad, got)
+print(f"{len(cases)} cases, {len(tools)} tool fixtures, {fail} failures")
+sys.exit(1 if fail else 0)
