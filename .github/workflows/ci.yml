@@ -46,3 +46,13 @@ jobs:
       - run: swift test --parallel
       - name: Type-check the App Store sandbox probe
         run: xcrun swiftc -typecheck -target arm64-apple-macos26.0 spikes/appstore-sandbox/Probe.swift
+      - name: Build the Mac app shell
+        working-directory: Apps/OpMac
+        run: swift build -c release
+      - name: Quick Panel warm-open benchmark (informational; CI runners are not reference hardware)
+        working-directory: Apps/OpMac
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          bin="$(swift build -c release --show-bin-path)/OpMac"
+          "$bin" --measure-open 20 | tee benchmark.json
