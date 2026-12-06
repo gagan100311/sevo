@@ -49,9 +49,9 @@ let package = Package(
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety"]),
         .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
-        .testTarget(name: "OpStorageTests", dependencies: ["OpStorage"]),
+        .testTarget(name: "OpStorageTests", dependencies: ["OpStorage", "OpCore"]),
         .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),
-        .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork"]),
+        .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
     ]
 )
