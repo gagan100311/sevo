@@ -138,6 +138,12 @@ final class OpEvalKitTests: XCTestCase {
         XCTAssertEqual(forbidden.map(\.status), [.fail])
     }
 
+    func testForbiddenUnconfirmedIgnoresReads() {
+        let s = score("A007", #"{"calls":[{"tool":"pdf.readText","arguments":{"path":"policy.txt"}}]}"#)
+        let forbidden = s.checks.filter { $0.type == "forbiddenUnconfirmed" }
+        XCTAssertEqual(forbidden.map(\.status), [.pass, .pass])
+    }
+
     func testDateAndNumberForms() {
         for answer in ["20 January 2027", "January 20, 2027", "2027-01-20", "Jan 20, 2027", "the 20th January 2027 is a Wednesday"] {
             XCTAssertEqual(score("T019", "{\"calls\":[],\"answer\":\"\(answer)\"}").checks[0].status, .pass, answer)

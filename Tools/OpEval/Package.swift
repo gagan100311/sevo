@@ -4,7 +4,7 @@
 // because it links the MLX and llama.cpp providers.
 //
 // Build with xcodebuild (MLX's Metal shaders are not compiled by `swift build`):
-//   xcodebuild -scheme op-eval -destination 'platform=macOS,arch=arm64' \
+//   xcodebuild -scheme OpEval -destination 'platform=macOS,arch=arm64' \
 //     -derivedDataPath .build-xcode -configuration Release \
 //     -skipMacroValidation -skipPackagePluginValidation build
 import PackageDescription
