@@ -14,14 +14,22 @@ final class FakeTransport: NetworkTransport, @unchecked Sendable {
         self.responses = responses; self.failing = failing
     }
 
-    var sent: [NetworkRequest] { lock.lock(); defer { lock.unlock() }; return _sent }
+    var sent: [NetworkRequest] { locked { _sent } }
+    func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
 
     struct Failure: Error {}
 
     func send(_ request: NetworkRequest) async throws -> NetworkResponse {
-        lock.lock(); _sent.append(request); lock.unlock()
+        locked { _sent.append(request) }
         if failing.contains(request.url.absoluteString) { throw Failure() }
         return responses[request.url.absoluteString] ?? NetworkResponse(status: 200, body: Data("ok".utf8))
+    }
+
+    func download(_ request: NetworkRequest, to file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> NetworkResponse {
+        var r = try await send(request)
+        if r.status == 200 { try r.body.write(to: file); progress(Int64(r.body.count)) }
+        r.body = Data()
+        return r
     }
 }
 
@@ -54,7 +62,7 @@ final class NetworkGateTests: XCTestCase {
         XCTAssertEqual(decide(NetworkRequest(url("https://api.weather.example/x"), initiator: .skill(id: "unknown.skill"), purpose: "p")), .block(.initiatorHasNoNetwork))
         XCTAssertEqual(decide(NetworkRequest(url("https://huggingface.co/x"), initiator: .updater, purpose: "p")), .block(.initiatorHasNoNetwork))
 
-        let content = NetworkRequest(.post, url("https://api.weather.example/x"), initiator: .skill(id: "com.example.weather"),
+        let content = NetworkRequest(url("https://api.weather.example/x"), method: .post, initiator: .skill(id: "com.example.weather"),
                                      purpose: "p", body: Data("my notes".utf8), carriesUserContent: true)
         XCTAssertEqual(decide(content), .block(.userContentWithoutDisclosure))
         var disclosed = content; disclosed.disclosureId = "confirmation-123"
@@ -183,7 +191,7 @@ final class NetworkGateTests: XCTestCase {
             "https://api.weather.example/submit": NetworkResponse(status: 303, headers: ["Location": "/result"]),
         ])
         let gate = NetworkGate(policy: policy, transport: transport, log: MemoryNetworkLog())
-        _ = try await gate.send(NetworkRequest(.post, url("https://api.weather.example/submit"), initiator: .skill(id: "com.example.weather"),
+        _ = try await gate.send(NetworkRequest(url("https://api.weather.example/submit"), method: .post, initiator: .skill(id: "com.example.weather"),
                                                purpose: "Look up the forecast", body: Data("city=Pune".utf8), payloadSummary: "city name"))
         XCTAssertEqual(transport.sent.last?.method, .get)
         XCTAssertNil(transport.sent.last?.body)

@@ -45,7 +45,7 @@ public struct NetworkRequest: Sendable, Hashable {
     /// Byte range for resumable downloads ("bytes=1000-").
     public var range: String?
 
-    public init(_ method: HTTPMethod = .get, _ url: URL, initiator: Initiator, purpose: String,
+    public init(_ url: URL, method: HTTPMethod = .get, initiator: Initiator, purpose: String,
                 headers: [String: String] = [:], body: Data? = nil, payloadSummary: String = "",
                 carriesUserContent: Bool = false, disclosureId: String? = nil, range: String? = nil) {
         self.method = method; self.url = url; self.initiator = initiator; self.purpose = purpose
@@ -74,4 +74,11 @@ public struct NetworkResponse: Sendable, Hashable {
 /// policy at each hop), must not store cookies or credentials, and must not cache.
 public protocol NetworkTransport: Sendable {
     func send(_ request: NetworkRequest) async throws -> NetworkResponse
+
+    /// Streams the body of a 200 or 206 response into `file` (206 appends; 200 replaces whatever the
+    /// file held, so a server that ignores a Range header cannot corrupt a resumed download). Other
+    /// statuses write nothing. The returned response has an empty body. `progress` gets the bytes
+    /// written so far by this call.
+    func download(_ request: NetworkRequest, to file: URL,
+                  progress: @escaping @Sendable (Int64) -> Void) async throws -> NetworkResponse
 }
