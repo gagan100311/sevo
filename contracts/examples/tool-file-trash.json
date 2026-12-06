@@ -1,0 +1,21 @@
+{
+  "$schema": "../v0/tool.schema.json",
+  "contractVersion": "0",
+  "id": "file.trash",
+  "version": "0.1.0",
+  "title": "Move to Trash",
+  "description": "Moves files or folders to the Trash, recording original paths in the journal.",
+  "category": "files",
+  "effect": "delete",
+  "destructive": false,
+  "recovery": { "class": "restorable", "mechanism": "trash" },
+  "input": {
+    "type": "object",
+    "required": ["targets"],
+    "properties": { "targets": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
+  },
+  "argumentRoles": { "targets": "control" },
+  "supportsDryRun": true,
+  "editions": ["direct", "appStore", "windows"],
+  "permissions": ["fileWrite"]
+}

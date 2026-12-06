@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.op.invalid/v0/tool.schema.json",
+  "title": "Typed tool definition v0",
+  "description": "A native tool the engine may execute. Tools declare facts (effect, recovery, destructiveness); they never declare their own risk level. The engine derives it. riskFloor may only make handling stricter.",
+  "type": "object",
+  "required": [
+    "contractVersion",
+    "id",
+    "version",
+    "title",
+    "category",
+    "effect",
+    "destructive",
+    "recovery",
+    "input",
+    "argumentRoles",
+    "editions",
+    "permissions",
+    "supportsDryRun"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contractVersion": {
+      "const": "0"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/dottedId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/semver"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "documents",
+        "files",
+        "system",
+        "apps",
+        "calculator",
+        "clipboard",
+        "knowledge",
+        "productivity",
+        "diagnostics",
+        "media"
+      ]
+    },
+    "effect": {
+      "description": "read: no change. create: new object only. modify: changes an existing object. delete: removes an object. send: leaves the device or reaches another person. system: changes device state.",
+      "type": "string",
+      "enum": [
+        "read",
+        "create",
+        "modify",
+        "delete",
+        "send",
+        "system"
+      ]
+    },
+    "destructive": {
+      "description": "True if the tool can destroy or overwrite data. Destructive and irreversible together always means Level 3.",
+      "type": "boolean"
+    },
+    "privileged": {
+      "type": "boolean",
+      "default": false
+    },
+    "recovery": {
+      "type": "object",
+      "required": [
+        "class",
+        "mechanism"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "$ref": "common.schema.json#/$defs/recoveryClass"
+        },
+        "mechanism": {
+          "type": "string",
+          "enum": [
+            "none",
+            "journalClone",
+            "journalCopy",
+            "trash",
+            "pathRecord",
+            "settingReadback",
+            "compensatingTool"
+          ]
+        },
+        "compensatingTool": {
+          "$ref": "common.schema.json#/$defs/dottedId"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "restorable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "mechanism": {
+                "enum": [
+                  "journalClone",
+                  "journalCopy",
+                  "trash",
+                  "pathRecord",
+                  "settingReadback"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "compensatable"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "compensatingTool"
+            ],
+            "properties": {
+              "mechanism": {
+                "const": "compensatingTool"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "irreversible"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "mechanism": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "riskFloor": {
+      "description": "Optional minimum level. The engine uses max(derived, riskFloor).",
+      "$ref": "common.schema.json#/$defs/riskLevel"
+    },
+    "input": {
+      "description": "JSON Schema (2020-12) for the tool's arguments. Must be type object.",
+      "type": "object",
+      "required": [
+        "type",
+        "properties"
+      ],
+      "properties": {
+        "type": {
+          "const": "object"
+        }
+      }
+    },
+    "argumentRoles": {
+      "description": "Role of every property in input. The validator checks that the keys match input.properties exactly.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/argumentRole"
+      }
+    },
+    "output": {
+      "type": "object"
+    },
+    "supportsDryRun": {
+      "description": "True if the tool can predict its effects for a preview diff without changing anything.",
+      "type": "boolean"
+    },
+    "editions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/edition"
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/permission"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "effect": {
+            "const": "read"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "destructive": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "privileged": {
+            "const": true
+          }
+        },
+        "required": [
+          "privileged"
+        ]
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "contains": {
+              "const": "privilegedHelper"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

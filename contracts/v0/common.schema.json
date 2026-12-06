@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.op.invalid/v0/common.schema.json",
+  "title": "Op common definitions v0",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "dottedId": {
+      "description": "Lower camel segments joined by dots, e.g. file.trash or org.example.pdftools",
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9]*)+$",
+      "maxLength": 128
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "riskLevel": {
+      "description": "0 read-only, 1 restorable low risk, 2 consequential or compensatable, 3 destructive or irreversible, 4 privileged. Always computed by the safety engine.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "recoveryClass": {
+      "type": "string",
+      "enum": ["restorable", "compensatable", "irreversible"]
+    },
+    "origin": {
+      "description": "Where a piece of context came from. user and system are trusted; all others are untrusted.",
+      "type": "string",
+      "enum": ["user", "system", "localFile", "web", "email", "mcpClient", "communitySkill", "model"]
+    },
+    "argumentRole": {
+      "description": "control = decides what is acted on or what runs next (paths, targets, recipients, URLs). payload = content written into an output.",
+      "type": "string",
+      "enum": ["control", "payload"]
+    },
+    "edition": {
+      "type": "string",
+      "enum": ["direct", "appStore", "windows"]
+    },
+    "permission": {
+      "type": "string",
+      "enum": ["fileRead", "fileWrite", "accessibility", "eventPosting", "automation", "calendar", "reminders", "contacts", "clipboard", "screenCapture", "microphone", "network", "privilegedHelper"]
+    },
+    "objectRef": {
+      "description": "An object a step reads or changes.",
+      "type": "object",
+      "required": ["kind", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["file", "folder", "setting", "calendarEvent", "reminder", "message", "app", "window", "url", "process", "volume"] },
+        "id": { "type": "string", "minLength": 1 },
+        "path": { "type": "string" },
+        "label": { "type": "string" }
+      }
+    },
+    "objectSummary": {
+      "description": "Grouped view of affected objects, with counts and samples, as shown in previews and confirmations.",
+      "type": "object",
+      "required": ["total", "groups"],
+      "additionalProperties": false,
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "count", "samples"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string" },
+              "change": { "type": "string", "enum": ["create", "modify", "rename", "move", "trash", "delete", "send", "setting", "other"] },
+              "count": { "type": "integer", "minimum": 0 },
+              "samples": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/objectRef" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

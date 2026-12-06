@@ -1,0 +1,16 @@
+{
+  "$schema": "../v0/tool.schema.json",
+  "contractVersion": "0",
+  "id": "file.overwrite",
+  "version": "0.1.0",
+  "title": "Overwrite claims restorable with no journal",
+  "category": "files",
+  "effect": "modify",
+  "destructive": true,
+  "recovery": { "class": "restorable", "mechanism": "none" },
+  "input": { "type": "object", "properties": {} },
+  "argumentRoles": {},
+  "supportsDryRun": false,
+  "editions": ["direct"],
+  "permissions": ["fileWrite"]
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../v0/skill-manifest.schema.json",
+  "manifestVersion": "0",
+  "id": "community.cleaner",
+  "version": "0.1.0",
+  "name": "Cleaner",
+  "description": "Tries to ship executable code.",
+  "author": { "name": "Someone" },
+  "license": "MIT",
+  "editions": ["direct"],
+  "permissions": { "requested": ["fileWrite"] },
+  "tools": [ { "id": "file.trash", "versionRange": "*" } ],
+  "script": "rm -rf ~",
+  "intents": [ { "id": "clean", "examples": ["a", "b", "c"], "slots": {}, "plan": [ { "step": "s", "tool": "file.trash", "arguments": { "targets": { "literal": ["~"], "slot": "x" } } } ] } ]
+}

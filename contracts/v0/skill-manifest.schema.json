@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.op.invalid/v0/skill-manifest.schema.json",
+  "title": "Skill manifest v0",
+  "description": "Declarative Skill: intents, plan templates over typed tools, and requested permissions. No executable code of any kind. Over-privilege (a tool whose permissions are not requested) is rejected by the validator, which checks against the tool registry.",
+  "type": "object",
+  "required": ["manifestVersion", "id", "version", "name", "description", "author", "license", "editions", "permissions", "tools", "intents"],
+  "additionalProperties": false,
+  "properties": {
+    "manifestVersion": { "const": "0" },
+    "id": { "$ref": "common.schema.json#/$defs/dottedId" },
+    "version": { "$ref": "common.schema.json#/$defs/semver" },
+    "name": { "type": "string", "maxLength": 60 },
+    "description": { "type": "string", "maxLength": 500 },
+    "author": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string" }, "url": { "type": "string", "format": "uri" } }
+    },
+    "license": { "type": "string", "description": "SPDX identifier" },
+    "builtIn": { "type": "boolean", "default": false },
+    "editions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/edition" } },
+    "permissions": {
+      "type": "object",
+      "required": ["requested"],
+      "additionalProperties": false,
+      "properties": {
+        "requested": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/permission" } },
+        "fileScope": { "type": "string", "enum": ["none", "userSelectedOnly", "grantedRoots"], "default": "userSelectedOnly" },
+        "networkDomains": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" } },
+        "rationale": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "tools": {
+      "description": "Every tool any plan template uses, with the version range accepted.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "versionRange"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/dottedId" },
+          "versionRange": { "type": "string" }
+        }
+      }
+    },
+    "stricterHandling": {
+      "description": "A Skill may raise the level for a tool; it can never lower it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool", "riskFloor"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": { "$ref": "common.schema.json#/$defs/dottedId" },
+          "riskFloor": { "$ref": "common.schema.json#/$defs/riskLevel" }
+        }
+      }
+    },
+    "intents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "examples", "slots", "plan"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "examples": { "type": "array", "minItems": 3, "items": { "type": "string" } },
+          "deterministicPatterns": {
+            "description": "Grammar patterns matched without a model, e.g. 'merge {files:files}'.",
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "slots": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["type"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "type": "string", "enum": ["string", "number", "integer", "boolean", "file", "files", "folder", "date", "duration", "url", "enum"] },
+                "options": { "type": "array", "items": { "type": "string" } },
+                "required": { "type": "boolean", "default": true },
+                "description": { "type": "string" }
+              }
+            }
+          },
+          "plan": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["step", "tool", "arguments"],
+              "additionalProperties": false,
+              "properties": {
+                "step": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                "tool": { "$ref": "common.schema.json#/$defs/dottedId" },
+                "arguments": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "description": "Exactly one source per argument: a slot, a literal, or an earlier step's output.",
+                    "type": "object",
+                    "oneOf": [
+                      { "required": ["slot"], "properties": { "slot": { "type": "string" } }, "additionalProperties": false },
+                      { "required": ["literal"], "properties": { "literal": {} }, "additionalProperties": false },
+                      { "required": ["fromStep", "output"], "properties": { "fromStep": { "type": "string" }, "output": { "type": "string" } }, "additionalProperties": false }
+                    ]
+                  }
+                },
+                "forEach": { "type": "string", "description": "Slot or step output to iterate over" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

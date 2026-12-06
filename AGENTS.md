@@ -1,0 +1,30 @@
+# AGENTS.md
+
+Rules for any coding agent (Codex, Claude) or contributor changing this repository.
+
+## Before changing code
+- Read this file and the contracts in `contracts/v0`. The schemas are the source of truth; Swift types in `OpCore` mirror them.
+- Implement only the approved milestone scope. Never change a product decision silently: raise it with the owner.
+
+## Non-negotiable rules
+1. **Safety outside the model.** The model proposes, `OpSafety` decides, typed tools execute. Nothing (model, Skill, workflow, MCP client, UI) may bypass the engine.
+2. **Risk is derived, not declared.** Tools state facts (effect, destructive, recovery class). Never add a field that lets a tool or Skill lower its level. `riskFloor` may only raise it.
+3. **Destructive-action invariant.** No destructive, irreversible or potentially unrecoverable action runs without fresh, specific, on-screen confirmation immediately before execution. `testDestructiveInvariantHoldsForAllConditions` must keep passing.
+4. **Untrusted content.** Every argument value carries its origins. Untrusted content in a control argument, or a step added by untrusted content, escalates to at least Level 2.
+5. **Network only through OpNetwork.** `scripts/network_lint.sh` enforces it.
+6. **Portable core.** `OpCore`, `OpSafety`, `OpSkills`, `OpStorage` import no Apple-only framework; they must build on Linux. `scripts/core_portability_lint.sh` enforces it.
+7. **Local inference only.** No call to any external AI service.
+8. **No telemetry.** Nothing is sent automatically.
+
+## Every change
+- Add unit tests; add conformance cases (`contracts/examples`, later `conformance/`) and eval tasks for new capabilities.
+- Contract change: update the schema, its examples (valid and `invalid-*`), and the Swift mirror together. Breaking changes bump the contract version.
+- Report: files changed, build and test results, eval deltas, security and licence issues.
+- New dependencies need a licence compatible with MPL 2.0 and an entry in third-party notices.
+
+## Commands
+```sh
+swift build && swift test
+scripts/network_lint.sh && scripts/core_portability_lint.sh
+python3 -I scripts/validate_contracts.py contracts
+```

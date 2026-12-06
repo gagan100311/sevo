@@ -1,0 +1,32 @@
+// swift-tools-version: 6.0
+// Shared core for the local-first AI operator. Core packages (OpCore, OpSafety,
+// OpSkills, OpStorage) must not import Apple-only frameworks: they also build
+// on Linux in CI and are meant to be reused by the Windows edition.
+import PackageDescription
+
+let package = Package(
+    name: "Op",
+    platforms: [.macOS("26.0")],
+    products: [
+        .library(name: "OpCore", targets: ["OpCore"]),
+        .library(name: "OpSafety", targets: ["OpSafety"]),
+        .library(name: "OpSkills", targets: ["OpSkills"]),
+        .library(name: "OpStorage", targets: ["OpStorage"]),
+        .library(name: "OpInference", targets: ["OpInference"]),
+        .library(name: "OpNetwork", targets: ["OpNetwork"]),
+    ],
+    targets: [
+        .target(name: "OpCore"),
+        .target(name: "OpSafety", dependencies: ["OpCore"]),
+        .target(name: "OpSkills", dependencies: ["OpCore"]),
+        .target(name: "OpStorage", dependencies: ["OpCore"]),
+        .target(name: "OpInference", dependencies: ["OpCore"]),
+        .target(name: "OpNetwork", dependencies: ["OpCore"]),
+        .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
+        .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety"]),
+        .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
+        .testTarget(name: "OpStorageTests", dependencies: ["OpStorage"]),
+        .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),
+        .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork"]),
+    ]
+)

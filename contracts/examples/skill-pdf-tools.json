@@ -1,0 +1,23 @@
+{
+  "$schema": "../v0/skill-manifest.schema.json",
+  "manifestVersion": "0",
+  "id": "op.builtin.pdf",
+  "version": "0.1.0",
+  "name": "PDF tools",
+  "description": "Merge, split and rotate PDFs. Originals are kept; output goes to a new file.",
+  "author": { "name": "Op contributors" },
+  "license": "MPL-2.0",
+  "builtIn": true,
+  "editions": ["direct", "appStore", "windows"],
+  "permissions": { "requested": ["fileRead", "fileWrite"], "fileScope": "userSelectedOnly" },
+  "tools": [ { "id": "pdf.merge", "versionRange": "^0.1.0" } ],
+  "intents": [
+    {
+      "id": "mergePdfs",
+      "examples": ["merge these PDFs", "combine the selected PDFs into one", "join report.pdf and appendix.pdf"],
+      "deterministicPatterns": ["merge {sources:files}", "merge {sources:files} into {output:string}"],
+      "slots": { "sources": { "type": "files" }, "output": { "type": "string", "required": false } },
+      "plan": [ { "step": "merge", "tool": "pdf.merge", "arguments": { "sources": { "slot": "sources" }, "output": { "slot": "output" } } } ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Network lint
+        run: scripts/network_lint.sh
+      - name: Core portability lint
+        run: scripts/core_portability_lint.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate JSON Schema contracts
+        run: |
+          pip install "jsonschema>=4.23" referencing
+          python -I scripts/validate_contracts.py contracts
+
+  linux:
+    # Portability check: the shared core must build and pass tests on Linux.
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift build
+      - run: swift test --parallel
+
+  macos:
+    # Private repos pay for macOS minutes (10x multiplier); keep this job lean.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift build
+      - run: swift test --parallel

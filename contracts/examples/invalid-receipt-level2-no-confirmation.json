@@ -1,0 +1,19 @@
+{
+  "$schema": "../v0/action-receipt.schema.json",
+  "receiptId": "2b3c4d5e-6f70-4a1b-8c2d-3e4f5a6b7c8d",
+  "sequence": 1,
+  "taskId": "0d9e8f7a-6b5c-4d3e-8f1a-2b3c4d5e6f70",
+  "stepId": "1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d",
+  "tool": "mail.send",
+  "toolVersion": "0.1.0",
+  "startedAt": "2026-12-06T16:00:00Z",
+  "finishedAt": "2026-12-06T16:00:01Z",
+  "outcome": "succeeded",
+  "riskLevel": 2,
+  "recoveryClass": "irreversible",
+  "objects": { "total": 1, "groups": [] },
+  "journalEntryIds": [],
+  "restorable": false,
+  "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

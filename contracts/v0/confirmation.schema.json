@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.op.invalid/v0/confirmation.schema.json",
+  "title": "Confirmation request v0",
+  "description": "A specific, expiring request for approval of Level 2+ steps. Invalid if scope changes, affected files change, or 120 seconds pass.",
+  "type": "object",
+  "required": ["confirmationId", "taskId", "stepIds", "riskLevel", "issuedAt", "expiresAt", "scopeHash", "objects", "consequences", "recoveryClass", "requiredGesture", "state"],
+  "additionalProperties": false,
+  "properties": {
+    "confirmationId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "taskId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "stepIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/uuid" } },
+    "riskLevel": { "type": "integer", "minimum": 2, "maximum": 4 },
+    "issuedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "expiresAt": {
+      "description": "At most 120 seconds after issuedAt; checked by the engine, not expressible in JSON Schema.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "scopeHash": {
+      "description": "SHA-256 over the canonical step arguments plus the checksum and mtime of every affected object. Recomputed immediately before execution; any difference invalidates the confirmation.",
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "objects": { "$ref": "common.schema.json#/$defs/objectSummary" },
+    "consequences": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 300 } },
+    "recoveryClass": { "$ref": "common.schema.json#/$defs/recoveryClass" },
+    "untrustedSources": {
+      "description": "Documents, pages or servers that supplied a control argument or a step. Must be named in the prompt.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/objectRef" }
+    },
+    "requiredGesture": {
+      "description": "onScreen = click or keypress on the preview itself. voiceOrScreen allowed only at Level 2.",
+      "type": "string",
+      "enum": ["voiceOrScreen", "onScreen", "onScreenWithAdminAuth"]
+    },
+    "state": { "type": "string", "enum": ["pending", "approved", "declined", "expired", "invalidated"] },
+    "invalidationReason": { "type": "string", "enum": ["scopeChanged", "objectsChanged", "expired", "planChanged", "engineRestarted"] },
+    "resolvedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "resolvedBy": { "type": "string", "enum": ["click", "keypress", "voice", "timeout", "engine"] }
+  },
+  "allOf": [
+    { "if": { "properties": { "riskLevel": { "const": 3 } } }, "then": { "properties": { "requiredGesture": { "const": "onScreen" } } } },
+    { "if": { "properties": { "riskLevel": { "const": 4 } } }, "then": { "properties": { "requiredGesture": { "const": "onScreenWithAdminAuth" } } } },
+    { "if": { "properties": { "state": { "const": "invalidated" } }, "required": ["state"] }, "then": { "required": ["invalidationReason"] } },
+    { "if": { "properties": { "riskLevel": { "minimum": 3 } } }, "then": { "properties": { "resolvedBy": { "not": { "const": "voice" } } } } }
+  ]
+}

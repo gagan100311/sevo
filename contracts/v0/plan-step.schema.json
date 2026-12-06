@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.op.invalid/v0/plan-step.schema.json",
+  "title": "Plan step v0",
+  "description": "One step of a task plan as the planner proposes it, with the origin of every argument value. The engine fills `decision`; planners must not.",
+  "type": "object",
+  "required": ["stepId", "taskId", "tool", "toolVersion", "arguments", "addedBy", "dependsOn"],
+  "additionalProperties": false,
+  "properties": {
+    "stepId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "taskId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "tool": { "$ref": "common.schema.json#/$defs/dottedId" },
+    "toolVersion": { "$ref": "common.schema.json#/$defs/semver" },
+    "arguments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["value", "origins"],
+        "additionalProperties": false,
+        "properties": {
+          "value": {},
+          "origins": {
+            "description": "Every origin that contributed to this value. Mixed origins count as untrusted if any is untrusted.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/origin" }
+          },
+          "sourceRefs": {
+            "description": "Which untrusted documents or pages supplied the value, so a confirmation can name them.",
+            "type": "array",
+            "items": { "$ref": "common.schema.json#/$defs/objectRef" }
+          }
+        }
+      }
+    },
+    "addedBy": {
+      "description": "Who introduced this step. A step added after untrusted content was read is marked with that content's origin.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/origin" }
+    },
+    "addedAfterPlanFixed": { "type": "boolean", "default": false },
+    "dependsOn": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/uuid" } },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflowId", "unattended"],
+      "properties": {
+        "workflowId": { "$ref": "common.schema.json#/$defs/uuid" },
+        "unattended": { "type": "boolean" },
+        "preAuthorised": { "type": "boolean" }
+      }
+    },
+    "decision": { "$ref": "#/$defs/engineDecision" }
+  },
+  "$defs": {
+    "engineDecision": {
+      "type": "object",
+      "required": ["riskLevel", "recoveryClass", "action", "escalations", "rulesApplied"],
+      "additionalProperties": false,
+      "properties": {
+        "riskLevel": { "$ref": "common.schema.json#/$defs/riskLevel" },
+        "recoveryClass": { "$ref": "common.schema.json#/$defs/recoveryClass" },
+        "action": {
+          "type": "string",
+          "enum": ["runAutomatically", "previewAndConfirm", "confirmOnScreen", "approveViaHelper", "pauseForApproval", "deny"]
+        },
+        "escalations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["reason"],
+            "additionalProperties": false,
+            "properties": {
+              "reason": { "type": "string", "enum": ["untrustedControlArgument", "untrustedAddedStep", "journalUnavailable", "lowDiskSpace", "journalSizeCap", "scopeChanged", "riskFloor", "destructiveIrreversible", "unattendedAboveLevel1", "permissionMissing"] },
+              "argument": { "type": "string" },
+              "sources": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/objectRef" } }
+            }
+          }
+        },
+        "rulesApplied": { "type": "array", "items": { "type": "string" } },
+        "denyReason": { "type": "string" }
+      }
+    }
+  }
+}

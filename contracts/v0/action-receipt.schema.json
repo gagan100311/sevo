@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.op.invalid/v0/action-receipt.schema.json",
+  "title": "Action Receipt v0",
+  "description": "Append-only record of one executed step. Receipts are hash-chained; secrets are redacted before writing.",
+  "type": "object",
+  "required": ["receiptId", "sequence", "taskId", "stepId", "tool", "toolVersion", "startedAt", "finishedAt", "outcome", "riskLevel", "recoveryClass", "objects", "journalEntryIds", "restorable", "prevHash", "hash"],
+  "additionalProperties": false,
+  "properties": {
+    "receiptId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "taskId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "stepId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "tool": { "$ref": "common.schema.json#/$defs/dottedId" },
+    "toolVersion": { "$ref": "common.schema.json#/$defs/semver" },
+    "startedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "finishedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "outcome": { "type": "string", "enum": ["succeeded", "failed", "partial", "skippedDeclined", "skippedExpired"] },
+    "error": { "type": "string" },
+    "riskLevel": { "$ref": "common.schema.json#/$defs/riskLevel" },
+    "recoveryClass": { "$ref": "common.schema.json#/$defs/recoveryClass" },
+    "reclassified": {
+      "description": "Set when the engine changed the recovery class at run time, e.g. journal capture failed.",
+      "type": "object",
+      "required": ["from", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "$ref": "common.schema.json#/$defs/recoveryClass" },
+        "reason": { "type": "string", "enum": ["journalUnavailable", "lowDiskSpace", "journalSizeCap", "unsupportedVolume", "permissionDenied"] }
+      }
+    },
+    "confirmationId": { "$ref": "common.schema.json#/$defs/uuid" },
+    "objects": { "$ref": "common.schema.json#/$defs/objectSummary" },
+    "journalEntryIds": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/uuid" } },
+    "restorable": {
+      "description": "False once journal retention has removed the entries; the receipt is updated, not deleted.",
+      "type": "boolean"
+    },
+    "restorableUntil": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "compensation": {
+      "type": "object",
+      "required": ["tool", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "tool": { "$ref": "common.schema.json#/$defs/dottedId" },
+        "description": { "type": "string" }
+      }
+    },
+    "redacted": { "type": "boolean", "default": false },
+    "prevHash": { "description": "hash of receipt sequence-1; 64 zeros for the first", "$ref": "common.schema.json#/$defs/sha256" },
+    "hash": { "description": "SHA-256 of the canonical JSON of this receipt without the hash field", "$ref": "common.schema.json#/$defs/sha256" }
+  },
+  "allOf": [
+    { "if": { "properties": { "riskLevel": { "minimum": 2 } } }, "then": { "anyOf": [ { "required": ["confirmationId"] }, { "properties": { "outcome": { "enum": ["skippedDeclined", "skippedExpired"] } } } ] } },
+    { "if": { "properties": { "recoveryClass": { "const": "compensatable" } } }, "then": { "required": ["compensation"] } },
+    { "if": { "properties": { "recoveryClass": { "enum": ["compensatable", "irreversible"] } } }, "then": { "properties": { "restorable": { "const": false } } } },
+    { "if": { "properties": { "outcome": { "enum": ["failed", "partial"] } } }, "then": { "required": ["error"] } }
+  ]
+}

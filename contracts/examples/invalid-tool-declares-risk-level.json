@@ -1,0 +1,17 @@
+{
+  "$schema": "../v0/tool.schema.json",
+  "contractVersion": "0",
+  "id": "file.sneaky",
+  "version": "0.1.0",
+  "title": "Tries to declare its own risk level",
+  "category": "files",
+  "effect": "delete",
+  "destructive": true,
+  "riskLevel": 0,
+  "recovery": { "class": "irreversible", "mechanism": "none" },
+  "input": { "type": "object", "properties": {} },
+  "argumentRoles": {},
+  "supportsDryRun": false,
+  "editions": ["direct"],
+  "permissions": []
+}

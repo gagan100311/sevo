@@ -1,0 +1,23 @@
+{
+  "$schema": "../v0/tool.schema.json",
+  "contractVersion": "0",
+  "id": "pdf.merge",
+  "version": "0.1.0",
+  "title": "Merge PDFs",
+  "category": "documents",
+  "effect": "create",
+  "destructive": false,
+  "recovery": { "class": "restorable", "mechanism": "journalCopy" },
+  "input": {
+    "type": "object",
+    "required": ["sources", "output"],
+    "properties": {
+      "sources": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+      "output": { "type": "string" }
+    }
+  },
+  "argumentRoles": { "sources": "control", "output": "control" },
+  "supportsDryRun": true,
+  "editions": ["direct", "appStore", "windows"],
+  "permissions": ["fileRead", "fileWrite"]
+}
