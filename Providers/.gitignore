@@ -1,0 +1,7 @@
+# Build output of the provider packages. Models live outside the repository.
+.build/
+.build-xcode/
+.swiftpm/
+DerivedData/
+*.gguf
+*.safetensors
