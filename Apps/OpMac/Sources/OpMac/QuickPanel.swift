@@ -2,85 +2,203 @@ import AppKit
 import QuartzCore
 import SwiftUI
 
-/// The Quick Panel: a floating panel with a focused text field. Created once at
-/// launch and kept warm, so opening it is a show, not a build.
+/// The Quick Panel: a floating "Search or Ask" pill with a scope list below it.
+/// Created once at launch and kept warm, so opening it is a show, not a build.
 @MainActor
 final class QuickPanelController {
     static let shared = QuickPanelController()
 
     enum Trigger { case hotKey, menu, benchmark }
 
+    /// What the request is about. Chosen with a click or Cmd+1 to Cmd+4.
+    /// Not stored with the task yet: search over these arrives in a later milestone.
+    enum Scope: Int, CaseIterable {
+        case applications, files, actions, clipboard
+
+        var title: String {
+            switch self {
+            case .applications: "Applications"
+            case .files: "Files"
+            case .actions: "Actions"
+            case .clipboard: "Clipboard"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .applications: "square.grid.2x2"
+            case .files: "folder"
+            case .actions: "square.stack.3d.up"
+            case .clipboard: "doc.on.doc"
+            }
+        }
+
+        var shortcut: String { "\u{2318}\(rawValue + 1)" }
+    }
+
+    private static let width: CGFloat = 680
+    private static let gap: CGFloat = 12
+    private static let listPadding: CGFloat = 8
+    private static let hintHeight: CGFloat = 22
+
     private var panel: QuickPanel?
     private var textView: SubmitTextView?
+    private var rows: [ScopeRowView] = []
     private weak var model: AppModel?
     private var openStartedAt: CFTimeInterval?
+    private(set) var scope: Scope? {
+        didSet { updateScope() }
+    }
 
     var isVisible: Bool { panel?.isVisible ?? false }
 
     func prepare(model: AppModel) {
         self.model = model
+        let theme = QuickPanelTheme.self
+        let listHeight = CGFloat(Scope.allCases.count) * theme.rowHeight + Self.listPadding * 2
+        let height = theme.pillHeight + Self.gap + listHeight + Self.hintHeight
+
         let panel = QuickPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 120),
-            styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
+            contentRect: NSRect(x: 0, y: 0, width: Self.width, height: height),
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false
         )
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
+        panel.appearance = NSAppearance(named: .darkAqua)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        panel.standardWindowButton(.closeButton)?.isHidden = true
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
 
-        let effect = NSVisualEffectView()
-        effect.material = .popover
-        effect.state = .active
-        effect.blendingMode = .behindWindow
+        let root = NSView()
+        root.wantsLayer = true
+        root.layer?.backgroundColor = NSColor.clear.cgColor
 
+        // Pill: glass with a black tint, a glowing caret and a mic button.
+        let pillContent = NSView()
         let scroll = NSScrollView()
-        scroll.hasVerticalScroller = true
+        scroll.hasVerticalScroller = false
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
         let text = SubmitTextView()
-        text.font = .systemFont(ofSize: 20)
+        text.font = .systemFont(ofSize: 24, weight: .regular)
+        text.textColor = theme.text
+        text.insertionPointColor = theme.coral
         text.drawsBackground = false
         text.isRichText = false
         text.allowsUndo = true
         text.isAutomaticQuoteSubstitutionEnabled = false
-        text.textContainerInset = NSSize(width: 4, height: 8)
+        text.textContainerInset = NSSize(width: 0, height: 4)
         text.isVerticallyResizable = true
         text.autoresizingMask = [.width]
-        text.placeholder = "What should I do?  Return to submit, Shift+Return for a new line, Esc to close"
+        text.placeholder = "Search or Ask"
         text.onSubmit = { [weak self] value in self?.submit(value) }
         text.onCancel = { [weak self] in self?.hide() }
         scroll.documentView = text
 
-        let hint = NSTextField(labelWithString: "Nothing runs yet: requests are saved to the Task Workspace.")
-        hint.font = .systemFont(ofSize: 11)
-        hint.textColor = .secondaryLabelColor
+        let mic = NSButton()
+        mic.isBordered = false
+        mic.image = NSImage(systemSymbolName: "mic", accessibilityDescription: "Voice input")?
+            .withSymbolConfiguration(.init(pointSize: 20, weight: .regular))
+        mic.contentTintColor = theme.text.withAlphaComponent(0.85)
+        mic.isEnabled = false
+        mic.toolTip = "Voice input arrives in a later milestone"
+        mic.setAccessibilityLabel("Voice input, not available yet")
 
-        for view in [scroll, hint] {
+        for view in [scroll, mic] {
             view.translatesAutoresizingMaskIntoConstraints = false
-            effect.addSubview(view)
+            pillContent.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: effect.leadingAnchor, constant: 16),
-            scroll.trailingAnchor.constraint(equalTo: effect.trailingAnchor, constant: -16),
-            scroll.topAnchor.constraint(equalTo: effect.topAnchor, constant: 28),
-            scroll.bottomAnchor.constraint(equalTo: hint.topAnchor, constant: -6),
-            hint.leadingAnchor.constraint(equalTo: effect.leadingAnchor, constant: 20),
-            hint.bottomAnchor.constraint(equalTo: effect.bottomAnchor, constant: -10),
+            scroll.leadingAnchor.constraint(equalTo: pillContent.leadingAnchor, constant: 30),
+            scroll.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -12),
+            scroll.centerYAnchor.constraint(equalTo: pillContent.centerYAnchor),
+            scroll.heightAnchor.constraint(equalToConstant: 38),
+            mic.trailingAnchor.constraint(equalTo: pillContent.trailingAnchor, constant: -26),
+            mic.centerYAnchor.constraint(equalTo: pillContent.centerYAnchor),
+            mic.widthAnchor.constraint(equalToConstant: 28),
         ])
-        panel.contentView = effect
+        let pill = Self.glass(content: pillContent, cornerRadius: theme.pillHeight / 2, tint: theme.pillTint)
+        let accent = AccentLineView()
+
+        // Scope list.
+        let listContent = NSView()
+        var previous: NSLayoutYAxisAnchor = listContent.topAnchor
+        var rows: [ScopeRowView] = []
+        for scope in Scope.allCases {
+            let row = ScopeRowView(scope: scope)
+            row.onClick = { [weak self] in self?.toggle(scope) }
+            row.translatesAutoresizingMaskIntoConstraints = false
+            listContent.addSubview(row)
+            NSLayoutConstraint.activate([
+                row.leadingAnchor.constraint(equalTo: listContent.leadingAnchor, constant: Self.listPadding),
+                row.trailingAnchor.constraint(equalTo: listContent.trailingAnchor, constant: -Self.listPadding),
+                row.topAnchor.constraint(equalTo: previous, constant: scope == .applications ? Self.listPadding : 0),
+                row.heightAnchor.constraint(equalToConstant: theme.rowHeight),
+            ])
+            previous = row.bottomAnchor
+            rows.append(row)
+        }
+        let list = Self.glass(content: listContent, cornerRadius: theme.listCornerRadius, tint: theme.listTint)
+
+        let hint = NSTextField(labelWithString: "Return to submit \u{00B7} Shift+Return for a new line \u{00B7} Esc to close \u{00B7} requests are saved to the Task Workspace")
+        hint.font = .systemFont(ofSize: 11)
+        hint.textColor = theme.text.withAlphaComponent(0.85)
+        // No surface behind the hint, so a dark halo keeps it legible on light wallpapers.
+        let halo = NSShadow()
+        halo.shadowColor = theme.ink.withAlphaComponent(0.8)
+        halo.shadowBlurRadius = 3
+        halo.shadowOffset = .zero
+        hint.shadow = halo
+        hint.alignment = .center
+
+        for view in [pill, accent, list, hint] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            pill.topAnchor.constraint(equalTo: root.topAnchor),
+            pill.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            pill.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            pill.heightAnchor.constraint(equalToConstant: theme.pillHeight),
+            accent.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
+            accent.bottomAnchor.constraint(equalTo: pill.bottomAnchor),
+            accent.widthAnchor.constraint(equalTo: pill.widthAnchor, multiplier: 0.76),
+            accent.heightAnchor.constraint(equalToConstant: 2),
+            list.topAnchor.constraint(equalTo: pill.bottomAnchor, constant: Self.gap),
+            list.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            list.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            list.heightAnchor.constraint(equalToConstant: listHeight),
+            hint.topAnchor.constraint(equalTo: list.bottomAnchor, constant: 6),
+            hint.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            hint.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+        ])
+
+        panel.contentView = root
         panel.onResignKey = { [weak self] in
             guard let self, self.isVisible, self.openStartedAt == nil else { return }
             self.hide()
         }
+        panel.onScopeShortcut = { [weak self] index in
+            guard let scope = Scope(rawValue: index) else { return false }
+            self?.toggle(scope)
+            return true
+        }
         self.panel = panel
         self.textView = text
+        self.rows = rows
+    }
+
+    /// Liquid Glass surface (macOS 26) with a tint, holding `content`.
+    private static func glass(content: NSView, cornerRadius: CGFloat, tint: NSColor) -> NSView {
+        let glass = NSGlassEffectView()
+        glass.cornerRadius = cornerRadius
+        glass.tintColor = tint
+        glass.contentView = content
+        return glass
     }
 
     func toggle(trigger: Trigger) {
@@ -92,7 +210,8 @@ final class QuickPanelController {
         openStartedAt = CACurrentMediaTime()
         if let screen = NSScreen.main {
             let frame = screen.visibleFrame
-            panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.minY + frame.height * 0.66))
+            let top = frame.maxY - frame.height * 0.2
+            panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: top - panel.frame.height))
         }
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(textView)
@@ -103,6 +222,7 @@ final class QuickPanelController {
             let ms = (CACurrentMediaTime() - start) * 1000
             if trigger != .benchmark { self.model?.recordOpenLatency(ms) }
             completion?(ms)
+            self.panel?.invalidateShadow()
         }
     }
 
@@ -110,27 +230,176 @@ final class QuickPanelController {
         panel?.orderOut(nil)
     }
 
+    private func toggle(_ next: Scope) {
+        scope = (scope == next) ? nil : next
+    }
+
+    private func updateScope() {
+        for row in rows { row.isSelected = (row.scope == scope) }
+        textView?.placeholder = scope.map { "Search \($0.title)" } ?? "Search or Ask"
+        textView?.needsDisplay = true
+    }
+
     private func submit(_ value: String) {
         model?.submit(value)
         textView?.string = ""
+        scope = nil
         hide()
     }
 }
 
 final class QuickPanel: NSPanel {
     var onResignKey: (() -> Void)?
+    /// Cmd+1 to Cmd+4, as a zero-based index. Returns whether it was handled.
+    var onScopeShortcut: ((Int) -> Bool)?
+
     override var canBecomeKey: Bool { true }
+
     override func resignKey() {
         super.resignKey()
         onResignKey?()
     }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if flags == .command, let chars = event.charactersIgnoringModifiers,
+           let digit = Int(chars), (1...4).contains(digit),
+           onScopeShortcut?(digit - 1) == true {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
+/// One row of the scope list: coral icon, title, shortcut.
+final class ScopeRowView: NSView {
+    let scope: QuickPanelController.Scope
+    var onClick: (() -> Void)?
+    var isSelected = false {
+        didSet { updateAppearance() }
+    }
+
+    private let highlight = CAGradientLayer()
+    private let shortcut: NSTextField
+
+    init(scope: QuickPanelController.Scope) {
+        self.scope = scope
+        shortcut = NSTextField(labelWithString: scope.shortcut)
+        super.init(frame: .zero)
+        wantsLayer = true
+
+        highlight.colors = [
+            QuickPanelTheme.coral.withAlphaComponent(0.30).cgColor,
+            QuickPanelTheme.red.withAlphaComponent(0.14).cgColor,
+        ]
+        highlight.startPoint = CGPoint(x: 0, y: 0.5)
+        highlight.endPoint = CGPoint(x: 1, y: 0.5)
+        highlight.cornerRadius = 14
+        highlight.borderWidth = 1
+        highlight.borderColor = QuickPanelTheme.coral.withAlphaComponent(0.45).cgColor
+        highlight.isHidden = true
+        layer?.addSublayer(highlight)
+
+        let icon = NSImageView()
+        icon.image = NSImage(systemSymbolName: scope.symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 18, weight: .regular))
+        icon.contentTintColor = QuickPanelTheme.coral
+
+        let title = NSTextField(labelWithString: scope.title)
+        title.font = .systemFont(ofSize: 17, weight: .medium)
+        title.textColor = QuickPanelTheme.text
+
+        shortcut.font = .systemFont(ofSize: 16, weight: .regular)
+        shortcut.textColor = QuickPanelTheme.grey
+
+        for view in [icon, title, shortcut] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
+            icon.centerYAnchor.constraint(equalTo: centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 24),
+            title.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 26),
+            title.centerYAnchor.constraint(equalTo: centerYAnchor),
+            shortcut.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -22),
+            shortcut.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel("\(scope.title), Command \(scope.rawValue + 1)")
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        highlight.frame = bounds
+        CATransaction.commit()
+    }
+
+    override func mouseDown(with event: NSEvent) {}
+
+    override func mouseUp(with event: NSEvent) {
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        onClick?()
+        return true
+    }
+
+    private func updateAppearance() {
+        highlight.isHidden = !isSelected
+        shortcut.textColor = isSelected ? QuickPanelTheme.text : QuickPanelTheme.grey
+        setAccessibilitySelected(isSelected)
+    }
+}
+
+/// The thin red-to-coral line under the pill.
+final class AccentLineView: NSView {
+    private let gradient = CAGradientLayer()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        gradient.colors = [
+            NSColor.clear.cgColor,
+            QuickPanelTheme.red.cgColor,
+            QuickPanelTheme.hotCoral.cgColor,
+            QuickPanelTheme.coral.cgColor,
+            NSColor.clear.cgColor,
+        ]
+        gradient.startPoint = CGPoint(x: 0, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 0.5)
+        gradient.cornerRadius = 1
+        gradient.opacity = 0.9
+        layer?.addSublayer(gradient)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func layout() {
+        super.layout()
+        gradient.frame = bounds
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// Return submits, Shift+Return inserts a line break, Escape cancels.
+/// Draws a placeholder and a coral, glowing caret.
 final class SubmitTextView: NSTextView {
     var onSubmit: ((String) -> Void)?
     var onCancel: (() -> Void)?
     var placeholder: String = ""
+
+    private static let glowRadius: CGFloat = 8
 
     override func doCommand(by selector: Selector) {
         switch selector {
@@ -151,11 +420,34 @@ final class SubmitTextView: NSTextView {
         super.draw(dirtyRect)
         guard string.isEmpty, !placeholder.isEmpty else { return }
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: font ?? NSFont.systemFont(ofSize: 20),
-            .foregroundColor: NSColor.placeholderTextColor,
+            .font: font ?? NSFont.systemFont(ofSize: 24),
+            .foregroundColor: QuickPanelTheme.placeholder,
         ]
-        let origin = NSPoint(x: textContainerInset.width + 5, y: textContainerInset.height)
+        let padding = textContainer?.lineFragmentPadding ?? 5
+        let origin = NSPoint(x: textContainerInset.width + padding, y: textContainerInset.height)
         (placeholder as NSString).draw(at: origin, withAttributes: attributes)
+    }
+
+    override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
+        guard flag else {
+            super.drawInsertionPoint(in: rect, color: color, turnedOn: false)
+            return
+        }
+        NSGraphicsContext.saveGraphicsState()
+        let glow = NSShadow()
+        glow.shadowColor = QuickPanelTheme.hotCoral.withAlphaComponent(0.9)
+        glow.shadowBlurRadius = Self.glowRadius
+        glow.shadowOffset = .zero
+        glow.set()
+        let caret = NSRect(x: rect.minX, y: rect.minY, width: 2.5, height: rect.height)
+        NSColor.white.setFill()
+        NSBezierPath(roundedRect: caret, xRadius: 1.25, yRadius: 1.25).fill()
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    /// Repaint the caret's glow too, not just its one-point-wide rect.
+    override func setNeedsDisplay(_ rect: NSRect, avoidAdditionalLayout flag: Bool) {
+        super.setNeedsDisplay(rect.insetBy(dx: -Self.glowRadius * 2, dy: -Self.glowRadius), avoidAdditionalLayout: flag)
     }
 
     override func didChangeText() {
