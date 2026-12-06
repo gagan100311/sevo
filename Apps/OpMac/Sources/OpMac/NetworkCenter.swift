@@ -136,7 +136,7 @@ extension NetworkCenter {
                 let dir = try await ModelDownloader(gate: gate).download(model, into: Self.modelsDirectory, licenceAccepted: true)
                 print(#"{"result":"downloaded and verified","path":"\#(dir.path)"}"#)
             } catch {
-                print(#"{"error":"\#(String(describing: error).replacingOccurrences(of: """, with: "'"))"}"#)
+                print(#"{"error":"\#(String(describing: error).replacingOccurrences(of: "\"", with: "'"))"}"#)
                 status = 1
             }
             let encoder = JSONEncoder()
