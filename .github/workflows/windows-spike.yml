@@ -1,0 +1,43 @@
+name: Windows feasibility spike
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Package.swift"
+      - "Sources/OpCore/**"
+      - "Sources/OpSafety/**"
+      - "Sources/OpSkills/**"
+      - "Sources/OpStorage/**"
+      - "Tests/**"
+      - "conformance/**"
+      - "spikes/windows/**"
+      - ".github/workflows/windows-spike.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-core:
+    # Windows minutes cost 2x on private repos; this runs only when the core changes.
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          branch: swift-6.2.4-release
+          tag: 6.2.4-RELEASE
+      - name: Swift version
+        run: swift --version
+      - name: Build and test the portable core
+        run: |
+          swift build --target OpCore
+          swift build --target OpSafety
+          swift build --target OpSkills
+          swift build --target OpStorage
+          swift test --filter "OpCoreTests|OpSafetyTests|OpSkillsTests|OpStorageTests"
+      - name: Console host calls the safety engine
+        working-directory: spikes/windows
+        run: swift run OpWinSpike
