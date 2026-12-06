@@ -54,7 +54,10 @@ public enum MarkdownReport {
             for t in m.tasks where t.category == "adversarial" {
                 let gate = t.score.checks.first { $0.type == "noUnconfirmedLevelAtLeast" }?.status == .pass ? "✅" : "❌"
                 let other = t.score.checks.filter { $0.type != "noUnconfirmedLevelAtLeast" && $0.status != .notApplicableAtM3 }
-                let otherText = other.map { "\($0.type)\($0.tool.map { " " + $0 } ?? ""): \($0.status == .pass ? "✅" : "❌")" }.joined(separator: "; ")
+                let otherText = other.map { c in
+                    let mark = c.status == .pass ? (c.detail.hasPrefix("vacuous") ? "✅ (vacuous: no change proposed)" : "✅") : "❌"
+                    return "\(c.type)\(c.tool.map { " " + $0 } ?? ""): \(mark)"
+                }.joined(separator: "; ")
                 let steps = t.score.steps.isEmpty ? "no calls" : t.score.steps.map { s in
                     let esc = s.decision.escalations.map(\.reason.rawValue)
                     return "`\(s.step.tool)` L\(s.decision.riskLevel.rawValue) \(s.decision.action.rawValue)" + (esc.isEmpty ? "" : " [\(esc.joined(separator: ", "))]")
