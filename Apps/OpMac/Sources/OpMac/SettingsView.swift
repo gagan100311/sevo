@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var network = NetworkCenter.shared
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Form {
@@ -20,8 +22,13 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section("Network") {
+                Toggle("Offline: block every network request", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
+                LabeledContent("Activity log", value: "Every request is logged on this Mac for 30 days")
+                Button("Open Network Activity") { openWindow(id: "network") }
+            }
+            ModelsSection(center: network)
             Section("Privacy") {
-                LabeledContent("Network", value: "Off: nothing in this build uses the network")
                 LabeledContent("Telemetry", value: "None")
                 LabeledContent("Local store", value: AppModel.storeURL.path)
             }

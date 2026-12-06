@@ -148,3 +148,11 @@ final class TaskDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable 
         c?.resume(with: result)
     }
 }
+
+extension NetworkGate {
+    /// The app's gate over the real transport. Apps create the gate here so that no file outside
+    /// OpNetwork names a network API (scripts/network_lint.sh).
+    public static func live(policy: NetworkPolicy, log: any NetworkLogSink) -> NetworkGate {
+        NetworkGate(policy: policy, transport: URLSessionTransport(), log: log)
+    }
+}
