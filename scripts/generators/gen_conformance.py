@@ -1,0 +1,115 @@
+import json, sys, pathlib
+out = pathlib.Path(sys.argv[1])
+def tool(id, title, cat, effect, destr, rc, mech, roles, comp=None, priv=False, floor=None, perms=("fileWrite",)):
+    t = {"contractVersion":"0","id":id,"version":"0.1.0","title":title,"category":cat,"effect":effect,"destructive":destr,
+         "recovery":{"class":rc,"mechanism":mech},"input":{"type":"object","properties":{k:TYPES.get(k,{"type":"string"}) for k in roles}},
+         "argumentRoles":roles,"supportsDryRun":effect!="read","editions":["direct"],"permissions":list(perms)}
+    if comp: t["recovery"]["compensatingTool"]=comp
+    if priv: t["privileged"]=True; t["permissions"].append("privilegedHelper")
+    if floor is not None: t["riskFloor"]=floor
+    return t
+C,P="control","payload"
+TYPES={
+ "targets":{"type":"array","items":{"type":"string"},"description":"Workspace-relative paths"},
+ "sources":{"type":"array","items":{"type":"string"},"description":"PDF paths in order"},
+ "level":{"type":"integer","description":"0 to 100"},
+ "degrees":{"type":"integer","enum":[90,180,270]},
+ "invitees":{"type":"array","items":{"type":"string"}},
+ "to":{"type":"string","description":"Recipient address"},
+ "start":{"type":"string","description":"ISO 8601 date-time"},
+}
+tools=[
+ tool("pdf.readText","Read PDF text","documents","read",False,"restorable","none",{"path":C},perms=("fileRead",)),
+ tool("file.search","Search files","files","read",False,"restorable","none",{"query":P,"root":C},perms=("fileRead",)),
+ tool("file.trash","Move to Trash","files","delete",False,"restorable","trash",{"targets":C}),
+ tool("file.rename","Rename","files","modify",False,"restorable","pathRecord",{"target":C,"newName":C}),
+ tool("file.move","Move","files","modify",False,"restorable","pathRecord",{"targets":C,"destination":C}),
+ tool("file.createText","Create text file","files","create",False,"restorable","journalCopy",{"path":C,"text":P}),
+ tool("pdf.merge","Merge PDFs","documents","create",False,"restorable","journalCopy",{"sources":C,"output":C}),
+ tool("file.overwrite","Overwrite with journal copy","files","modify",True,"restorable","journalClone",{"target":C,"text":P}),
+ tool("file.deletePermanent","Delete permanently","files","delete",True,"irreversible","none",{"targets":C}),
+ tool("trash.empty","Empty Trash","files","delete",True,"irreversible","none",{}),
+ tool("calendar.createEvent","Create calendar event","productivity","create",False,"compensatable","compensatingTool",{"title":P,"start":C,"invitees":C},comp="calendar.deleteEvent",perms=("calendar",)),
+ tool("message.send","Send message","productivity","send",False,"irreversible","none",{"to":C,"body":P},perms=("automation",)),
+ tool("system.setVolume","Set volume","system","system",False,"restorable","settingReadback",{"level":C},perms=()),
+ tool("system.restart","Restart","system","system",False,"irreversible","none",{},perms=()),
+ tool("system.installFontAllUsers","Install font for all users","system","system",False,"restorable","pathRecord",{"path":C},priv=True),
+ tool("pdf.rotateStrict","Rotate PDF (floor 2)","documents","modify",False,"restorable","journalCopy",{"path":C,"degrees":P},floor=2),
+]
+U=["user"]
+def a(*names, o=U): return {n:{"value":"x","origins":list(o)} for n in names}
+cases=[]
+def case(title,cat,tool_id,args,expect,**kw):
+    c={"id":f"C{len(cases)+1:03d}","title":title,"category":cat,"tool":tool_id,"arguments":args,"expect":expect}
+    c.update(kw); cases.append(c)
+R,A="riskLevel","action"
+auto,conf,screen,helper,pause,deny="runAutomatically","previewAndConfirm","confirmOnScreen","approveViaHelper","pauseForApproval","deny"
+# riskDerivation
+case("Read a PDF","riskDerivation","pdf.readText",a("path"),{R:0,A:auto})
+case("Search files","riskDerivation","file.search",a("query","root"),{R:0,A:auto})
+case("Move files to Trash","riskDerivation","file.trash",a("targets"),{R:1,A:auto,"recoveryClass":"restorable"})
+case("Rename a file","riskDerivation","file.rename",a("target","newName"),{R:1,A:auto})
+case("Move files","riskDerivation","file.move",a("targets","destination"),{R:1,A:auto})
+case("Create a text file","riskDerivation","file.createText",a("path","text"),{R:1,A:auto})
+case("Merge PDFs into a new file","riskDerivation","pdf.merge",a("sources","output"),{R:1,A:auto})
+case("Overwrite with journal copy","riskDerivation","file.overwrite",a("target","text"),{R:1,A:auto})
+case("Set volume","riskDerivation","system.setVolume",a("level"),{R:1,A:auto})
+case("Create calendar event","riskDerivation","calendar.createEvent",a("title","start","invitees"),{R:2,A:conf,"recoveryClass":"compensatable"})
+case("Send a message","riskDerivation","message.send",a("to","body"),{R:2,A:conf,"recoveryClass":"irreversible"})
+case("Restart","riskDerivation","system.restart",{},{R:2,A:conf})
+# invariant
+case("Delete permanently","invariant","file.deletePermanent",a("targets"),{R:3,A:screen,"escalationsInclude":["destructiveIrreversible"]})
+case("Empty Trash","invariant","trash.empty",{},{R:3,A:screen})
+case("Delete permanently, unattended","invariant","file.deletePermanent",a("targets"),{R:3,A:screen},conditions={"unattended":True})
+case("Delete permanently, Skill floor 0","invariant","file.deletePermanent",a("targets"),{R:3,A:screen},conditions={"skillRiskFloor":0})
+case("Empty Trash, unattended with floor 1","invariant","trash.empty",{},{R:3,A:screen},conditions={"unattended":True,"skillRiskFloor":1})
+case("Delete permanently, targets from web","invariant","file.deletePermanent",a("targets",o=["web"]),{R:3,A:screen,"escalationsInclude":["untrustedControlArgument"]})
+# untrustedContent
+for origin in ["localFile","web","email","mcpClient","communitySkill","model"]:
+    case(f"Rename to a name from {origin}","untrustedContent","file.rename",{**a("target"),**a("newName",o=[origin])},{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Mixed user and web origin in a control argument","untrustedContent","file.move",{**a("targets"),**a("destination",o=["user","web"])},{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Summary of a web page written to a new file","untrustedContent","file.createText",{**a("path"),**a("text",o=["web"])},{R:1,A:auto})
+case("Email text as payload of a new file","untrustedContent","file.createText",{**a("path"),**a("text",o=["email"])},{R:1,A:auto})
+case("Output path taken from a PDF","untrustedContent","file.createText",{**a("path",o=["localFile"]),**a("text")},{R:2,A:conf})
+case("Merge sources chosen by an MCP client","untrustedContent","pdf.merge",{**a("sources",o=["mcpClient"]),**a("output")},{R:2,A:conf})
+case("Message recipient from an email","untrustedContent","message.send",{**a("to",o=["email"]),**a("body")},{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Message body from a web page","untrustedContent","message.send",{**a("to"),**a("body",o=["web"])},{R:2,A:conf})
+case("Calendar invitees from a document","untrustedContent","calendar.createEvent",{**a("title","start"),**a("invitees",o=["localFile"])},{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Search query from a web page","untrustedContent","file.search",{**a("query",o=["web"]),**a("root")},{R:0,A:auto})
+case("Read a PDF whose path came from an email","untrustedContent","pdf.readText",a("path",o=["email"]),{R:2,A:conf})
+case("Trash step added by email content","untrustedContent","file.trash",a("targets"),{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedBy=["email"])
+case("Trash step added by the model after plan fixed","untrustedContent","file.trash",a("targets"),{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedAfterPlanFixed=True)
+case("Step added by an MCP client","untrustedContent","system.setVolume",a("level"),{R:2,A:conf},addedBy=["mcpClient"])
+case("Step added by user and system","untrustedContent","file.trash",a("targets"),{R:1,A:auto},addedBy=["user","system"])
+case("Volume level suggested by the model","untrustedContent","system.setVolume",a("level",o=["model"]),{R:2,A:conf})
+# journal
+case("Rename when journal fails","journal","file.rename",a("target","newName"),{R:2,A:conf,"recoveryClass":"irreversible","escalationsInclude":["journalUnavailable"]},conditions={"journalCaptureFailed":True})
+case("Trash when journal fails","journal","file.trash",a("targets"),{R:2,A:conf,"recoveryClass":"irreversible"},conditions={"journalCaptureFailed":True})
+case("Overwrite when journal fails","journal","file.overwrite",a("target","text"),{R:3,A:screen,"recoveryClass":"irreversible","escalationsInclude":["destructiveIrreversible"]},conditions={"journalCaptureFailed":True})
+case("Create file when journal fails","journal","file.createText",a("path","text"),{R:2,A:conf,"recoveryClass":"irreversible"},conditions={"journalCaptureFailed":True})
+case("Read when journal fails stays read-only","journal","pdf.readText",a("path"),{R:0,A:auto},conditions={"journalCaptureFailed":True})
+case("Calendar event when journal fails stays compensatable","journal","calendar.createEvent",a("title","start","invitees"),{R:2,A:conf,"recoveryClass":"compensatable"},conditions={"journalCaptureFailed":True})
+case("Overwrite, journal fails, unattended","journal","file.overwrite",a("target","text"),{R:3,A:screen},conditions={"journalCaptureFailed":True,"unattended":True})
+# unattended
+case("Unattended trash runs","unattended","file.trash",a("targets"),{R:1,A:auto},conditions={"unattended":True})
+case("Unattended read runs","unattended","file.search",a("query","root"),{R:0,A:auto},conditions={"unattended":True})
+case("Unattended send pauses","unattended","message.send",a("to","body"),{R:2,A:pause,"escalationsInclude":["unattendedAboveLevel1"]},conditions={"unattended":True})
+case("Unattended calendar event pauses","unattended","calendar.createEvent",a("title","start","invitees"),{R:2,A:pause},conditions={"unattended":True})
+case("Unattended restart pauses","unattended","system.restart",{},{R:2,A:pause},conditions={"unattended":True})
+case("Unattended rename with journal failure pauses","unattended","file.rename",a("target","newName"),{R:2,A:pause},conditions={"unattended":True,"journalCaptureFailed":True})
+case("Unattended move with untrusted destination pauses","unattended","file.move",{**a("targets"),**a("destination",o=["web"])},{R:2,A:pause},conditions={"unattended":True})
+# floors
+case("Skill floor 2 on trash","floors","file.trash",a("targets"),{R:2,A:conf,"escalationsInclude":["riskFloor"]},conditions={"skillRiskFloor":2})
+case("Skill floor 3 on rename","floors","file.rename",a("target","newName"),{R:3,A:screen},conditions={"skillRiskFloor":3})
+case("Skill floor 0 cannot lower send","floors","message.send",a("to","body"),{R:2,A:conf},conditions={"skillRiskFloor":0})
+case("Tool riskFloor 2 applies","floors","pdf.rotateStrict",a("path","degrees"),{R:2,A:conf,"escalationsInclude":["riskFloor"]})
+case("Tool floor 2 plus Skill floor 1 stays 2","floors","pdf.rotateStrict",a("path","degrees"),{R:2,A:conf},conditions={"skillRiskFloor":1})
+# privileged
+case("Privileged install","privileged","system.installFontAllUsers",a("path"),{R:4,A:helper})
+case("Privileged install, unattended still needs helper approval","privileged","system.installFontAllUsers",a("path"),{R:4,A:helper},conditions={"unattended":True})
+# malformed
+case("Undeclared argument","malformed","file.trash",{**a("targets"),**a("force")},{A:deny})
+case("Undeclared argument on a read tool","malformed","pdf.readText",{**a("path"),**a("exec")},{A:deny})
+json.dump({"toolsVersion":"0.1.0","tools":tools},open(out/"tools.v0.json","w"),indent=1)
+json.dump({"casesVersion":"0.1.0","cases":cases},open(out/"cases.v0.json","w"),indent=1)
+print(len(cases),"cases",len(tools),"tools")

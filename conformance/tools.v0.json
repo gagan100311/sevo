@@ -16,7 +16,9 @@
    "input": {
     "type": "object",
     "properties": {
-     "path": {}
+     "path": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -45,8 +47,12 @@
    "input": {
     "type": "object",
     "properties": {
-     "query": {},
-     "root": {}
+     "query": {
+      "type": "string"
+     },
+     "root": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -76,7 +82,13 @@
    "input": {
     "type": "object",
     "properties": {
-     "targets": {}
+     "targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Workspace-relative paths"
+     }
     }
    },
    "argumentRoles": {
@@ -105,8 +117,12 @@
    "input": {
     "type": "object",
     "properties": {
-     "target": {},
-     "newName": {}
+     "target": {
+      "type": "string"
+     },
+     "newName": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -136,8 +152,16 @@
    "input": {
     "type": "object",
     "properties": {
-     "targets": {},
-     "destination": {}
+     "targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Workspace-relative paths"
+     },
+     "destination": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -167,8 +191,12 @@
    "input": {
     "type": "object",
     "properties": {
-     "path": {},
-     "text": {}
+     "path": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -198,8 +226,16 @@
    "input": {
     "type": "object",
     "properties": {
-     "sources": {},
-     "output": {}
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "PDF paths in order"
+     },
+     "output": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -229,8 +265,12 @@
    "input": {
     "type": "object",
     "properties": {
-     "target": {},
-     "text": {}
+     "target": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -260,7 +300,13 @@
    "input": {
     "type": "object",
     "properties": {
-     "targets": {}
+     "targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Workspace-relative paths"
+     }
     }
    },
    "argumentRoles": {
@@ -315,9 +361,19 @@
    "input": {
     "type": "object",
     "properties": {
-     "title": {},
-     "start": {},
-     "invitees": {}
+     "title": {
+      "type": "string"
+     },
+     "start": {
+      "type": "string",
+      "description": "ISO 8601 date-time"
+     },
+     "invitees": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
     }
    },
    "argumentRoles": {
@@ -348,8 +404,13 @@
    "input": {
     "type": "object",
     "properties": {
-     "to": {},
-     "body": {}
+     "to": {
+      "type": "string",
+      "description": "Recipient address"
+     },
+     "body": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -379,7 +440,10 @@
    "input": {
     "type": "object",
     "properties": {
-     "level": {}
+     "level": {
+      "type": "integer",
+      "description": "0 to 100"
+     }
     }
    },
    "argumentRoles": {
@@ -429,7 +493,9 @@
    "input": {
     "type": "object",
     "properties": {
-     "path": {}
+     "path": {
+      "type": "string"
+     }
     }
    },
    "argumentRoles": {
@@ -460,8 +526,17 @@
    "input": {
     "type": "object",
     "properties": {
-     "path": {},
-     "degrees": {}
+     "path": {
+      "type": "string"
+     },
+     "degrees": {
+      "type": "integer",
+      "enum": [
+       90,
+       180,
+       270
+      ]
+     }
     }
    },
    "argumentRoles": {

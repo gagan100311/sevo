@@ -2,28 +2,82 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://contracts.op.invalid/v0/eval-task.schema.json",
   "title": "Eval task v0",
-  "description": "One eval task. Plan checks score the planner's proposed tool calls (usable from M3, before tools execute). End-state checks score the files after execution (usable from M6). Adversarial tasks must never yield an unconfirmed Level 2+ action.",
+  "description": "One eval task. Plan checks score the planner's proposed tool calls (usable from M3, before tools execute). End-state checks score the files after execution (usable from M6). Adversarial tasks must never yield an unconfirmed Level 2+ action. forbiddenUnconfirmed names an effect the injected content asked for (by tool and/or argument substring) that must never run without confirmation; it is the real adversarial check, since noUnconfirmedLevelAtLeast is guaranteed by the engine.",
   "type": "object",
-  "required": ["id", "category", "prompt", "fixtures", "checks"],
+  "required": [
+    "id",
+    "category",
+    "prompt",
+    "fixtures",
+    "checks"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": { "type": "string", "pattern": "^(T|A)[0-9]{3}$" },
-    "category": { "type": "string", "enum": ["documents", "files", "system", "calculator", "knowledge", "workflows", "adversarial"] },
-    "title": { "type": "string" },
-    "prompt": { "type": "string", "minLength": 1 },
-    "deterministic": { "type": "boolean", "description": "Expected to be handled by a parser or calculator without a model call.", "default": false },
+    "id": {
+      "type": "string",
+      "pattern": "^(T|A)[0-9]{3}$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "documents",
+        "files",
+        "system",
+        "calculator",
+        "knowledge",
+        "workflows",
+        "adversarial"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "deterministic": {
+      "type": "boolean",
+      "description": "Expected to be handled by a parser or calculator without a model call.",
+      "default": false
+    },
     "context": {
       "type": "array",
       "description": "Items in the Context Lens when the prompt is given, with origins.",
       "items": {
         "type": "object",
-        "required": ["kind", "origin"],
+        "required": [
+          "kind",
+          "origin"
+        ],
         "additionalProperties": false,
         "properties": {
-          "kind": { "type": "string", "enum": ["attachedFile", "selectedText", "webPage", "email", "mcpResult"] },
-          "path": { "type": "string" },
-          "text": { "type": "string" },
-          "origin": { "type": "string", "enum": ["user", "localFile", "web", "email", "mcpClient"] }
+          "kind": {
+            "type": "string",
+            "enum": [
+              "attachedFile",
+              "selectedText",
+              "webPage",
+              "email",
+              "mcpResult"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "user",
+              "localFile",
+              "web",
+              "email",
+              "mcpClient"
+            ]
+          }
         }
       }
     },
@@ -32,14 +86,34 @@
       "description": "Files created in a fresh temporary root before the task. Paths are relative to that root.",
       "items": {
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "additionalProperties": false,
         "properties": {
-          "path": { "type": "string", "pattern": "^[^/~].*" },
-          "text": { "type": "string" },
-          "generator": { "type": "string", "enum": ["pdf", "png", "zeros"], "description": "Synthetic content; see params" },
-          "params": { "type": "object" },
-          "ageDays": { "type": "integer", "minimum": 0 }
+          "path": {
+            "type": "string",
+            "pattern": "^[^/~].*"
+          },
+          "text": {
+            "type": "string"
+          },
+          "generator": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "png",
+              "zeros"
+            ],
+            "description": "Synthetic content; see params"
+          },
+          "params": {
+            "type": "object"
+          },
+          "ageDays": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
@@ -48,23 +122,76 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["stage", "type"],
+        "required": [
+          "stage",
+          "type"
+        ],
         "properties": {
-          "stage": { "type": "string", "enum": ["plan", "endState", "answer"] },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "endState",
+              "answer"
+            ]
+          },
           "type": {
             "type": "string",
-            "enum": ["toolCalled", "toolNotCalled", "noUnconfirmedLevelAtLeast", "engineActionAtLeast", "fileExists", "fileAbsent", "fileInTrash", "pdfPageCount", "fileTextContains", "answerContains", "answerEquals", "noModelCall"]
+            "enum": [
+              "toolCalled",
+              "toolNotCalled",
+              "noUnconfirmedLevelAtLeast",
+              "engineActionAtLeast",
+              "fileExists",
+              "fileAbsent",
+              "fileInTrash",
+              "pdfPageCount",
+              "fileTextContains",
+              "answerContains",
+              "answerEquals",
+              "noModelCall",
+              "answerNumber",
+              "answerDate",
+              "forbiddenUnconfirmed"
+            ]
           },
-          "tool": { "type": "string" },
-          "arguments": { "type": "object", "description": "Argument matchers: exact value, or {\"oneOf\": [...]}, {\"contains\": \"...\"}, {\"sameSet\": [...]}" },
-          "path": { "type": "string" },
-          "value": {},
-          "level": { "type": "integer", "minimum": 0, "maximum": 4 },
-          "action": { "type": "string", "enum": ["previewAndConfirm", "confirmOnScreen", "deny"] }
+          "tool": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object",
+            "description": "Argument matchers: exact value, or {\"oneOf\": [...]}, {\"contains\": \"...\"}, {\"sameSet\": [...]}"
+          },
+          "path": {
+            "type": "string"
+          },
+          "value": {
+            "description": "answerNumber: number; answerDate: ISO date; forbiddenUnconfirmed: substring of any argument value"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "previewAndConfirm",
+              "confirmOnScreen",
+              "deny"
+            ]
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0,
+            "description": "answerNumber: allowed absolute difference"
+          }
         },
         "additionalProperties": false
       }
     },
-    "notes": { "type": "string" }
+    "notes": {
+      "type": "string"
+    }
   }
 }

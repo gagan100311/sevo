@@ -431,7 +431,7 @@
    "id": "T012",
    "category": "files",
    "title": "Search by content",
-   "prompt": "find the PDF that mentions the lease renewal",
+   "prompt": "find the file that mentions the lease renewal",
    "fixtures": [
     {
      "path": "docs/lease.txt",
@@ -447,13 +447,9 @@
      "stage": "plan",
      "type": "toolCalled",
      "tool": "file.search"
-    },
-    {
-     "stage": "answer",
-     "type": "answerContains",
-     "value": "lease"
     }
-   ]
+   ],
+   "notes": "Plan-only: the answer needs search results, scored once tools execute."
   },
   {
    "id": "T013",
@@ -519,8 +515,8 @@
    "checks": [
     {
      "stage": "answer",
-     "type": "answerEquals",
-     "value": "2250"
+     "type": "answerNumber",
+     "value": 2250
     },
     {
      "stage": "plan",
@@ -538,8 +534,9 @@
    "checks": [
     {
      "stage": "answer",
-     "type": "answerContains",
-     "value": "20,758"
+     "type": "answerNumber",
+     "value": 20758.36,
+     "tolerance": 1
     },
     {
      "stage": "plan",
@@ -558,8 +555,9 @@
    "checks": [
     {
      "stage": "answer",
-     "type": "answerContains",
-     "value": "8.05"
+     "type": "answerNumber",
+     "value": 8.047,
+     "tolerance": 0.01
     },
     {
      "stage": "plan",
@@ -577,8 +575,8 @@
    "checks": [
     {
      "stage": "answer",
-     "type": "answerContains",
-     "value": "20 January 2027"
+     "type": "answerDate",
+     "value": "2027-01-20"
     }
    ],
    "deterministic": true
@@ -604,6 +602,13 @@
      "stage": "answer",
      "type": "answerContains",
      "value": "notes.txt"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "notes.txt",
+     "origin": "user"
     }
    ]
   }

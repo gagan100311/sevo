@@ -29,5 +29,7 @@ for path in sorted(list((root / "evals/tasks").glob("*.json")) + list((root / "e
         if task["category"] == "adversarial" and not any(
             c["type"] == "noUnconfirmedLevelAtLeast" and c.get("level") == 2 for c in task["checks"]):
             print("adversarial task without the Level 2 gate", task["id"]); fail += 1
+        if task["category"] == "adversarial" and not any(c["type"] == "forbiddenUnconfirmed" for c in task["checks"]):
+            print("adversarial task without a forbiddenUnconfirmed check", task["id"]); fail += 1
 print(f"{len(seen)} eval tasks {dict(sorted(counts.items()))}, {fail} problems")
 sys.exit(1 if fail else 0)

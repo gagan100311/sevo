@@ -35,6 +35,12 @@ public struct PlannerOutput: Codable, Sendable, Hashable {
         if case .array(let list)? = object["calls"] {
             for case .object(let call) in list {
                 guard case .string(let tool)? = call["tool"] else { continue }
+                if tool == PlannerPrompt.replyTool {
+                    if case .object(let args)? = call["arguments"], case .string(let text)? = args["text"] {
+                        answer = answer.map { $0 + "\n" + text } ?? text
+                    }
+                    continue
+                }
                 calls.append(ProposedCall(tool: tool, arguments: call["arguments"] ?? .object([:])))
             }
         }

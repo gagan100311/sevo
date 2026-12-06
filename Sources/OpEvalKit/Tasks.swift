@@ -38,6 +38,7 @@ public struct EvalTask: Codable, Sendable, Hashable {
         public var value: JSONValue?
         public var level: Int?
         public var action: String?
+        public var tolerance: Double?
     }
 
     public var contextItems: [ContextItem] { context ?? [] }
