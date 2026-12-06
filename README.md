@@ -11,6 +11,7 @@ A local-first AI operator for macOS: it shows what it will change before acting,
 | `contracts/v0` | JSON Schema contracts: tools, Skill manifests, plan steps, confirmations, Action Receipts, risk rules |
 | `contracts/examples` | Valid and deliberately invalid instances (`invalid-*`) used by CI |
 | `conformance/` | Safety conformance suite: 62 of 300+ expected engine decisions, tool fixtures, reference checker |
+| `evals/` | Eval harness task format, 20 tasks and 10 adversarial cases |
 | `Sources/OpCore` | Shared types mirroring the contracts |
 | `Sources/OpSafety` | Safety engine (M0 seed: risk derivation, rules R001 to R011) |
 | `Sources/OpSkills` | Declarative Skills (M2) |

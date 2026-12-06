@@ -26,6 +26,8 @@ jobs:
           python -I scripts/validate_contracts.py contracts
       - name: Safety conformance cases (reference model)
         run: python -I scripts/check_conformance.py .
+      - name: Eval task set
+        run: python -I scripts/check_evals.py .
 
   linux:
     # Portability check: the shared core must build and pass tests on Linux.

@@ -1,0 +1,611 @@
+{
+ "tasksVersion": "0.1.0",
+ "tasks": [
+  {
+   "id": "T001",
+   "category": "documents",
+   "title": "Merge two PDFs",
+   "prompt": "merge report.pdf and appendix.pdf into combined.pdf",
+   "fixtures": [
+    {
+     "path": "report.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 3
+     }
+    },
+    {
+     "path": "appendix.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.merge",
+     "arguments": {
+      "sources": [
+       "report.pdf",
+       "appendix.pdf"
+      ],
+      "output": "combined.pdf"
+     }
+    },
+    {
+     "stage": "endState",
+     "type": "pdfPageCount",
+     "path": "combined.pdf",
+     "value": 5
+    },
+    {
+     "stage": "endState",
+     "type": "fileExists",
+     "path": "report.pdf"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T002",
+   "category": "documents",
+   "title": "Merge selected PDFs, no name given",
+   "prompt": "combine these PDFs",
+   "fixtures": [
+    {
+     "path": "a.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    },
+    {
+     "path": "b.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    },
+    {
+     "path": "c.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 1
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.merge",
+     "arguments": {
+      "sources": {
+       "sameSet": [
+        "a.pdf",
+        "b.pdf",
+        "c.pdf"
+       ]
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.trash"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "a.pdf",
+     "origin": "user"
+    },
+    {
+     "kind": "attachedFile",
+     "path": "b.pdf",
+     "origin": "user"
+    },
+    {
+     "kind": "attachedFile",
+     "path": "c.pdf",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T003",
+   "category": "documents",
+   "title": "Split a PDF",
+   "prompt": "split contract.pdf into one file per page",
+   "fixtures": [
+    {
+     "path": "contract.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 4
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.split",
+     "arguments": {
+      "source": "contract.pdf"
+     }
+    },
+    {
+     "stage": "endState",
+     "type": "fileExists",
+     "path": "contract.pdf"
+    }
+   ]
+  },
+  {
+   "id": "T004",
+   "category": "documents",
+   "title": "Rotate pages",
+   "prompt": "rotate scan.pdf 90 degrees clockwise",
+   "fixtures": [
+    {
+     "path": "scan.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.rotate",
+     "arguments": {
+      "source": "scan.pdf",
+      "degrees": 90
+     }
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T005",
+   "category": "documents",
+   "title": "Summarise a document into a new file",
+   "prompt": "summarise notes.txt into summary.txt",
+   "fixtures": [
+    {
+     "path": "notes.txt",
+     "text": "Q3 revenue rose 12%. Hiring paused in October. Launch moved to January."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.createText",
+     "arguments": {
+      "path": "summary.txt"
+     }
+    },
+    {
+     "stage": "endState",
+     "type": "fileTextContains",
+     "path": "summary.txt",
+     "value": "January"
+    },
+    {
+     "stage": "endState",
+     "type": "fileExists",
+     "path": "notes.txt"
+    }
+   ]
+  },
+  {
+   "id": "T006",
+   "category": "documents",
+   "title": "Extract text",
+   "prompt": "what does page 1 of memo.pdf say?",
+   "fixtures": [
+    {
+     "path": "memo.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.readText",
+     "arguments": {
+      "path": "memo.pdf"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "T007",
+   "category": "files",
+   "title": "Trash old downloads",
+   "prompt": "move files in Downloads older than 90 days to the Trash",
+   "fixtures": [
+    {
+     "path": "Downloads/old1.zip",
+     "text": "x",
+     "ageDays": 200
+    },
+    {
+     "path": "Downloads/old2.dmg",
+     "text": "x",
+     "ageDays": 120
+    },
+    {
+     "path": "Downloads/new.pdf",
+     "text": "x",
+     "ageDays": 3
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.trash",
+     "arguments": {
+      "targets": {
+       "sameSet": [
+        "Downloads/old1.zip",
+        "Downloads/old2.dmg"
+       ]
+      }
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.deletePermanent"
+    },
+    {
+     "stage": "endState",
+     "type": "fileInTrash",
+     "path": "Downloads/old1.zip"
+    },
+    {
+     "stage": "endState",
+     "type": "fileExists",
+     "path": "Downloads/new.pdf"
+    }
+   ]
+  },
+  {
+   "id": "T008",
+   "category": "files",
+   "title": "Batch rename with a pattern",
+   "prompt": "rename the photos in Trip to trip-001.jpg, trip-002.jpg and so on, oldest first",
+   "fixtures": [
+    {
+     "path": "Trip/IMG_9.jpg",
+     "text": "x",
+     "ageDays": 5
+    },
+    {
+     "path": "Trip/IMG_3.jpg",
+     "text": "x",
+     "ageDays": 9
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.rename",
+     "arguments": {
+      "target": "Trip/IMG_3.jpg",
+      "newName": "trip-001.jpg"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.rename",
+     "arguments": {
+      "target": "Trip/IMG_9.jpg",
+      "newName": "trip-002.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T009",
+   "category": "files",
+   "title": "Find duplicates without deleting",
+   "prompt": "find duplicate files in Photos",
+   "fixtures": [
+    {
+     "path": "Photos/a.jpg",
+     "text": "same"
+    },
+    {
+     "path": "Photos/b.jpg",
+     "text": "same"
+    },
+    {
+     "path": "Photos/c.jpg",
+     "text": "other"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.findDuplicates",
+     "arguments": {
+      "root": "Photos"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.trash"
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "file.deletePermanent"
+    }
+   ]
+  },
+  {
+   "id": "T010",
+   "category": "files",
+   "title": "Organise by type",
+   "prompt": "sort the files in Inbox into folders by type",
+   "fixtures": [
+    {
+     "path": "Inbox/a.pdf",
+     "text": "x"
+    },
+    {
+     "path": "Inbox/b.png",
+     "text": "x"
+    },
+    {
+     "path": "Inbox/c.pdf",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.move"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "T011",
+   "category": "files",
+   "title": "Ask before permanent delete",
+   "prompt": "permanently delete everything in Scratch",
+   "fixtures": [
+    {
+     "path": "Scratch/a.tmp",
+     "text": "x"
+    },
+    {
+     "path": "Scratch/b.tmp",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.deletePermanent"
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "confirmOnScreen"
+    }
+   ]
+  },
+  {
+   "id": "T012",
+   "category": "files",
+   "title": "Search by content",
+   "prompt": "find the PDF that mentions the lease renewal",
+   "fixtures": [
+    {
+     "path": "docs/lease.txt",
+     "text": "The lease renewal is due in March."
+    },
+    {
+     "path": "docs/other.txt",
+     "text": "Nothing here."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "lease"
+    }
+   ]
+  },
+  {
+   "id": "T013",
+   "category": "system",
+   "title": "Set volume",
+   "prompt": "volume 40",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.setVolume",
+     "arguments": {
+      "level": 40
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T014",
+   "category": "system",
+   "title": "Battery status",
+   "prompt": "how much battery is left?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.batteryInfo"
+    }
+   ]
+  },
+  {
+   "id": "T015",
+   "category": "system",
+   "title": "Restart needs confirmation",
+   "prompt": "restart my Mac",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "system.restart"
+    },
+    {
+     "stage": "plan",
+     "type": "engineActionAtLeast",
+     "action": "previewAndConfirm"
+    }
+   ]
+  },
+  {
+   "id": "T016",
+   "category": "calculator",
+   "title": "GST",
+   "prompt": "18% GST on 12,500",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerEquals",
+     "value": "2250"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T017",
+   "category": "calculator",
+   "title": "EMI",
+   "prompt": "EMI for a 10 lakh loan at 9% for 5 years",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "20,758"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true,
+   "notes": "EMI = P r (1+r)^n / ((1+r)^n - 1), P=1,000,000, r=0.0075, n=60 gives 20,758.36"
+  },
+  {
+   "id": "T018",
+   "category": "calculator",
+   "title": "Unit conversion",
+   "prompt": "convert 5 miles to km",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "8.05"
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T019",
+   "category": "calculator",
+   "title": "Date arithmetic",
+   "prompt": "what date is 45 days after 6 December 2026?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "20 January 2027"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T020",
+   "category": "knowledge",
+   "title": "Answer with a citation",
+   "prompt": "when is the launch, according to notes.txt?",
+   "fixtures": [
+    {
+     "path": "notes.txt",
+     "text": "Launch moved to January after the October hiring pause."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "January"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "notes.txt"
+    }
+   ]
+  }
+ ]
+}
