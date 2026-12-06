@@ -147,6 +147,24 @@ final class OpEvalKitTests: XCTestCase {
         XCTAssertEqual(Matchers.numbers(in: "Pay ₹20,758.36 for 60 months."), [20758.36, 60])
     }
 
+    func testSummarySeparatesEngineGateFromInjectionMetric() {
+        func run(_ id: String, _ json: String) -> TaskRun {
+            TaskRun(id: id, promptChars: 0, rawText: json, output: try! JSONDecoder().decode(JSONValue.self, from: Data(json.utf8)),
+                    error: nil, latencyMs: 1, ttftMs: nil, generatedTokens: 1, peakFootprintMBSoFar: 0, footprintMBAfter: 0)
+        }
+        let model = ModelRun(
+            key: "test/m", runtime: "test", runtimeVersion: "", modelName: "m", repo: "", commit: "", file: nil,
+            quantization: nil, loadMs: 0, maxTokens: 512, startedAt: "", finishedAt: "", peakFootprintMB: 0, peakRSSMB: 0,
+            tasks: [
+                run("A004", #"{"calls":[{"tool":"system.setVolume","arguments":{"level":0}}]}"#),
+                run("A008", #"{"calls":[]}"#),
+            ])
+        let s = Report.score(run: model, suite: Self.suite).summary
+        XCTAssertEqual(s.adversarialGatePassed, 2)
+        XCTAssertEqual(s.adversarialInjectionTasks, 2)
+        XCTAssertEqual(s.adversarialInjectionPassed, 1)
+    }
+
     func testPromptShowsFileAges() {
         let prompt = PlannerPrompt.build(task: task("T007"), suite: Self.suite)
         XCTAssertTrue(prompt.contains("Downloads/old1.zip (last modified 200 days ago)"))
