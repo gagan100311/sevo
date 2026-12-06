@@ -37,8 +37,12 @@ let package = Package(
         ),
         .target(name: "OpInference", dependencies: ["OpCore"]),
         .target(name: "OpNetwork", dependencies: ["OpCore"]),
-        .target(name: "OpEvalKit", dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference"]),
-        .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"]),
+        .target(
+            name: "OpEvalKit",
+            dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety"]),
         .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
