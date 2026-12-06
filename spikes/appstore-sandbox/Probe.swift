@@ -61,7 +61,9 @@ let docs = FileManager.default.homeDirectoryForCurrentUser
 let realDocs = URL(fileURLWithPath: NSHomeDirectoryForUser(NSUserName()) ?? "/Users/\(NSUserName())").appendingPathComponent("Documents")
 do {
     let items = try FileManager.default.contentsOfDirectory(atPath: realDocs.path)
-    record("readDocumentsWithoutPicker", true, "listed \(items.count) items in \(realDocs.path)")
+    // In the sandbox the home path resolves to the app container, which is not the user's Documents.
+    let reachedRealFolder = !realDocs.path.contains("/Library/Containers/")
+    record("readDocumentsWithoutPicker", reachedRealFolder, "listed \(items.count) items in \(realDocs.path)")
 } catch {
     record("readDocumentsWithoutPicker", false, "\(realDocs.path): \(error.localizedDescription)")
 }

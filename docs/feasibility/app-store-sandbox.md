@@ -17,7 +17,7 @@ Run: `spikes/appstore-sandbox/build.sh` on the owner's MacBook Pro, macOS 27.2.1
 | Background scheduler | Created | Created | Firing not observed |
 
 ## Probe caveat
-`readDocumentsWithoutPicker` reports `ok: true` in the sandbox because the home path resolves to the container. The detail line shows the real outcome. Fix in the probe before the next run.
+`readDocumentsWithoutPicker` reports `ok: true` in the sandbox because the home path resolves to the container. The detail line shows the real outcome. Fixed in the probe after this run.
 
 ## Still to run (needs the owner at the Mac)
 1. `build.sh --interactive`: pick a folder in the open panel to test security-scoped bookmarks and a write plus Trash inside it.
