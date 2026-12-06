@@ -21,20 +21,10 @@ let package = Package(
         .package(path: "../../Providers/OpInferenceLlama"),
     ],
     targets: [
-        // Everything except running a model: tasks, prompt, origins, engine, scoring, report.
-        .target(
-            name: "OpEvalKit",
-            dependencies: [
-                .product(name: "OpCore", package: "sevo"),
-                .product(name: "OpSafety", package: "sevo"),
-                .product(name: "OpSkills", package: "sevo"),
-                .product(name: "OpInference", package: "sevo"),
-            ]
-        ),
         .executableTarget(
             name: "op-eval",
             dependencies: [
-                "OpEvalKit",
+                .product(name: "OpEvalKit", package: "sevo"),
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpInference", package: "sevo"),
                 .product(name: "OpInferenceMLX", package: "OpInferenceMLX"),
@@ -44,7 +34,6 @@ let package = Package(
             // looks in ../lib only.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path"])]
         ),
-        .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"]),
     ],
     swiftLanguageModes: [.v5]
 )

@@ -14,6 +14,8 @@ let package = Package(
         .library(name: "OpStorage", targets: ["OpStorage"]),
         .library(name: "OpInference", targets: ["OpInference"]),
         .library(name: "OpNetwork", targets: ["OpNetwork"]),
+        // Eval harness logic (tasks, prompt, origins, scoring, reports). No model runtime.
+        .library(name: "OpEvalKit", targets: ["OpEvalKit"]),
     ],
     targets: [
         .target(name: "OpCore"),
@@ -35,6 +37,8 @@ let package = Package(
         ),
         .target(name: "OpInference", dependencies: ["OpCore"]),
         .target(name: "OpNetwork", dependencies: ["OpCore"]),
+        .target(name: "OpEvalKit", dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference"]),
+        .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety"]),
         .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
