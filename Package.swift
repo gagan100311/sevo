@@ -4,6 +4,13 @@
 // on Linux in CI and are meant to be reused by the Windows edition.
 import PackageDescription
 
+// SQLite: the system library on macOS and Linux; the vendored amalgamation on Windows,
+// which has no system SQLite to link. OP_VENDORED_SQLITE=1 uses the vendored copy on
+// Linux too, so CI can test it there (use a separate --scratch-path).
+let vendoredSQLiteOnLinux = Context.environment["OP_VENDORED_SQLITE"] == "1"
+let systemSQLitePlatforms: [Platform] = vendoredSQLiteOnLinux ? [.macOS] : [.macOS, .linux]
+let vendoredSQLitePlatforms: [Platform] = vendoredSQLiteOnLinux ? [.windows, .linux] : [.windows]
+
 let package = Package(
     name: "Op",
     platforms: [.macOS("26.0")],
@@ -28,18 +35,38 @@ let package = Package(
         .target(name: "OpSafety", dependencies: ["OpCore", "OpJournal"]),
         .target(name: "OpTools", dependencies: ["OpCore", "OpSafety", "OpJournal"]),
         .target(name: "OpSkills", dependencies: ["OpCore"]),
-        // System SQLite on macOS and Linux (apt: libsqlite3-dev). Windows needs a bundled
-        // SQLite later; until then OpStorage builds there without the SQLite store.
+        // System SQLite on macOS and Linux (apt: libsqlite3-dev).
         .systemLibrary(
             name: "CSQLite3",
             pkgConfig: "sqlite3",
             providers: [.apt(["libsqlite3-dev"])]
         ),
+        // The SQLite amalgamation, unmodified (see Sources/CSQLiteVendored/README.md).
+        .target(
+            name: "CSQLiteVendored",
+            exclude: ["README.md"],
+            cSettings: [
+                .define("SQLITE_THREADSAFE", to: "1"),
+                .define("SQLITE_DQS", to: "0"),
+                .define("SQLITE_OMIT_LOAD_EXTENSION"),
+                .define("SQLITE_OMIT_DEPRECATED"),
+                .define("SQLITE_OMIT_SHARED_CACHE"),
+                .define("SQLITE_DEFAULT_MEMSTATUS", to: "0"),
+                .define("SQLITE_DEFAULT_WAL_SYNCHRONOUS", to: "1"),
+                .define("SQLITE_LIKE_DOESNT_MATCH_BLOBS"),
+                .define("SQLITE_ENABLE_MATH_FUNCTIONS"),
+            ],
+            linkerSettings: [
+                .linkedLibrary("m", .when(platforms: [.linux])),
+                .linkedLibrary("pthread", .when(platforms: [.linux])),
+            ]
+        ),
         .target(
             name: "OpStorage",
             dependencies: [
                 "OpCore",
-                .target(name: "CSQLite3", condition: .when(platforms: [.macOS, .linux])),
+                .target(name: "CSQLite3", condition: .when(platforms: systemSQLitePlatforms)),
+                .target(name: "CSQLiteVendored", condition: .when(platforms: vendoredSQLitePlatforms)),
             ]
         ),
         .target(name: "OpInference", dependencies: ["OpCore"]),

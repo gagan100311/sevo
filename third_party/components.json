@@ -12,7 +12,8 @@
     "curl",
     "Unicode-3.0",
     "ISC",
-    "Unlicense"
+    "Unlicense",
+    "blessing"
   ],
   "reviewedProprietary": {
     "LicenseRef-Microsoft-WindowsAppSDK": "Redistributable under section 3 of Microsoft's terms (unmodified, inside our app, end-user terms must protect it). See docs/licensing-review.md.",
@@ -450,6 +451,22 @@
         "build-only"
       ],
       "vendoredIn": "microsoft-windowsappsdk"
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "version": "3.54.0",
+      "licence": "blessing",
+      "copyright": "Dedicated to the public domain by the SQLite authors",
+      "homepage": "https://sqlite.org",
+      "usedBy": "OpStorage on Windows (Sources/CSQLiteVendored, compiled into OpWinBridge.dll). macOS and Linux use the system SQLite.",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "sqlite.txt",
+      "match": {
+        "vendored": "sqlite"
+      }
     },
     {
       "id": "swift-windows-runtime",

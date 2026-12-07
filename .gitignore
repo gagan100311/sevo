@@ -1,4 +1,5 @@
 .build/
+.build-vendored/
 .swiftpm/
 *.xcodeproj/xcuserdata/
 DerivedData/

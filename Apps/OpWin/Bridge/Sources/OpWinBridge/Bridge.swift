@@ -10,22 +10,44 @@ import OpStorage
 // shell may call from any thread.
 
 /// Bumped when a function is added or its JSON changes.
-public let bridgeVersion = "0.1.0"
+/// 0.2.0: tasks live in the shared SQLite store (op.sqlite, same schema as the Mac).
+public let bridgeVersion = "0.2.0"
+
+/// The store's file name inside the data folder; the Mac uses the same name.
+let storeFileName = "op.sqlite"
 
 final class BridgeState: @unchecked Sendable {
     static let shared = BridgeState()
     private let lock = NSLock()
-    private var tasks: TaskFile?
+    private var store: SQLiteStore?
 
-    func run(_ body: (inout TaskFile?) throws -> String) -> String {
+    func run(_ body: (inout SQLiteStore?) throws -> String) -> String {
         lock.lock()
         defer { lock.unlock() }
         do {
-            return try body(&tasks)
+            return try body(&store)
         } catch {
             return Reply.error("\(error)")
         }
     }
+}
+
+/// Runs async store work to completion for the synchronous C interface. Callers are
+/// the shell's own threads (never Swift concurrency threads), so blocking is safe.
+func blocking<T>(_ body: @escaping () async throws -> T) throws -> T {
+    let box = ResultBox<T>()
+    let done = DispatchSemaphore(value: 0)
+    Task.detached {
+        do { box.result = .success(try await body()) } catch { box.result = .failure(error) }
+        done.signal()
+    }
+    done.wait()
+    return try box.result!.get()
+}
+
+/// Written by the detached task before the semaphore is signalled, read after the wait.
+final class ResultBox<T>: @unchecked Sendable {
+    var result: Result<T, Error>?
 }
 
 enum BridgeError: Error, CustomStringConvertible {
@@ -79,38 +101,58 @@ public enum Bridge {
         let bridge: String
         let contractVersion: String
         let storage: String
+        let storeSchemaVersion: Int32
+        let sqliteVersion: String
+    }
+
+    struct Opened: Encodable {
+        let ok = true
+        let path: String
+        let schemaVersion: Int32
+        /// Tasks copied from an old tasks.jsonl on this open (0 when there was none).
+        let importedTasks: Int
     }
 
     public static func info() -> String {
-        (try? Reply.ok("info", Info(bridge: bridgeVersion, contractVersion: "0", storage: TaskFile.format))) ?? Reply.error("encode")
+        let info = Info(bridge: bridgeVersion, contractVersion: "0", storage: "sqlite",
+                        storeSchemaVersion: SQLiteStore.schemaVersion, sqliteVersion: SQLiteStore.libraryVersion)
+        return (try? Reply.ok("info", info)) ?? Reply.error("encode")
     }
 
-    /// Opens (or creates) the data folder, e.g. %LOCALAPPDATA%\Op.
+    /// Opens (or creates) the data folder, e.g. %LOCALAPPDATA%\Op, and the store in it.
+    /// Tasks from an old tasks.jsonl are imported once.
     public static func open(directory: String) -> String {
-        BridgeState.shared.run { tasks in
-            let file = try TaskFile(directory: directory)
-            tasks = file
-            return try Reply.ok("path", file.url.path)
+        BridgeState.shared.run { store in
+            let folder = URL(fileURLWithPath: directory, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appendingPathComponent(storeFileName)
+            store = nil  // close any earlier store before opening another
+            let opened = try SQLiteStore(path: url.path)
+            let imported = try LegacyTaskLog.importIfPresent(in: folder, into: opened)
+            let version = try blocking { try await opened.schemaVersionOnDisk() }
+            store = opened
+            return try Reply.json(Opened(path: url.path, schemaVersion: version, importedTasks: imported))
         }
     }
 
     /// Records a Quick Panel request as a task. Planning and execution arrive in later milestones.
     public static func submit(text: String, now: Date = Date()) -> String {
-        BridgeState.shared.run { tasks in
-            guard let tasks else { throw BridgeError.notOpen }
+        BridgeState.shared.run { store in
+            guard let store else { throw BridgeError.notOpen }
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { throw BridgeError.emptyInput }
             let task = TaskRecord(id: UUID().uuidString.lowercased(), createdAt: now.timeIntervalSince1970,
                                   input: trimmed, inputMode: "text")
-            try tasks.append(task)
+            try blocking { try await store.insert(task) }
             return try Reply.ok("task", task)
         }
     }
 
     public static func recent(limit: Int) -> String {
-        BridgeState.shared.run { tasks in
-            guard let tasks else { throw BridgeError.notOpen }
-            return try Reply.ok("tasks", tasks.recent(limit: max(0, limit)))
+        BridgeState.shared.run { store in
+            guard let store else { throw BridgeError.notOpen }
+            let tasks = try blocking { try await store.recentTasks(limit: max(0, limit)) }
+            return try Reply.ok("tasks", tasks)
         }
     }
 

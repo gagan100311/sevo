@@ -69,6 +69,11 @@ def find_deps(root):
             ver = re.search(r'Version="([^"]+)"', tag)
             if name:
                 deps.append(("nuget", name.group(1), ver.group(1) if ver else None, rel(root, p)))
+    # Vendored C sources: the SQLite amalgamation (version from its sqlite3.h).
+    for p in walk(root, names={"sqlite3.h"}):
+        if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(p)), "sqlite3.c")):
+            v = re.search(r'#define SQLITE_VERSION\s+"([^"]+)"', open(p).read())
+            deps.append(("vendored", "sqlite", v.group(1) if v else None, rel(root, p)))
     cat = os.path.join(root, "catalogue", "models.v0.json")
     if os.path.exists(cat):
         for m in json.load(open(cat))["models"]:

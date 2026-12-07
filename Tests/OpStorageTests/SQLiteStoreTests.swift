@@ -9,7 +9,7 @@ final class OpStorageTests: XCTestCase {
     }
 }
 
-#if canImport(CSQLite3)
+#if canImport(CSQLite3) || os(Windows)
 final class SQLiteStoreTests: XCTestCase {
     func entry(_ id: String, at time: Double, outcome: NetworkLogEntry.Outcome = .completed, host: String = "huggingface.co",
                status: Int? = 200, detail: String? = nil) -> NetworkLogEntry {
@@ -103,6 +103,23 @@ final class SQLiteStoreTests: XCTestCase {
         let reopened = try SQLiteStore(path: path)
         let tasks = try await reopened.recentTasks()
         XCTAssertEqual(tasks.map(\.id), ["keep"])
+    }
+
+    func testImportTasksSkipsKnownIdsAndCanRepeat() async throws {
+        let store = try SQLiteStore(path: ":memory:")
+        try await store.insert(TaskRecord(id: "a", createdAt: 1, input: "already here"))
+        let batch = [TaskRecord(id: "a", createdAt: 1, input: "duplicate"),
+                     TaskRecord(id: "b", createdAt: 2, input: "new one")]
+        let added = try await store.importTasks(batch)
+        XCTAssertEqual(added, 1)
+        let again = try await store.importTasks(batch)
+        XCTAssertEqual(again, 0)
+        let tasks = try await store.recentTasks()
+        XCTAssertEqual(tasks.map(\.input), ["new one", "already here"])
+    }
+
+    func testLibraryVersionIsReported() {
+        XCTAssertTrue(SQLiteStore.libraryVersion.hasPrefix("3."), SQLiteStore.libraryVersion)
     }
 }
 #endif

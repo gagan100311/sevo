@@ -10,6 +10,7 @@ on:
       - "Sources/OpSafety/**"
       - "Sources/OpSkills/**"
       - "Sources/OpStorage/**"
+      - "Sources/CSQLiteVendored/**"
       - "Sources/OpJournal/**"
       - "Sources/OpTools/**"
       - "Tests/**"

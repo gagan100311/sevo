@@ -42,9 +42,23 @@ internal static class SelfTest
 
         if (info.Ok)
         {
+            var storage = info["info"].GetProperty("storage").GetString();
+            var sqlite = info["info"].GetProperty("sqliteVersion").GetString();
+            Check("sqliteStore", storage == "sqlite", $"storage {storage}, SQLite {sqlite}");
+
+            // A data folder from bridge 0.1 (tasks.jsonl) is imported into the store once.
+            var legacy = Path.Combine(Path.GetTempPath(), $"opwin-selftest-legacy-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(legacy);
+            File.WriteAllText(Path.Combine(legacy, "tasks.jsonl"),
+                "{\"createdAt\":100,\"id\":\"legacy-1\",\"input\":\"Older request\",\"inputMode\":\"text\",\"status\":\"received\",\"updatedAt\":100}\n");
+            var migrated = CoreBridge.Open(legacy);
+            var imported = migrated.Ok ? migrated["importedTasks"].GetInt32() : -1;
+            Check("importTaskLog", imported == 1 && File.Exists(Path.Combine(legacy, "tasks.jsonl.imported")),
+                migrated.Ok ? $"imported {imported}" : migrated.Error ?? "");
+
             var folder = Program.Option(args, "--data-dir") ?? Path.Combine(Path.GetTempPath(), $"opwin-selftest-{Guid.NewGuid():N}");
             var open = CoreBridge.Open(folder);
-            Check("openDataFolder", open.Ok, open.Ok ? open["path"].GetString() ?? "" : open.Error ?? "");
+            Check("openDataFolder", open.Ok, open.Ok ? $"{open["path"].GetString()} (schema {open["schemaVersion"].GetInt32()})" : open.Error ?? "");
 
             var submit = CoreBridge.Submit("Self-test request: tidy my Downloads folder");
             Check("submitTask", submit.Ok, submit.Ok ? submit["task"].GetProperty("id").GetString() ?? "" : submit.Error ?? "");

@@ -41,6 +41,7 @@ Do not edit it by hand.
 | --- | --- | --- |
 | [Microsoft Windows App SDK (WinUI, Foundation, Base, InteractiveExperiences)](https://github.com/microsoft/WindowsAppSDK) | 2.7.0 | LicenseRef-Microsoft-WindowsAppSDK |
 | [Microsoft Edge WebView2 SDK (via Windows App SDK WinUI)](https://www.nuget.org/packages/Microsoft.Web.WebView2) | 1.0.3719.77 | BSD-3-Clause |
+| [SQLite](https://sqlite.org) | 3.54.0 | blessing |
 | [Swift runtime and Foundation for Windows (with ICU)](https://www.swift.org) | Swift 6.2.4 toolchain | Apache-2.0 WITH Swift-exception |
 | [Microsoft Visual C++ runtime (msvcp140, vcruntime140, vcruntime140_1)](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files) | from the Swift 6.2.4 toolchain | LicenseRef-Microsoft-VCRedist |
 
@@ -509,6 +510,22 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### SQLite
+
+Dedicated to the public domain by the SQLite authors
+
+```text
+The author disclaims copyright to this source code. In place of a legal notice,
+here is a blessing:
+
+    May you do good and not evil.
+    May you find forgiveness for yourself and forgive others.
+    May you share freely, never taking more than you give.
+
+All of the code and documentation in SQLite has been dedicated to the public
+domain by the authors. See https://sqlite.org/copyright.html
 ```
 
 ### Swift runtime and Foundation for Windows (with ICU)
