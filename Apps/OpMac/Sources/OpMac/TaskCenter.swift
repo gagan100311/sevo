@@ -4,6 +4,7 @@ import OpAgent
 import OpCompute
 import OpCore
 import OpDocuments
+import OpInference
 import OpJournal
 import OpSafety
 import OpSkills
