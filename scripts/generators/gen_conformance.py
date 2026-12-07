@@ -20,7 +20,7 @@ TYPES={
  "start":{"type":"string","description":"ISO 8601 date-time"},
 }
 tools=[
- tool("pdf.readText","Read PDF text","documents","read",False,"restorable","none",{"path":C},perms=("fileRead",)),
+ tool("pdf.readText","Read PDF text","documents","read",False,"restorable","none",{"path":C,"pages":C},perms=("fileRead",)),
  tool("file.search","Search files","files","read",False,"restorable","none",{"query":P,"root":C},perms=("fileRead",)),
  tool("file.trash","Move to Trash","files","delete",False,"restorable","trash",{"targets":C}),
  tool("file.rename","Rename","files","modify",False,"restorable","pathRecord",{"target":C,"newName":C}),

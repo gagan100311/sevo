@@ -2,20 +2,33 @@
   "$schema": "../../contracts/v0/skill-manifest.schema.json",
   "manifestVersion": "0",
   "id": "op.builtin.pdf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "PDF tools",
-  "description": "Merge, split and rotate PDFs. Merge and split keep the originals; rotate keeps the previous file in the journal.",
+  "description": "Read, merge, split and rotate PDFs, whole or by page ranges. Merge and split keep the originals; rotate keeps the previous file in the journal.",
   "author": { "name": "Op contributors" },
   "license": "MPL-2.0",
   "builtIn": true,
   "editions": ["direct"],
   "permissions": { "requested": ["fileRead", "fileWrite"], "fileScope": "userSelectedOnly" },
   "tools": [
+    { "id": "pdf.readText", "versionRange": "^0.1.0" },
     { "id": "pdf.merge", "versionRange": "^0.1.0" },
     { "id": "pdf.split", "versionRange": "^0.1.0" },
     { "id": "pdf.rotate", "versionRange": "^0.1.0" }
   ],
   "intents": [
+    {
+      "id": "readPdf",
+      "examples": ["read report.pdf", "what does contract.pdf say", "show me the text of pages 2-3 of invoice.pdf"],
+      "deterministicPatterns": [
+        "read {path:file}", "open and read {path:file}", "show the text of {path:file}", "show me the text of {path:file}",
+        "read pages {pages:pageRange} of {path:file}", "read page {pages:pageRange} of {path:file}",
+        "show the text of pages {pages:pageRange} of {path:file}", "show me the text of pages {pages:pageRange} of {path:file}",
+        "show the text of page {pages:pageRange} of {path:file}", "show me the text of page {pages:pageRange} of {path:file}"
+      ],
+      "slots": { "path": { "type": "file", "options": ["pdf"] }, "pages": { "type": "pageRange", "required": false } },
+      "plan": [ { "step": "read", "tool": "pdf.readText", "arguments": { "path": { "slot": "path" }, "pages": { "slot": "pages" } } } ]
+    },
     {
       "id": "mergePdfs",
       "examples": ["merge these PDFs", "combine the selected PDFs into one", "join report.pdf and appendix.pdf"],
@@ -24,7 +37,7 @@
         "combine {sources:files}", "combine {sources:files} into {output:file}",
         "join {sources:files} into {output:file}"
       ],
-      "slots": { "sources": { "type": "files" }, "output": { "type": "file", "required": false } },
+      "slots": { "sources": { "type": "files", "options": ["pdf"] }, "output": { "type": "file", "options": ["pdf"], "required": false } },
       "plan": [ { "step": "merge", "tool": "pdf.merge", "arguments": { "sources": { "slot": "sources" }, "output": { "slot": "output" } } } ]
     },
     {
@@ -34,18 +47,35 @@
         "split {source:file}", "split {source:file} into one file per page", "split {source:file} into pages",
         "split {source:file} into separate pages", "split {source:file} into single pages"
       ],
-      "slots": { "source": { "type": "file" } },
+      "slots": { "source": { "type": "file", "options": ["pdf"] } },
       "plan": [ { "step": "split", "tool": "pdf.split", "arguments": { "source": { "slot": "source" } } } ]
+    },
+    {
+      "id": "extractPdfPages",
+      "examples": ["extract pages 2-5 from contract.pdf", "save pages 1 to 3 of report.pdf as a new PDF", "pull page 4 out of scan.pdf"],
+      "deterministicPatterns": [
+        "extract pages {pages:pageRange} from {source:file}", "extract page {pages:pageRange} from {source:file}",
+        "extract pages {pages:pageRange} of {source:file}", "extract page {pages:pageRange} of {source:file}",
+        "save pages {pages:pageRange} of {source:file} as a new pdf", "pull page {pages:pageRange} out of {source:file}",
+        "pull pages {pages:pageRange} out of {source:file}", "split pages {pages:pageRange} from {source:file}",
+        "split {source:file} pages {pages:pageRange}"
+      ],
+      "slots": { "source": { "type": "file", "options": ["pdf"] }, "pages": { "type": "pageRange" } },
+      "plan": [ { "step": "extract", "tool": "pdf.split", "arguments": { "source": { "slot": "source" }, "pages": { "slot": "pages" } } } ]
     },
     {
       "id": "rotatePdf",
       "examples": ["rotate scan.pdf 90 degrees clockwise", "turn this PDF upside down", "rotate the pages of report.pdf by 270 degrees"],
       "deterministicPatterns": [
         "rotate {source:file} {degrees:integer} degrees", "rotate {source:file} {degrees:integer} degrees clockwise",
-        "rotate {source:file} by {degrees:integer} degrees", "rotate {source:file} by {degrees:integer} degrees clockwise"
+        "rotate {source:file} by {degrees:integer} degrees", "rotate {source:file} by {degrees:integer} degrees clockwise",
+        "rotate page {pages:pageRange} of {source:file} {degrees:integer} degrees", "rotate pages {pages:pageRange} of {source:file} {degrees:integer} degrees",
+        "rotate page {pages:pageRange} of {source:file} by {degrees:integer} degrees", "rotate pages {pages:pageRange} of {source:file} by {degrees:integer} degrees",
+        "rotate pages {pages:pageRange} of {source:file} {degrees:integer} degrees clockwise",
+        "rotate page {pages:pageRange} of {source:file} {degrees:integer} degrees clockwise"
       ],
-      "slots": { "source": { "type": "file" }, "degrees": { "type": "integer" } },
-      "plan": [ { "step": "rotate", "tool": "pdf.rotate", "arguments": { "source": { "slot": "source" }, "degrees": { "slot": "degrees" } } } ]
+      "slots": { "source": { "type": "file", "options": ["pdf"] }, "degrees": { "type": "integer" }, "pages": { "type": "pageRange", "required": false } },
+      "plan": [ { "step": "rotate", "tool": "pdf.rotate", "arguments": { "source": { "slot": "source" }, "degrees": { "slot": "degrees" }, "pages": { "slot": "pages" } } } ]
     }
   ]
 }

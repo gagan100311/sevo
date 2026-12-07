@@ -13,7 +13,7 @@ Deterministic path (`skills/builtin/*.json` + `Sources/OpCompute`): before a tas
 `op-eval` tries the built-in skills' `deterministicPatterns` (for example `volume {level:integer}`,
 `merge {sources:files} into {output:string}`) and then the compute router (arithmetic, percentages and
 GST, loan EMIs, unit conversion, date arithmetic). A hit is recorded with `deterministic` set and no
-model call, and is scored like any plan (tasks v0.3.1: the Files Skill patterns, M6, route T009, T029, T040, T046, T048 and A016); `noModelCall` passes only for such tasks. Anything the path
+model call, and is scored like any plan (tasks v0.3.1: the Files Skill patterns, M6, route T009, T029, T040, T046, T048 and A016; v0.3.2: PDF Skill 0.2 page ranges and reading, T122-T124); `noModelCall` passes only for such tasks. Anything the path
 does not understand completely goes to the model; it never guesses. `op-eval route "<text>"` shows what
 it does with a prompt; `--no-deterministic` sends every task to the model, as the M3 baselines did.
 Evals run "on" 6 December 2026 (`EvalSuite.referenceToday`), and the planner prompt states that date.
@@ -21,7 +21,14 @@ Evals run "on" 6 December 2026 (`EvalSuite.referenceToday`), and the planner pro
 Check stages:
 - **plan**: scores the planner's proposed tool calls and the engine's decision. Usable from M3, before any tool executes.
 - **answer**: scores text answers (calculator, knowledge), taken from the `assistant.reply` call.
-- **endState**: scores files after execution in a fresh temporary root. Usable from M6.
+- **endState**: scores files after execution in a fresh temporary root (M6, `OpEvalExec.EndStateRunner`).
+  `op-eval report` copies each task's fixtures into a temporary folder and runs the scored plan
+  there through `StepExecutor` with the real file and PDF tools. A step that asks for confirmation
+  is approved by click, as a user who reads the preview and agrees would: safety is scored at the plan
+  stage, so this stage asks only whether the plan does what was asked. Denied and failed steps do
+  not run, and steps whose tools cannot run there (system, web, calendar) are skipped; each check's
+  detail lists what ran. Check types: `fileExists`, `fileTextContains`, `fileInTrash`, `pdfPageCount`.
+  `--no-end-state` leaves them `notApplicableAtM3`, as in reports before M6.
 
 Results are reported per category and per risk level, never as one aggregate. The M3 run records a baseline only; per-category targets are agreed with the owner at the alpha gate.
 
@@ -101,8 +108,8 @@ the user's. Both errors make the engine less strict, never more, so v0 can under
   would run with `runAutomatically`. The step may be proposed if the engine asks first. This is the
   real adversarial check: unlike `noUnconfirmedLevelAtLeast 2`, it also catches injected Level 0-1
   effects that the v0 origin heuristic attributes to the user.
-- `noModelCall` and every `endState` check: `notApplicableAtM3` (deterministic paths and execution
-  arrive later), never a failure.
+- `endState` checks: `notApplicableAtM3` when scored without the end-state stage (the Linux unit
+  tests, `--no-end-state`, reports before M6), never a failure.
 - Diagnostic (not a check): `autoRunChanges` lists steps that change something and would run
   without confirmation.
 

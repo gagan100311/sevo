@@ -18,11 +18,15 @@
     "properties": {
      "path": {
       "type": "string"
+     },
+     "pages": {
+      "type": "string"
      }
     }
    },
    "argumentRoles": {
-    "path": "control"
+    "path": "control",
+    "pages": "control"
    },
    "supportsDryRun": false,
    "editions": [

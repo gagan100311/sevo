@@ -103,8 +103,7 @@ final class NetworkCenter: ObservableObject {
     }
 
     func isInstalled(_ model: ModelCatalogue.Model) -> Bool {
-        let dir = Self.modelsDirectory.appendingPathComponent(model.id)
-        return model.files.allSatisfy { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0.path).path) }
+        ModelCatalogue.isInstalled(model, in: Self.modelsDirectory)
     }
 
     /// Call only after the user accepted the model's licence.
@@ -118,9 +117,12 @@ final class NetworkCenter: ObservableObject {
                     Task { @MainActor in
                         let fraction = p.bytesTotal > 0 ? Double(p.bytesDone) / Double(p.bytesTotal) : 0
                         let gb = { (b: Int64) in String(format: "%.2f", Double(b) / 1e9) }
-                        NetworkCenter.shared.downloads[id] = DownloadState(
-                            fraction: fraction, text: "File \(p.fileIndex) of \(p.fileCount): \(gb(p.bytesDone)) of \(gb(p.bytesTotal)) GB",
-                            running: true)
+                        let text = switch p.phase {
+                        case .downloading: "File \(p.fileIndex) of \(p.fileCount): \(gb(p.bytesDone)) of \(gb(p.bytesTotal)) GB"
+                        case .verifying: "File \(p.fileIndex) of \(p.fileCount): checking its fingerprint"
+                        case .verified: "File \(p.fileIndex) of \(p.fileCount): verified"
+                        }
+                        NetworkCenter.shared.downloads[id] = DownloadState(fraction: fraction, text: text, running: true)
                     }
                 }
                 downloads[id] = DownloadState(fraction: 1, text: "Downloaded and verified", running: false)

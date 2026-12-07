@@ -43,6 +43,16 @@ public struct ModelCatalogue: Sendable, Hashable, Codable {
     public static func load(from url: URL) throws -> ModelCatalogue {
         try JSONDecoder().decode(ModelCatalogue.self, from: Data(contentsOf: url))
     }
+
+    /// The model the app uses unless the user picks another (first run downloads it).
+    public var defaultModel: Model? { models.first { $0.isDefault == true } }
+
+    /// Every file of `model` is in place under `root`/`model.id`. The downloader moves a file
+    /// into place only after its size and SHA-256 matched, so presence means verified.
+    public static func isInstalled(_ model: Model, in root: URL) -> Bool {
+        let dir = root.appendingPathComponent(model.id, isDirectory: true)
+        return model.files.allSatisfy { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0.path).path) }
+    }
 }
 
 public enum DownloadError: Error, Sendable, Hashable, CustomStringConvertible {
@@ -64,12 +74,22 @@ public enum DownloadError: Error, Sendable, Hashable, CustomStringConvertible {
 }
 
 public struct DownloadProgress: Sendable, Hashable {
+    public enum Phase: String, Sendable, Hashable {
+        /// Bytes are arriving for `file`.
+        case downloading
+        /// `file` is complete and its SHA-256 is being checked (seconds for a large file).
+        case verifying
+        /// `file` matched the catalogue and is in place.
+        case verified
+    }
+
     public var model: String
     public var file: String
     public var fileIndex: Int
     public var fileCount: Int
     public var bytesDone: Int64
     public var bytesTotal: Int64
+    public var phase: Phase = .downloading
 }
 
 /// Downloads catalogue models through the gate: resumes partial files with Range requests, checks
@@ -93,11 +113,15 @@ public struct ModelDownloader: Sendable {
             guard Self.isSafe(file.path), let url = ModelCatalogue.url(model, file) else { throw DownloadError.unsafePath(file.path) }
             let dest = dir.appendingPathComponent(file.path)
             try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fm.fileExists(atPath: dest.path), Self.size(dest) == file.size, (try? SHA256.hex(fileAt: dest)) == file.sha256 {
-                done += file.size
+            if fm.fileExists(atPath: dest.path), Self.size(dest) == file.size {
                 progress(DownloadProgress(model: model.name, file: file.path, fileIndex: index + 1, fileCount: model.files.count,
-                                          bytesDone: done, bytesTotal: total))
-                continue
+                                          bytesDone: done + file.size, bytesTotal: total, phase: .verifying))
+                if (try? SHA256.hex(fileAt: dest)) == file.sha256 {
+                    done += file.size
+                    progress(DownloadProgress(model: model.name, file: file.path, fileIndex: index + 1, fileCount: model.files.count,
+                                              bytesDone: done, bytesTotal: total, phase: .verified))
+                    continue
+                }
             }
             let part = dest.appendingPathExtension("part")
             var have = Self.size(part)
@@ -124,6 +148,8 @@ public struct ModelDownloader: Sendable {
                 if got > file.size { try? fm.removeItem(at: part) }
                 throw DownloadError.sizeMismatch(file: file.path, expected: file.size, actual: got)
             }
+            progress(DownloadProgress(model: model.name, file: file.path, fileIndex: index + 1, fileCount: model.files.count,
+                                      bytesDone: done + file.size, bytesTotal: total, phase: .verifying))
             guard try SHA256.hex(fileAt: part) == file.sha256.lowercased() else {
                 try? fm.removeItem(at: part)
                 throw DownloadError.hashMismatch(file: file.path)
@@ -131,6 +157,8 @@ public struct ModelDownloader: Sendable {
             if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
             try fm.moveItem(at: part, to: dest)
             done += file.size
+            progress(DownloadProgress(model: model.name, file: file.path, fileIndex: index + 1, fileCount: model.files.count,
+                                      bytesDone: done, bytesTotal: total, phase: .verified))
         }
         return dir
     }
