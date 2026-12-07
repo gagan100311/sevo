@@ -41,7 +41,8 @@ Do not edit it by hand.
 | --- | --- | --- |
 | [Microsoft Windows App SDK (WinUI, Foundation, Base, InteractiveExperiences)](https://github.com/microsoft/WindowsAppSDK) | 2.7.0 | LicenseRef-Microsoft-WindowsAppSDK |
 | [Microsoft Edge WebView2 SDK (via Windows App SDK WinUI)](https://www.nuget.org/packages/Microsoft.Web.WebView2) | 1.0.3719.77 | BSD-3-Clause |
-| [Swift runtime and Foundation for Windows (with ICU, libcurl, libxml2, zlib)](https://www.swift.org) | Swift 6.2.4 toolchain | Apache-2.0 WITH Swift-exception |
+| [Swift runtime and Foundation for Windows (with ICU)](https://www.swift.org) | Swift 6.2.4 toolchain | Apache-2.0 WITH Swift-exception |
+| [Microsoft Visual C++ runtime (msvcp140, vcruntime140, vcruntime140_1)](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files) | from the Swift 6.2.4 toolchain | LicenseRef-Microsoft-VCRedist |
 
 ## Models the app downloads on request (not shipped)
 
@@ -510,29 +511,26 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Swift runtime and Foundation for Windows (with ICU, libcurl, libxml2, zlib)
+### Swift runtime and Foundation for Windows (with ICU)
 
 Copyright (c) 2014 - 2025 Apple Inc. and the Swift project authors
 
 ```text
-The Swift runtime and Foundation libraries shipped with the Windows build
-(swiftCore.dll, Foundation*.dll and related DLLs) are part of the Swift project:
-Copyright (c) 2014 - 2025 Apple Inc. and the Swift project authors.
+The Swift runtime and Foundation libraries shipped with the Windows build are part of
+the Swift project: Copyright (c) 2014 - 2025 Apple Inc. and the Swift project authors.
 Licensed under the Apache License, Version 2.0 with the Runtime Library Exception
-(https://swift.org/LICENSE.txt). The Runtime Library Exception waives the
-attribution requirements for the runtime when it is part of a compiled program;
-it is listed here for completeness.
+(https://swift.org/LICENSE.txt). The Runtime Library Exception waives the attribution
+requirements for the runtime when it is part of a compiled program; it is listed here
+for completeness.
 
-Foundation on Windows contains these third-party libraries, compiled in:
-- ICU (via swift-foundation-icu): Copyright (c) 2016 and later Unicode, Inc. and
-  others. Unicode License v3 (https://www.unicode.org/license.txt).
-- libcurl (FoundationNetworking): Copyright (c) 1996 - 2025, Daniel Stenberg,
-  <daniel@haxx.se>, and many contributors. curl licence (https://curl.se/docs/copyright.html).
-- libxml2 (FoundationXML): Copyright (C) 1998-2012 Daniel Veillard. MIT licence.
-- zlib: Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler. zlib licence.
+Shipped DLLs (only those OpWinBridge.dll imports, found by scripts/build.ps1):
+swiftCore, swiftCRT, swiftWinSDK, swift_Concurrency, swift_StringProcessing,
+swift_RegexParser, swiftDispatch, dispatch, BlocksRuntime, Foundation,
+FoundationEssentials, FoundationInternationalization, _FoundationICU.
 
-Exact versions depend on the Swift toolchain used for the release build; see
-docs/licensing-review.md (Windows packaging checklist).
+_FoundationICU contains ICU (via swift-foundation-icu): Copyright (c) 2016 and later
+Unicode, Inc. and others. Unicode License v3 (https://www.unicode.org/license.txt).
+FoundationNetworking (libcurl, zlib) and FoundationXML (libxml2) are not shipped.
 ```
 
 ### Apache License 2.0
