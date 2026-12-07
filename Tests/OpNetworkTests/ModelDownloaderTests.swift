@@ -106,6 +106,37 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertEqual(entries[1].purpose, "Download Qwen test (file 2 of 2)")
     }
 
+    func testProgressReportsVerifyingThenVerifiedPerFile() async throws {
+        final class Phases: @unchecked Sendable {
+            let lock = NSLock(); var list: [String] = []
+            func add(_ s: String) { lock.lock(); list.append(s); lock.unlock() }
+        }
+        let phases = Phases()
+        let (g, _) = gate(hub())
+        _ = try await ModelDownloader(gate: g).download(model, into: root, licenceAccepted: true) { p in
+            if p.phase != .downloading { phases.add("\(p.fileIndex) \(p.phase.rawValue)") }
+        }
+        XCTAssertEqual(phases.list, ["1 verifying", "1 verified", "2 verifying", "2 verified"])
+        XCTAssertTrue(ModelCatalogue.isInstalled(model, in: root))
+        // A second run checks the files in place and downloads nothing.
+        let again = Phases()
+        let (g2, log2) = gate(hub())
+        _ = try await ModelDownloader(gate: g2).download(model, into: root, licenceAccepted: true) { p in again.add("\(p.fileIndex) \(p.phase.rawValue)") }
+        XCTAssertEqual(again.list, ["1 verifying", "1 verified", "2 verifying", "2 verified"])
+        let entries = await log2.entries
+        XCTAssertTrue(entries.isEmpty)
+    }
+
+    func testInstalledNeedsEveryFile() throws {
+        XCTAssertFalse(ModelCatalogue.isInstalled(model, in: root))
+        let dir = root.appendingPathComponent(model.id)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try config.write(to: dir.appendingPathComponent("config.json"))
+        XCTAssertFalse(ModelCatalogue.isInstalled(model, in: root))
+        try weights.write(to: dir.appendingPathComponent("model.safetensors.part"))
+        XCTAssertFalse(ModelCatalogue.isInstalled(model, in: root))  // a partial file does not count
+    }
+
     func testLicenceMustBeAccepted() async {
         let (g, log) = gate(hub())
         do {
@@ -202,6 +233,7 @@ final class ModelCatalogueTests: XCTestCase {
             .deletingLastPathComponent().appendingPathComponent("catalogue/models.v0.json")
         let catalogue = try ModelCatalogue.load(from: url)
         XCTAssertEqual(catalogue.models.filter { $0.isDefault == true }.map(\.id), ["qwen3.5-4b-mlx-4bit"])
+        XCTAssertEqual(catalogue.defaultModel?.id, "qwen3.5-4b-mlx-4bit")
         XCTAssertEqual(Set(catalogue.models.map(\.id)).count, catalogue.models.count)
         for model in catalogue.models {
             XCTAssertTrue(["mlx", "llama.cpp"].contains(model.runtime), model.id)
