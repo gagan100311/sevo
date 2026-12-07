@@ -2,13 +2,13 @@ name: Windows shell
 
 on:
   workflow_dispatch:
+  # Pull requests: only when the shell, its build or the vendored SQLite it ships changes. A core
+  # change is covered on pull requests by the Linux job, which also builds and tests the bridge,
+  # and on Windows by the push to main below.
   pull_request:
     paths:
       - "Apps/OpWin/**"
       - "Package.swift"
-      - "Sources/OpCore/**"
-      - "Sources/OpSafety/**"
-      - "Sources/OpStorage/**"
       - "Sources/CSQLiteVendored/**"
       - ".github/workflows/windows-shell.yml"
   push:
@@ -25,6 +25,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run; on main one run waits, older waiting runs drop.
+concurrency:
+  group: windows-shell-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   opwin:
     # Windows minutes cost 2x on private repos; this runs only when the shell or core changes.
@@ -39,6 +44,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - name: Cached NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Apps/OpWin/**/*.csproj', 'Apps/OpWin/**/packages.lock.json') }}
+          restore-keys: nuget-${{ runner.os }}-
       - name: Build the Swift bridge and the WinUI 3 shell (runs bridge tests)
         shell: pwsh
         run: Apps/OpWin/scripts/build.ps1 -Configuration Release -Arch x64

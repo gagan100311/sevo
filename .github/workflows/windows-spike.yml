@@ -37,6 +37,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run; on main one run waits, older waiting runs drop.
+concurrency:
+  group: windows-spike-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   windows-core:
     # Windows minutes cost 2x on private repos; this runs only when the core changes.
@@ -59,9 +64,17 @@ jobs:
           swift build --target OpJournal
           swift build --target OpTools
           swift test --filter "OpCoreTests|OpSafetyTests|OpSkillsTests|OpStorageTests|OpJournalTests"
+      - name: Cached PDFium build
+        id: pdfium
+        uses: actions/cache@v4
+        with:
+          path: vendor/pdfium
+          key: pdfium-win-x64-${{ hashFiles('scripts/fetch_pdfium.py') }}
+      - name: Fetch the pinned PDFium build (pdf.readText tests load it)
+        if: steps.pdfium.outputs.cache-hit != 'true'
+        run: python -I scripts/fetch_pdfium.py
       - name: Build and test the PDF engine (bundled qpdf) and the file tools
         run: |
-          python -I scripts/fetch_pdfium.py
           swift build --target OpDocuments
           swift test --filter "OpDocumentsTests|ReadPDFTextTests|OpToolsTests"
       - name: Console host calls the safety engine
