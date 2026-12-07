@@ -8,17 +8,18 @@ needs one of the options below, and the end-user terms need the owner's review.
 
 | Piece | How | Where |
 | --- | --- | --- |
-| App | WinUI 3 shell plus the Swift core DLL, published **self-contained**: the .NET 10 runtime, the Windows App SDK runtime (WinUI, Foundation, Base) and the Swift runtime DLLs sit next to `OpWin.exe`, so users install nothing else | `scripts/build.ps1 -SelfContained` |
+| App | WinUI 3 shell plus the Swift core DLL, published **self-contained** and trimmed (unused .NET and Windows SDK projection code removed; English-only resources): the .NET 10 runtime, the Windows App SDK runtime (WinUI, Foundation, Base) and the Swift runtime DLLs sit next to `OpWin.exe`, so users install nothing else | `scripts/build.ps1 -SelfContained` |
 | Installer | Inno Setup (6.3+ or 7) `Setup.exe`, x64, Windows 10 2004 or later. Per-user install to `%LOCALAPPDATA%\Programs\Op`, no administrator prompt. Start menu shortcut; desktop shortcut and "start when I sign in" are opt-in. Asks to quit a running copy first | `Packaging/OpWin.iss` |
 | End-user terms | Shown on the installer's licence page and must be accepted before anything installs. Also installed as `TERMS.txt` and shown first in About and Acknowledgements | `Packaging/TERMS.txt` |
 | Notices | `LICENSE`, `THIRD_PARTY_NOTICES.md` and the .NET runtime's `DOTNET_THIRD_PARTY_NOTICES.txt` next to the exe | `scripts/package.ps1` |
 | Uninstall | Apps > Installed apps, per user. Removes the app folder and the sign-in entry; keeps the user's data in `%LOCALAPPDATA%\Op` (tasks, settings, downloaded models) | Inno Setup |
 | Inventory | `files.txt` lists every shipped file with its size and signer, kept with each CI run | `scripts/package.ps1` |
+| Icon | The Mac app's artwork (chosen 7 Dec 2026) as a multi-size `.ico` (16 to 256 px): embedded in `OpWin.exe`, used for Setup, the tray and window title bars | `Shell/Assets/AppIcon.ico`, `Packaging/icon/make_icon.py` |
 | Settings | App name, publisher, the fixed upgrade id (AppId), minimum Windows | `Packaging/release.psd1` |
 | CI | Tag `win-vX.Y.Z` builds and uploads a **draft** GitHub release. Manual runs keep the files as an artifact. PRs that touch packaging get an unsigned dry run | `.github/workflows/release-windows.yml` |
 
-Not yet: ARM64 installer (the build supports it; CI builds x64 only), automatic updates, an
-app icon (Setup and shortcuts use the default icon), MSIX for the Microsoft Store.
+Not yet: ARM64 installer (the build supports it; CI builds x64 only), automatic updates, MSIX
+for the Microsoft Store.
 
 ## End-user terms (owner to review)
 
@@ -106,4 +107,3 @@ pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0          # out\release\Op-Set
 - Read and approve `Packaging/TERMS.txt`, and set `Publisher` in `release.psd1`.
 - Pick the signing route (recommended: unsigned for private testing, SignPath once public,
   Certum as the fallback).
-- App icon (.ico) for Setup and shortcuts.

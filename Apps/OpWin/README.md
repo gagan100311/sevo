@@ -9,6 +9,9 @@ Chosen by the owner on 7 December 2026 over all-Swift WinUI bindings (swift-winu
 stopped linking after Swift 6.1) and plain Win32.
 
 ## What it does (M0)
+- App icon (graphite tile, coral ring and check, same artwork as the Mac app) on the exe,
+  installer, notification area and windows: `Shell/Assets/AppIcon.ico`, made by
+  `Packaging/icon/make_icon.py`.
 - Notification-area icon with a menu: Open Quick Panel, Task Workspace, About and
   Acknowledgements (THIRD_PARTY_NOTICES.md and LICENSE, shipped next to the exe), Quit.
 - Global shortcut **Ctrl+Alt+Space** opens the Quick Panel (Alt+Space is the
@@ -60,7 +63,7 @@ that the caller frees with `op_string_free`.
   window can't be cut into separate translucent shapes without extra libraries.
 - Network Activity, offline switch, Settings and the model downloader (OpNetwork
   is not in the bridge yet). Code signing (the installer is built unsigned until a route is
-  chosen), automatic updates, an app icon and MSIX.
+  chosen), automatic updates and MSIX.
 
 ## Installer
 `pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0` builds a self-contained, per-user

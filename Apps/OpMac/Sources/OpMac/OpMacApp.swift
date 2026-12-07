@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.start()
             UpdateController.shared.start()
             QuickPanelController.shared.prepare(model: model)
+            FirstRunController.shared.showIfNeeded()
             HotKey.shared.register { QuickPanelController.shared.toggle(trigger: .hotKey) }
             if let index = CommandLine.arguments.firstIndex(of: "--download-model"),
                let id = CommandLine.arguments.dropFirst(index + 1).first {
@@ -66,6 +67,7 @@ struct MenuContent: View {
 
     var body: some View {
         Button("Open Quick Panel  ⌥Space") { QuickPanelController.shared.toggle(trigger: .menu) }
+        Button("Set Up Op…") { FirstRunController.shared.show() }
         Button("Task Workspace") {
             openWindow(id: "workspace")
             NSApp.activate()

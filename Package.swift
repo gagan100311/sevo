@@ -30,6 +30,8 @@ let package = Package(
         .library(name: "OpEvalKit", targets: ["OpEvalKit"]),
         // PDF merge, split, rotate and page counts on a bundled qpdf (all platforms).
         .library(name: "OpDocuments", targets: ["OpDocuments"]),
+        .library(name: "OpAgent", targets: ["OpAgent"]),
+        .library(name: "OpEvalExec", targets: ["OpEvalExec"]),
     ],
     targets: [
         .target(name: "OpCore"),
@@ -132,12 +134,16 @@ let package = Package(
             ]
         ),
         .target(name: "OpDocuments", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpTools", "CQPDFVendored"]),
+        .target(name: "OpAgent", dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute", "OpJournal"]),
         .target(
             name: "OpEvalKit",
-            dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute"],
+            dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute", "OpAgent"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .target(name: "OpEvalExec", dependencies: ["OpEvalKit", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .testTarget(name: "OpAgentTests", dependencies: ["OpAgent", "OpTools", "OpSafety", "OpJournal", "OpCore", "OpSkills"]),
+        .testTarget(name: "OpEvalExecTests", dependencies: ["OpEvalExec", "OpEvalKit", "OpCore"]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpJournalTests", dependencies: ["OpJournal", "OpCore"]),

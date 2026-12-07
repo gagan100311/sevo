@@ -11,6 +11,7 @@ public sealed partial class AboutWindow : Window
     {
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(900, 700));
+        AppIconFile.Apply(AppWindow);
 
         var info = CoreBridge.Info();
         VersionText.Text = info.Ok

@@ -38,6 +38,7 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\OpWin.exe
+SetupIconFile={#SetupIcon}
 #ifdef SignTool
 ; Signs the uninstaller as well as Setup.exe (the payload is signed before this runs).
 SignTool={#SignTool}

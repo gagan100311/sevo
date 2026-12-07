@@ -9,6 +9,7 @@ public sealed partial class WorkspaceWindow : Window
     {
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(960, 640));
+        AppIconFile.Apply(AppWindow);
     }
 
     public void Reload()

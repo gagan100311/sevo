@@ -95,7 +95,12 @@ $rid = if ($Arch -eq "ARM64") { "win-arm64" } else { "win-x64" }
 $project = Join-Path $root "Shell\OpWin.csproj"
 if ($SelfContained) {
     Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
-    dotnet publish $project -c $Configuration -r $rid --self-contained true -p:Platform=$Arch "-p:OpBridgeDir=$stage" -o $out
+    # Trimmed (partial mode: only assemblies marked trimmable, such as the .NET libraries and
+    # the Windows SDK projection, lose unused code) and English-only satellite resources.
+    # The shell uses compiled bindings (x:Bind) and no reflection-based JSON, so it is trim-safe;
+    # the release workflow opens the Quick Panel from the installed copy to prove it.
+    dotnet publish $project -c $Configuration -r $rid --self-contained true -p:Platform=$Arch "-p:OpBridgeDir=$stage" `
+        -p:PublishTrimmed=true -p:TrimMode=partial -p:SatelliteResourceLanguages=en -o $out
 } else {
     dotnet build $project -c $Configuration -r $rid -p:Platform=$Arch "-p:OpBridgeDir=$stage" -o $out
 }

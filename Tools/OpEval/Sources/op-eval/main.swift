@@ -4,7 +4,7 @@
 //   op-eval route TEXT                          what the deterministic path does with a prompt
 //   op-eval run --runtime mlx|llama.cpp --model PATH --out FILE [--tasks T001,A003] [--max-tokens N]
 //   op-eval all --out-dir DIR [--tasks ...] [--max-tokens N]   every model under $OP_MODELS_DIR, one child process each
-//   op-eval report --runs DIR --json FILE --md FILE [--notes FILE] [--title TEXT]
+//   op-eval report --runs DIR --json FILE --md FILE [--notes FILE] [--title TEXT] [--no-end-state]
 //
 // The repository is found by walking up from the current directory (or --repo).
 // Models default to ../models next to the repository (or $OP_MODELS_DIR).
@@ -12,6 +12,7 @@
 import Foundation
 import OpCore
 import OpEvalKit
+import OpEvalExec
 import OpInference
 import OpInferenceLlama
 import OpInferenceMLX
@@ -263,7 +264,12 @@ case "report":
     let order = ["Qwen3.5-4B", "SmolLM3-3B"]
     func rank(_ r: ModelRun) -> Int { (r.runtime == "mlx" ? 0 : 10) + (order.firstIndex(of: r.modelName) ?? 9) }
     runs.sort { rank($0) < rank($1) }
-    let scored = runs.map { Report.score(run: $0, suite: suite) }
+    // End-state stage (M6): run each plan on a copy of its fixtures with the real tools.
+    var scored: [ScoredModel] = []
+    for run in runs {
+        let endState = args.contains("--no-end-state") ? nil : EndStateRunner.hook(await EndStateRunner.results(for: run, suite: suite))
+        scored.append(Report.score(run: run, suite: suite, endState: endState))
+    }
     let machine = Machine.info
     let versions = runtimeVersions()
     let commit = git(["rev-parse", "HEAD"])
