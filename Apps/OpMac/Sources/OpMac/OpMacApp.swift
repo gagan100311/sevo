@@ -39,6 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                let id = CommandLine.arguments.dropFirst(index + 1).first {
                 NetworkCenter.shared.downloadForTesting(id)
             }
+            if let index = CommandLine.arguments.firstIndex(of: "--web-search"),
+               let question = CommandLine.arguments.dropFirst(index + 1).first {
+                WebLookupCenter.shared.searchForTesting(question)
+            }
             if let index = CommandLine.arguments.firstIndex(of: "--measure-open") {
                 let runs = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Int.init) ?? 20
                 LatencyBenchmark.run(runs: runs)

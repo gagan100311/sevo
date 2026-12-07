@@ -63,6 +63,7 @@ final class NetworkCenter: ObservableObject {
             let policy = NetworkPolicy(offline: savedOffline, modelDownloadDomains: ModelCatalogue.downloadDomains)
             gate = NetworkGate.live(policy: policy, log: store)
             offline = savedOffline
+            if let gate { await WebLookupCenter.shared.start(store: store, gate: gate) }
             _ = try? await store.pruneNetworkLog()
             await refresh()
         }
