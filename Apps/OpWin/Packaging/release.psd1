@@ -3,8 +3,8 @@
 # (see docs/release/windows-alpha.md).
 @{
     # Shown in the installer, the Start menu and Apps > Installed apps. Same as the Mac app.
-    # The product name is not final (trademark search pending); change it here and in nothing else.
-    AppName      = "Op"
+    # Must match OP_APP_NAME in Apps/OpMac/Packaging/release.env.
+    AppName      = "Sevo"
 
     # Who distributes the app. Appears in the installer, in Installed apps and as "we" in
     # TERMS.txt. Should match the name on the code-signing certificate once there is one.

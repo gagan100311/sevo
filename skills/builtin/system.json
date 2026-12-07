@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "name": "System controls",
   "description": "Volume and battery status.",
-  "author": { "name": "Op contributors" },
+  "author": { "name": "Sevo contributors" },
   "license": "MPL-2.0",
   "builtIn": true,
   "editions": ["direct"],

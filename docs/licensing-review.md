@@ -92,8 +92,11 @@ not legal advice.
   says that copied code must be recorded like any dependency.
 - **App Store edition.** MPL 2.0 is compatible with App Store distribution, unlike GPL.
   No change needed if proposal 16 goes ahead.
-- **Product name.** No trademark search has been done for "Sevo" or "Op". Do one before
-  the public alpha.
+- **Product name.** A knockout search for "Sevo" (USPTO and the WIPO Global Brand Database,
+  classes 9 and 42, December 2026) found no live mark for software or AI assistants in the US,
+  India, the EU or the UK. Before 1.0, a paid edition or the App Store, get a professional
+  clearance, in particular for the EU (Severin's SEVO, appliances) and Japan (SEVO+, classes 9
+  and 42). Not legal advice.
 
 ## How it is enforced
 

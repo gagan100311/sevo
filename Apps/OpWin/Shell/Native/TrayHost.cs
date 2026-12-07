@@ -47,12 +47,12 @@ internal sealed class TrayHost : IDisposable
             lpszClassName = ClassName,
         };
         Win32.RegisterClassEx(ref wc);
-        _hwnd = Win32.CreateWindowEx(0, ClassName, "Op", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+        _hwnd = Win32.CreateWindowEx(0, ClassName, "Sevo", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
 
         _hotKeyRegistered = Win32.RegisterHotKey(_hwnd, HotKeyId, Win32.MOD_CONTROL | Win32.MOD_ALT | Win32.MOD_NOREPEAT, Win32.VK_SPACE);
         if (!_hotKeyRegistered)
         {
-            System.Diagnostics.Debug.WriteLine($"Op: could not register {ShortcutLabel} (error {Marshal.GetLastWin32Error()}); another app may be using it");
+            System.Diagnostics.Debug.WriteLine($"Sevo: could not register {ShortcutLabel} (error {Marshal.GetLastWin32Error()}); another app may be using it");
         }
         AddIcon();
     }
@@ -63,7 +63,7 @@ internal sealed class TrayHost : IDisposable
         data.uFlags = Win32.NIF_MESSAGE | Win32.NIF_ICON | Win32.NIF_TIP;
         data.uCallbackMessage = WM_APP_TRAY;
         data.hIcon = TrayIcon();
-        data.szTip = _hotKeyRegistered ? $"Op ({ShortcutLabel})" : "Op (shortcut unavailable)";
+        data.szTip = _hotKeyRegistered ? $"Sevo ({ShortcutLabel})" : "Sevo (shortcut unavailable)";
         Win32.Shell_NotifyIcon(Win32.NIM_ADD, ref data);
         data.uVersion = Win32.NOTIFYICON_VERSION_4;
         Win32.Shell_NotifyIcon(Win32.NIM_SETVERSION, ref data);
@@ -140,7 +140,7 @@ internal sealed class TrayHost : IDisposable
             Win32.AppendMenu(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, $"Last panel open: {ms:0} ms");
         }
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdAbout, "About and Acknowledgements");
-        Win32.AppendMenu(menu, Win32.MF_STRING, CmdQuit, "Quit Op");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdQuit, "Quit Sevo");
 
         Win32.GetCursorPos(out var point);
         Win32.SetForegroundWindow(_hwnd); // Lets the menu close when the user clicks elsewhere.

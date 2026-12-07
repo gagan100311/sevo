@@ -4,7 +4,7 @@
 ;
 ; Per-user install into %LOCALAPPDATA%\Programs\<AppName>, no administrator prompt.
 ; The end-user terms (TERMS.txt, rendered from Packaging/TERMS.txt) must be accepted
-; before anything is installed. Uninstalling keeps the user's data in %LOCALAPPDATA%\Op.
+; before anything is installed. Uninstalling keeps the user's data in %LOCALAPPDATA%\Sevo.
 
 #ifndef AppName
   #error Run scripts/package.ps1 instead of compiling this script directly.
@@ -59,6 +59,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\OpWin.exe"; Tasks: desktopico
 [Registry]
 ; Per-user. A later in-app "Open at login" setting should use this same value.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\OpWin.exe"""; Flags: uninsdeletevalue; Tasks: startup
+; Builds from before the product was named Sevo used "Op" as the value name; an upgrade removes it.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Op"; Flags: deletevalue
 
 [Run]
 Filename: "{app}\OpWin.exe"; Description: "Start {#AppName} now"; Flags: nowait postinstall skipifsilent

@@ -50,7 +50,7 @@ internal static class CoreBridge
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
-            return new Reply(false, default, $"The Op core (OpWinBridge.dll) could not be loaded: {e.Message}");
+            return new Reply(false, default, $"The Sevo core (OpWinBridge.dll) could not be loaded: {e.Message}");
         }
         try
         {

@@ -119,7 +119,7 @@ public enum Bridge {
         return (try? Reply.ok("info", info)) ?? Reply.error("encode")
     }
 
-    /// Opens (or creates) the data folder, e.g. %LOCALAPPDATA%\Op, and the store in it.
+    /// Opens (or creates) the data folder, e.g. %LOCALAPPDATA%\Sevo, and the store in it.
     /// Tasks from an old tasks.jsonl are imported once.
     public static func open(directory: String) -> String {
         BridgeState.shared.run { store in

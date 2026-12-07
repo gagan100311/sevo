@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "name": "PDF tools",
   "description": "Merge, split and rotate PDFs. Originals are kept; output goes to a new file.",
-  "author": { "name": "Op contributors" },
+  "author": { "name": "Sevo contributors" },
   "license": "MPL-2.0",
   "builtIn": true,
   "editions": ["direct", "appStore", "windows"],
