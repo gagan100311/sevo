@@ -29,6 +29,27 @@ public enum PDFToolError: Error, Equatable, Sendable, CustomStringConvertible {
 /// run concurrently. File names go in as absolute paths, so none can be read as an option
 /// (`-x`) or a response file (`@x`).
 public enum QPDF {
+    /// The path as C file APIs expect it. Foundation on Windows spells paths "/C:/x" or
+    /// "/C:\\x"; qpdf and PDFium want "C:\\x". Other systems use the path as is.
+    static func nativePath(_ path: String) -> String {
+        #if os(Windows)
+        var p = path
+        let chars = Array(p.utf8)
+        if chars.count >= 3, chars[0] == UInt8(ascii: "/"), chars[2] == UInt8(ascii: ":"),
+           (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(chars[1] & 0xDF) {
+            p.removeFirst()
+        }
+        return p.replacingOccurrences(of: "/", with: "\\")
+        #else
+        return path
+        #endif
+    }
+
+    /// An argument for qpdf: absolute paths become native ones, flags stay as they are.
+    static func nativeArgument(_ argument: String) -> String {
+        argument.hasPrefix("/") ? nativePath(argument) : argument
+    }
+
     public static var version: String { String(cString: qpdf_get_qpdf_version()) }
 
     /// Number of pages, or why the file can't be read.
@@ -37,7 +58,7 @@ public enum QPDF {
         defer { qpdf_cleanup(&q) }
         qpdf_silence_errors(q)
         qpdf_set_suppress_warnings(q, QPDF_TRUE)
-        let status = qpdf_read(q, path, "")
+        let status = qpdf_read(q, nativePath(path), "")
         if status & QPDF_ERRORS != 0 || qpdf_has_error(q) != QPDF_FALSE {
             let message = qpdf_has_error(q) != QPDF_FALSE
                 ? String(cString: qpdf_get_error_full_text(q, qpdf_get_error(q))) : "unknown error"
@@ -72,7 +93,7 @@ public enum QPDF {
         defer { qpdfjob_cleanup(&job) }
         qpdfjob_set_logger(job, logger)
 
-        let argv = (["qpdf"] + arguments).map { strdup($0) }
+        let argv = (["qpdf"] + arguments.map(nativeArgument)).map { strdup($0) }
         defer { argv.forEach { free($0) } }
         var pointers: [UnsafePointer<CChar>?] = argv.map { UnsafePointer($0) } + [nil]
         let initialized = pointers.withUnsafeMutableBufferPointer { qpdfjob_initialize_from_argv(job, $0.baseAddress) }
