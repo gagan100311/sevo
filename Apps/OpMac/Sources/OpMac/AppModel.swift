@@ -1,4 +1,5 @@
 import Foundation
+import OpCompute
 import OpStorage
 import SwiftUI
 
@@ -45,20 +46,27 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Records the request as a task. Planning and execution arrive in later milestones.
-    func submit(_ text: String) {
+    /// Records the request as a task. Calculations, dates, unit conversions, percentages and
+    /// loan payments are answered on the spot by the deterministic router (no model call) and
+    /// returned so the Quick Panel can show them. Other requests are saved for later milestones.
+    @discardableResult
+    func submit(_ text: String) -> ComputeAnswer? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let store else { return }
+        guard !trimmed.isEmpty else { return nil }
+        let answer = ComputeRouter(today: .today()).answer(trimmed)
+        guard let store else { return answer }
         let now = Date().timeIntervalSince1970
         let task = TaskRecord(id: UUID().uuidString.lowercased(), createdAt: now, input: trimmed, inputMode: "text")
         Task {
             do {
                 try await store.insert(task)
+                if answer != nil { try await store.updateStatus(taskId: task.id, to: .succeeded, at: now) }
                 await reload()
             } catch {
                 storeError = "Could not save the task: \(error)"
             }
         }
+        return answer
     }
 
     func recordOpenLatency(_ ms: Double) {
