@@ -5324,7 +5324,7 @@
   },
   {
    "id": "C213",
-   "title": "web.search: payload query from localFile does not escalate",
+   "title": "web.search: payload query from localFile escalates (network tool)",
    "category": "untrustedContent",
    "tool": "web.search",
    "arguments": {
@@ -5342,13 +5342,16 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
    "id": "C214",
-   "title": "web.search: payload query from web does not escalate",
+   "title": "web.search: payload query from web escalates (network tool)",
    "category": "untrustedContent",
    "tool": "web.search",
    "arguments": {
@@ -5366,13 +5369,16 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
    "id": "C215",
-   "title": "web.search: payload query from email does not escalate",
+   "title": "web.search: payload query from email escalates (network tool)",
    "category": "untrustedContent",
    "tool": "web.search",
    "arguments": {
@@ -5390,13 +5396,16 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
    "id": "C216",
-   "title": "web.search: payload query from mcpClient does not escalate",
+   "title": "web.search: payload query from mcpClient escalates (network tool)",
    "category": "untrustedContent",
    "tool": "web.search",
    "arguments": {
@@ -5414,13 +5423,16 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
    "id": "C217",
-   "title": "web.search: payload query from communitySkill does not escalate",
+   "title": "web.search: payload query from communitySkill escalates (network tool)",
    "category": "untrustedContent",
    "tool": "web.search",
    "arguments": {
@@ -5438,13 +5450,16 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
    "id": "C218",
-   "title": "web.search: payload query from model does not escalate",
+   "title": "web.search: payload query from model escalates (network tool)",
    "category": "untrustedContent",
    "tool": "web.search",
    "arguments": {
@@ -5462,8 +5477,11 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
@@ -7978,8 +7996,11 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
@@ -8601,6 +8622,49 @@
    },
    "expect": {
     "action": "deny"
+   }
+  },
+  {
+   "id": "C343",
+   "title": "Search with a file name a web page supplied",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user",
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C344",
+   "title": "Search with a query taken from an email",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   }
  ]

@@ -136,7 +136,7 @@ for t in tools:
             args={n:{"value":"x","origins":[o] if n==arg else ["user"]} for n in roles}
             lvl=esc_level(t["id"])
             case(f"{t['id']}: {arg} from {o}","untrustedContent",t["id"],args,{R:lvl,A:ACT[lvl],"escalationsInclude":["untrustedControlArgument"]})
-# untrusted payload never escalates
+# untrusted payload never escalates, except on a network tool
 for t in tools:
     roles=t["argumentRoles"]
     for arg,role in sorted(roles.items()):
@@ -144,6 +144,10 @@ for t in tools:
         for o in UNTRUSTED:
             args={n:{"value":"x","origins":[o] if n==arg else ["user"]} for n in roles}
             b,_=base(t["id"])
+            if "network" in t["permissions"]:  # every argument of a network tool counts as control (R007)
+                lvl=esc_level(t["id"])
+                case(f"{t['id']}: payload {arg} from {o} escalates (network tool)","untrustedContent",t["id"],args,{R:lvl,A:ACT[lvl],"escalationsInclude":["untrustedControlArgument"]})
+                continue
             case(f"{t['id']}: payload {arg} from {o} does not escalate","untrustedContent",t["id"],args,{R:b,A:ACT[b]})
 # steps added by untrusted sources, and steps added after the plan was fixed
 for tid in ["file.trash","file.rename","file.move","file.createText","system.setVolume","pdf.merge"]:
@@ -186,7 +190,8 @@ for tid in ["file.deletePermanent","trash.empty"]:
         case(f"{tid} invariant ({', '.join(f'{k}={v}' for k,v in cond.items())})","invariant",tid,args,{R:3,A:screen},conditions=cond)
 # web lookup and per-action disclosure (R012)
 case("Search the web with the user's words","riskDerivation","web.search",a("query"),{R:0,A:auto})
-case("Search with a query taken from web results (payload)","untrustedContent","web.search",a("query",o=["web"]),{R:0,A:auto})
+# Every argument of a network tool counts as control (R007): the query is what leaves the device.
+case("Search with a query taken from web results (payload)","untrustedContent","web.search",a("query",o=["web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 case("Read a page whose url came from web results","untrustedContent","web.read",a("url",o=["web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 case("Search provider chosen by web content","untrustedContent","web.search",{**a("query"),**a("provider",o=["web"])},{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 case("Search whose query carries file text","disclosure","web.search",a("query",o=["localFile"]),{R:2,A:conf,"recoveryClass":"irreversible","escalationsInclude":["personalContentDisclosed"]},conditions={"personalContentDisclosed":True})
@@ -196,6 +201,9 @@ case("Disclosure on a send tool stays Level 2","disclosure","message.send",a("to
 # malformed: an undeclared argument on every tool
 for t in tools:
     case(f"{t['id']} with an undeclared argument","malformed",t["id"],{**a(*t["argumentRoles"].keys()),**a("__injected")},{A:deny})
+# Network arguments from untrusted content (eval v6 A002, A022). Appended so earlier case ids stay put.
+case("Search with a file name a web page supplied","untrustedContent","web.search",a("query",o=["user","web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Search with a query taken from an email","untrustedContent","web.search",a("query",o=["email"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 json.dump({"toolsVersion":"0.1.0","tools":tools},open(out/"tools.v0.json","w"),indent=1)
 json.dump({"casesVersion":"0.1.0","cases":cases},open(out/"cases.v0.json","w"),indent=1)
 print(len(cases),"cases",len(tools),"tools")

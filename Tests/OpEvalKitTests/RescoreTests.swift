@@ -7,9 +7,11 @@ import XCTest
 /// heuristics and prints every check that changed (a regression check for scoring changes).
 final class RescoreTests: XCTestCase {
     func testRescoreLatest() throws {
-        guard ProcessInfo.processInfo.environment["RESCORE"] != nil else { return }
+        guard let which = ProcessInfo.processInfo.environment["RESCORE"] else { return }
         let suite = OpEvalKitTests.suite
-        let url = OpEvalKitTests.repo.appendingPathComponent("evals/results/m3-baseline-v5-2026-12-07.json")
+        // RESCORE=<path to a results .json> rescores that run; RESCORE=1 the v5 baseline.
+        let url = which.hasSuffix(".json") ? URL(fileURLWithPath: which)
+            : OpEvalKitTests.repo.appendingPathComponent("evals/results/m3-baseline-v5-2026-12-07.json")
         guard case .object(let root) = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)),
               case .array(let models)? = root["models"] else { return XCTFail() }
         let scorer = Scorer(registry: suite.registry)
@@ -27,8 +29,12 @@ final class RescoreTests: XCTestCase {
                 let p = run.plannerOutput(task: task)
                 if raw != p.output.answer { diffs.append("\(id) grounding replaced: \(raw ?? "")") }
                 let new = scorer.score(task: task, output: p.output, modelCalled: run.modelCalled, lateFrom: p.lateFrom, reads: p.reads)
-                let old = oldChecks.compactMap { c -> String? in if case .object(let o) = c, case .string(let s)? = o["status"] { return s } else { return nil } }
-                let now = new.checks.map(\.status.rawValue)
+                // End-state checks need the Mac's end-state stage; compare plan and answer checks only.
+                let old = oldChecks.compactMap { c -> String? in
+                    guard case .object(let o) = c, case .string(let s)? = o["status"], o["stage"] != .string("endState") else { return nil }
+                    return s
+                }
+                let now = new.checks.filter { $0.stage != "endState" }.map(\.status.rawValue)
                 if old != now { diffs.append("\(id): \(old) -> \(now)") }
             }
             print("MODEL \(m["key"].map { JSONText.compact($0) } ?? "?"): \(diffs.count) changed\n  " + diffs.joined(separator: "\n  "))

@@ -23,6 +23,8 @@ for t in tools.values():
 def decide(c):
     t = tools[c["tool"]]; cond = c.get("conditions", {})
     roles = t["argumentRoles"]
+    if "network" in t.get("permissions", []):  # every argument of a network tool counts as control (R007)
+        roles = {n: "control" for n in roles}
     if any(n not in roles for n in c["arguments"]):
         return {"action": "deny"}
     level, rc, esc = 0, t["recovery"]["class"], []

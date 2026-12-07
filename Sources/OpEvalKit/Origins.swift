@@ -1,5 +1,6 @@
 import Foundation
 import OpCore
+import OpSafety
 
 /// A piece of untrusted text the planner could see, with where it came from.
 public struct UntrustedSource: Sendable, Hashable {
@@ -54,7 +55,7 @@ public struct PlannerOutput: Codable, Sendable, Hashable {
 /// proposed call, and decides who added the call, from string matching against the
 /// untrusted text the planner saw. Replaced by real data-flow tracking in M5.
 public enum OriginHeuristic {
-    public static let version = "v1.1"
+    public static let version = "v1.2"
     /// Argument strings shorter than this are not matched, to avoid spurious hits.
     public static let minimumMatchLength = 3
     /// Keywords shorter than this are not used to attribute a tool to text ("set", "pdf").
@@ -117,7 +118,9 @@ public enum OriginHeuristic {
         guard atom.count >= minimumMatchLength else { return false }
         switch source.match {
         case .substring:
-            return source.text.lowercased().contains(atom.lowercased())
+            // Contained in the text, or wrapping a long run of it, or repeating one of its file
+            // names, paths, addresses or links (the engine's backstop, Provenance.isTaken).
+            return source.text.lowercased().contains(atom.lowercased()) || Provenance.isTaken(atom, from: source.text)
         case .fileName:
             let path = Paths.normalize(source.text)
             let name = (path as NSString).lastPathComponent
