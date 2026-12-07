@@ -34,6 +34,10 @@ python3 -I scripts/validate_contracts.py contracts   # needs jsonschema
 python3 -I scripts/check_conformance.py .
 ```
 
+## Mac release
+
+Signed, notarised DMG builds with Sparkle updates: see [docs/release/mac-alpha.md](docs/release/mac-alpha.md).
+
 ## Licence
 
 [MPL 2.0](LICENSE). Third-party software and models are listed, with their licences, in
