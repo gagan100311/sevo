@@ -44,6 +44,9 @@ final class QuickPanelController {
     private var panel: QuickPanel?
     private var textView: SubmitTextView?
     private var rows: [ScopeRowView] = []
+    private var answerView: AnswerView?
+    private var hintLabel: NSTextField?
+    private static let defaultHint = "Return to submit \u{00B7} Shift+Return for a new line \u{00B7} Esc to close \u{00B7} requests are saved to the Task Workspace"
     private weak var model: AppModel?
     private var openStartedAt: CFTimeInterval?
     private(set) var scope: Scope? {
@@ -99,6 +102,7 @@ final class QuickPanelController {
         text.placeholder = "Search or Ask"
         text.onSubmit = { [weak self] value in self?.submit(value) }
         text.onCancel = { [weak self] in self?.hide() }
+        text.onEdit = { [weak self] in self?.clearAnswer() }
         scroll.documentView = text
 
         let mic = NSButton()
@@ -144,9 +148,19 @@ final class QuickPanelController {
             previous = row.bottomAnchor
             rows.append(row)
         }
+        // Answer card: takes the scope list's place when a request is answered on the spot.
+        let answer = AnswerView()
+        answer.isHidden = true
+        answer.translatesAutoresizingMaskIntoConstraints = false
+        listContent.addSubview(answer)
+        NSLayoutConstraint.activate([
+            answer.leadingAnchor.constraint(equalTo: listContent.leadingAnchor, constant: 30),
+            answer.trailingAnchor.constraint(equalTo: listContent.trailingAnchor, constant: -30),
+            answer.centerYAnchor.constraint(equalTo: listContent.centerYAnchor),
+        ])
         let list = Self.glass(content: listContent, cornerRadius: theme.listCornerRadius, tint: theme.listTint)
 
-        let hint = NSTextField(labelWithString: "Return to submit \u{00B7} Shift+Return for a new line \u{00B7} Esc to close \u{00B7} requests are saved to the Task Workspace")
+        let hint = NSTextField(labelWithString: Self.defaultHint)
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = theme.text.withAlphaComponent(0.85)
         // No surface behind the hint, so a dark halo keeps it legible on light wallpapers.
@@ -192,6 +206,8 @@ final class QuickPanelController {
         self.panel = panel
         self.textView = text
         self.rows = rows
+        self.answerView = answer
+        self.hintLabel = hint
     }
 
     /// Liquid Glass surface (macOS 26) with a tint, holding `content`.
@@ -229,6 +245,7 @@ final class QuickPanelController {
 
     func hide() {
         panel?.orderOut(nil)
+        clearAnswer()
     }
 
     private func toggle(_ next: Scope) {
@@ -242,10 +259,41 @@ final class QuickPanelController {
     }
 
     private func submit(_ value: String) {
-        model?.submit(value)
+        // Return on an answer already showing closes the panel.
+        if let answerView, !answerView.isHidden {
+            textView?.string = ""
+            scope = nil
+            hide()
+            return
+        }
+        if let answer = model?.submit(value) {
+            show(answer: answer.text)
+            return
+        }
         textView?.string = ""
         scope = nil
         hide()
+    }
+
+    private func show(answer text: String) {
+        // "2 + 2 = 4": the result large, the full line small above it.
+        let result = text.components(separatedBy: " = ").last ?? text
+        answerView?.set(result: result, detail: text)
+        answerView?.isHidden = false
+        for row in rows { row.isHidden = true }
+        hintLabel?.stringValue = "Answered on your Mac, no model used \u{00B7} Return or Esc to close \u{00B7} keep typing for a new request"
+        textView?.selectAll(nil)
+        if let answerView {
+            NSAccessibility.post(element: answerView, notification: .announcementRequested,
+                                 userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        }
+    }
+
+    private func clearAnswer() {
+        guard let answerView, !answerView.isHidden else { return }
+        answerView.isHidden = true
+        for row in rows { row.isHidden = false }
+        hintLabel?.stringValue = Self.defaultHint
     }
 }
 
@@ -398,6 +446,8 @@ final class AccentLineView: NSView {
 final class SubmitTextView: NSTextView {
     var onSubmit: ((String) -> Void)?
     var onCancel: (() -> Void)?
+    /// Called when the user edits the text (not when the app sets it).
+    var onEdit: (() -> Void)?
     var placeholder: String = ""
 
     private static let glowRadius: CGFloat = 8
@@ -454,5 +504,46 @@ final class SubmitTextView: NSTextView {
     override func didChangeText() {
         super.didChangeText()
         needsDisplay = true
+        onEdit?()
+    }
+}
+
+/// Shows an on-the-spot answer: the full line small, the result large and selectable.
+final class AnswerView: NSView {
+    private let detail = NSTextField(labelWithString: "")
+    private let result = NSTextField(labelWithString: "")
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        detail.font = .systemFont(ofSize: 15, weight: .regular)
+        detail.textColor = QuickPanelTheme.grey
+        detail.lineBreakMode = .byTruncatingMiddle
+        result.font = .systemFont(ofSize: 40, weight: .semibold)
+        result.textColor = QuickPanelTheme.text
+        result.isSelectable = true
+        result.lineBreakMode = .byTruncatingTail
+        let stack = NSStackView(views: [detail, result])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 4
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func set(result value: String, detail line: String) {
+        result.stringValue = value
+        detail.stringValue = line
+        setAccessibilityLabel(line)
     }
 }
