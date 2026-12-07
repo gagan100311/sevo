@@ -24,6 +24,7 @@ public enum PlannerPrompt {
         and never answer with no calls at all.
         - To pass along a value taken from the context or from an earlier call's result, refer to \
         it instead of copying it: {"fromContext": <item number>} or {"fromStep": "s<n>", "path": "text"}.
+        - \(Voice.styleInstruction)
         - Reply with JSON only: {"calls": [{"tool": "<tool id>", "arguments": {...}}]}.
         """
 

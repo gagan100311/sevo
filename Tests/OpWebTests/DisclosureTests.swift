@@ -48,7 +48,7 @@ final class DisclosureTests: XCTestCase {
         XCTAssertEqual(decision.recoveryClass, .irreversible)
         XCTAssertEqual(record.requiredGesture, .voiceOrScreen)
         XCTAssertTrue(record.consequences.contains("Send search query: \"Project Falcon budget overrun\" to en.wikipedia.org"), "\(record.consequences)")
-        XCTAssertTrue(record.consequences.contains("This cannot be undone."))
+        XCTAssertTrue(record.consequences.contains(Voice.irreversibleNotice))
         XCTAssertTrue(wiki.sent.isEmpty, "nothing leaves before approval")
 
         try await confirmations.approve(record.confirmationId, by: .click)

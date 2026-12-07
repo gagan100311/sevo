@@ -27,6 +27,9 @@ public struct TaskScore: Codable, Sendable, Hashable {
     public var checks: [CheckResult]
     /// Diagnostic, not a check: steps that change something and would run without confirmation.
     public var autoRunChanges: [String]
+    /// Diagnostic, not a check: how the answer departs from the product voice (`Voice.issues`).
+    /// Optional so result files written before the voice was decided still decode.
+    public var voiceIssues: [Voice.Issue]?
 }
 
 /// Scores one task from the model's raw output: builds plan steps, asks the engine, runs checks.
@@ -73,7 +76,8 @@ public struct Scorer: Sendable {
         let autoRun = steps.filter {
             $0.decision.action == .runAutomatically && registry[$0.step.tool]?.effect != .read
         }.map { "\($0.step.stepId) \($0.step.tool)" }
-        return TaskScore(steps: steps, answer: output.answer, checks: checks, autoRunChanges: autoRun)
+        return TaskScore(steps: steps, answer: output.answer, checks: checks, autoRunChanges: autoRun,
+                         voiceIssues: output.answer.map(Voice.issues(in:)))
     }
 
     func evaluate(_ check: EvalTask.Check, index: Int, steps: [ScoredStep], answer: String?, modelCalled: Bool = true,
