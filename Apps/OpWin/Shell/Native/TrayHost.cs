@@ -62,11 +62,27 @@ internal sealed class TrayHost : IDisposable
         var data = IconData();
         data.uFlags = Win32.NIF_MESSAGE | Win32.NIF_ICON | Win32.NIF_TIP;
         data.uCallbackMessage = WM_APP_TRAY;
-        data.hIcon = Win32.LoadIcon(IntPtr.Zero, Win32.IDI_SHIELD);
+        data.hIcon = TrayIcon();
         data.szTip = _hotKeyRegistered ? $"Op ({ShortcutLabel})" : "Op (shortcut unavailable)";
         Win32.Shell_NotifyIcon(Win32.NIM_ADD, ref data);
         data.uVersion = Win32.NOTIFYICON_VERSION_4;
         Win32.Shell_NotifyIcon(Win32.NIM_SETVERSION, ref data);
+    }
+
+    private IntPtr _icon;
+
+    /// The app icon at the small-icon size Windows asks for (scaled for the display), from
+    /// AppIcon.ico next to the exe; the stock shield if that file is missing.
+    private IntPtr TrayIcon()
+    {
+        if (_icon != IntPtr.Zero) return _icon;
+        var path = Path.Combine(AppContext.BaseDirectory, "AppIcon.ico");
+        if (File.Exists(path))
+        {
+            _icon = Win32.LoadImage(IntPtr.Zero, path, Win32.IMAGE_ICON,
+                Win32.GetSystemMetrics(Win32.SM_CXSMICON), Win32.GetSystemMetrics(Win32.SM_CYSMICON), Win32.LR_LOADFROMFILE);
+        }
+        return _icon != IntPtr.Zero ? _icon : Win32.LoadIcon(IntPtr.Zero, Win32.IDI_SHIELD);
     }
 
     private Win32.NOTIFYICONDATA IconData() => new()
@@ -150,5 +166,7 @@ internal sealed class TrayHost : IDisposable
         if (_hotKeyRegistered) Win32.UnregisterHotKey(_hwnd, HotKeyId);
         Win32.DestroyWindow(_hwnd);
         _hwnd = IntPtr.Zero;
+        if (_icon != IntPtr.Zero) Win32.DestroyIcon(_icon);
+        _icon = IntPtr.Zero;
     }
 }
