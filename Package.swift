@@ -10,6 +10,8 @@ let package = Package(
     products: [
         .library(name: "OpCore", targets: ["OpCore"]),
         .library(name: "OpSafety", targets: ["OpSafety"]),
+        .library(name: "OpJournal", targets: ["OpJournal"]),
+        .library(name: "OpTools", targets: ["OpTools"]),
         .library(name: "OpSkills", targets: ["OpSkills"]),
         .library(name: "OpStorage", targets: ["OpStorage"]),
         .library(name: "OpInference", targets: ["OpInference"]),
@@ -21,7 +23,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "OpCore"),
-        .target(name: "OpSafety", dependencies: ["OpCore"]),
+        .target(name: "OpJournal", dependencies: ["OpCore"]),
+        .target(name: "OpSafety", dependencies: ["OpCore", "OpJournal"]),
+        .target(name: "OpTools", dependencies: ["OpCore", "OpSafety", "OpJournal"]),
         .target(name: "OpSkills", dependencies: ["OpCore"]),
         // System SQLite on macOS and Linux (apt: libsqlite3-dev). Windows needs a bundled
         // SQLite later; until then OpStorage builds there without the SQLite store.
@@ -47,7 +51,9 @@ let package = Package(
         ),
         .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
-        .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety"]),
+        .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety", "OpJournal", "OpCore"]),
+        .testTarget(name: "OpJournalTests", dependencies: ["OpJournal", "OpCore"]),
+        .testTarget(name: "OpToolsTests", dependencies: ["OpTools", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
         .testTarget(name: "OpStorageTests", dependencies: ["OpStorage", "OpCore"]),
         .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),
