@@ -13,7 +13,8 @@
     "Unicode-3.0",
     "ISC",
     "Unlicense",
-    "blessing"
+    "blessing",
+    "IJG"
   ],
   "reviewedProprietary": {
     "LicenseRef-Microsoft-WindowsAppSDK": "Redistributable under section 3 of Microsoft's terms (unmodified, inside our app, end-user terms must protect it). See docs/licensing-review.md.",
@@ -545,6 +546,57 @@
           "smollm3-3b-mlx-4bit",
           "smollm3-3b-q4km"
         ]
+      }
+    },
+    {
+      "id": "qpdf",
+      "name": "qpdf",
+      "version": "12.4.3",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright (c) 2005-2021 Jay Berkenbilt, 2022-2026 Jay Berkenbilt and Manfred Holger",
+      "homepage": "https://qpdf.sourceforge.io",
+      "usedBy": "OpDocuments PDF merge, split, rotate and page counts (Sources/CQPDFVendored: libqpdf sources with native crypto, compiled by SwiftPM; qpdf-config.h written by hand). Its NOTICE covers the public-domain Rijndael and the MIT-licensed sphlib SHA-2 code inside it.",
+      "shipsIn": [
+        "mac-app",
+        "windows-app"
+      ],
+      "noticeFile": "qpdf-NOTICE.txt",
+      "match": {
+        "vendored": "qpdf"
+      }
+    },
+    {
+      "id": "libjpeg-turbo",
+      "name": "libjpeg-turbo",
+      "version": "3.2.1",
+      "licence": "IJG",
+      "copyright": "Copyright (C) 1991-2026 The libjpeg-turbo Project and many others. This software is based in part on the work of the Independent JPEG Group.",
+      "homepage": "https://libjpeg-turbo.org",
+      "usedBy": "qpdf's JPEG (DCT) filter (Sources/CJPEGVendored: the libjpeg API library only, under the IJG License; no TurboJPEG API, no SIMD; jconfig.h, jconfigint.h and jversion.h written by hand)",
+      "shipsIn": [
+        "mac-app",
+        "windows-app"
+      ],
+      "licenceFile": "libjpeg-turbo.txt",
+      "match": {
+        "vendored": "libjpeg-turbo"
+      }
+    },
+    {
+      "id": "zlib",
+      "name": "zlib",
+      "version": "1.3.2",
+      "licence": "Zlib",
+      "copyright": "Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler",
+      "homepage": "https://zlib.net",
+      "usedBy": "qpdf's Flate filter (Sources/CZlibVendored: core library without the gz* file functions)",
+      "shipsIn": [
+        "mac-app",
+        "windows-app"
+      ],
+      "licenceFile": "zlib.txt",
+      "match": {
+        "vendored": "zlib"
       }
     }
   ]

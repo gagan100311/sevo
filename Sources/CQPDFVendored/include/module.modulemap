@@ -1,0 +1,6 @@
+// Swift sees only qpdf's C API; the C++ headers stay inside this target.
+module CQPDFVendored {
+    header "qpdf/qpdf-c.h"
+    header "qpdf/qpdfjob-c.h"
+    export *
+}

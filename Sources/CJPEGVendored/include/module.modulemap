@@ -1,0 +1,5 @@
+module CJPEGVendored {
+    // jpeglib.h needs <stdio.h> and <stddef.h> first, so it is included textually.
+    textual header "jpeglib.h"
+    export *
+}

@@ -28,6 +28,8 @@ let package = Package(
         .library(name: "OpCompute", targets: ["OpCompute"]),
         // Eval harness logic (tasks, prompt, origins, scoring, reports). No model runtime.
         .library(name: "OpEvalKit", targets: ["OpEvalKit"]),
+        // PDF merge, split, rotate and page counts on a bundled qpdf (all platforms).
+        .library(name: "OpDocuments", targets: ["OpDocuments"]),
     ],
     targets: [
         .target(name: "OpCore"),
@@ -73,6 +75,63 @@ let package = Package(
         .target(name: "OpNetwork", dependencies: ["OpCore"]),
         .target(name: "OpWeb", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpNetwork"]),
         .target(name: "OpCompute"),
+        // Bundled PDF engine: qpdf with its dependencies zlib and libjpeg-turbo, built from
+        // unmodified upstream sources (see third_party/components.json); only the config headers
+        // CMake would generate are written by hand. Same code on macOS, Linux and Windows.
+        .target(
+            name: "CZlibVendored",
+            exclude: ["LICENSE"]
+        ),
+        .target(
+            name: "CJPEGVendored",
+            exclude: ["LICENSE.md", "README.ijg"],
+            sources: [
+                "src/jcapimin.c", "src/wrapper/jcapistd-8.c", "src/wrapper/jcapistd-12.c",
+                "src/wrapper/jcapistd-16.c", "src/wrapper/jccoefct-8.c", "src/wrapper/jccoefct-12.c",
+                "src/wrapper/jccolor-8.c", "src/wrapper/jccolor-12.c", "src/wrapper/jccolor-16.c",
+                "src/wrapper/jcdctmgr-8.c", "src/wrapper/jcdctmgr-12.c", "src/wrapper/jcdiffct-8.c",
+                "src/wrapper/jcdiffct-12.c", "src/wrapper/jcdiffct-16.c", "src/jchuff.c", "src/jcicc.c",
+                "src/jcinit.c", "src/jclhuff.c", "src/wrapper/jclossls-8.c", "src/wrapper/jclossls-12.c",
+                "src/wrapper/jclossls-16.c", "src/wrapper/jcmainct-8.c", "src/wrapper/jcmainct-12.c",
+                "src/wrapper/jcmainct-16.c", "src/jcmarker.c", "src/jcmaster.c", "src/jcomapi.c", "src/jcparam.c",
+                "src/jcphuff.c", "src/wrapper/jcprepct-8.c", "src/wrapper/jcprepct-12.c",
+                "src/wrapper/jcprepct-16.c", "src/wrapper/jcsample-8.c", "src/wrapper/jcsample-12.c",
+                "src/wrapper/jcsample-16.c", "src/jctrans.c", "src/jdapimin.c", "src/wrapper/jdapistd-8.c",
+                "src/wrapper/jdapistd-12.c", "src/wrapper/jdapistd-16.c", "src/jdatadst.c", "src/jdatasrc.c",
+                "src/wrapper/jdcoefct-8.c", "src/wrapper/jdcoefct-12.c", "src/wrapper/jdcolor-8.c",
+                "src/wrapper/jdcolor-12.c", "src/wrapper/jdcolor-16.c", "src/wrapper/jddctmgr-8.c",
+                "src/wrapper/jddctmgr-12.c", "src/wrapper/jddiffct-8.c", "src/wrapper/jddiffct-12.c",
+                "src/wrapper/jddiffct-16.c", "src/jdhuff.c", "src/jdicc.c", "src/jdinput.c", "src/jdlhuff.c",
+                "src/wrapper/jdlossls-8.c", "src/wrapper/jdlossls-12.c", "src/wrapper/jdlossls-16.c",
+                "src/wrapper/jdmainct-8.c", "src/wrapper/jdmainct-12.c", "src/wrapper/jdmainct-16.c",
+                "src/jdmarker.c", "src/jdmaster.c", "src/wrapper/jdmerge-8.c", "src/wrapper/jdmerge-12.c",
+                "src/jdphuff.c", "src/wrapper/jdpostct-8.c", "src/wrapper/jdpostct-12.c",
+                "src/wrapper/jdpostct-16.c", "src/wrapper/jdsample-8.c", "src/wrapper/jdsample-12.c",
+                "src/wrapper/jdsample-16.c", "src/jdtrans.c", "src/jerror.c", "src/jfdctflt.c",
+                "src/wrapper/jfdctfst-8.c", "src/wrapper/jfdctfst-12.c", "src/wrapper/jfdctint-8.c",
+                "src/wrapper/jfdctint-12.c", "src/wrapper/jidctflt-8.c", "src/wrapper/jidctflt-12.c",
+                "src/wrapper/jidctfst-8.c", "src/wrapper/jidctfst-12.c", "src/wrapper/jidctint-8.c",
+                "src/wrapper/jidctint-12.c", "src/wrapper/jidctred-8.c", "src/wrapper/jidctred-12.c",
+                "src/jmemmgr.c", "src/jmemnobs.c", "src/jpeg_nbits.c", "src/wrapper/jquant1-8.c",
+                "src/wrapper/jquant1-12.c", "src/wrapper/jquant2-8.c", "src/wrapper/jquant2-12.c",
+                "src/wrapper/jutils-8.c", "src/wrapper/jutils-12.c", "src/wrapper/jutils-16.c", "src/jaricom.c",
+                "src/jcarith.c", "src/jdarith.c",
+            ],
+            cSettings: [.headerSearchPath("src")]
+        ),
+        .target(
+            name: "CQPDFVendored",
+            dependencies: ["CZlibVendored", "CJPEGVendored"],
+            exclude: ["LICENSE.txt", "NOTICE.md", "Artistic-2.0", "libqpdf/sph/md_helper.c"],
+            cxxSettings: [
+                .headerSearchPath("libqpdf"),
+                .define("QPDF_DISABLE_QTC", to: "1"),
+            ],
+            linkerSettings: [
+                .linkedLibrary("advapi32", .when(platforms: [.windows])),
+            ]
+        ),
+        .target(name: "OpDocuments", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpTools", "CQPDFVendored"]),
         .target(
             name: "OpEvalKit",
             dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute"],
@@ -89,5 +148,7 @@ let package = Package(
         .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork", "OpCore"]),
         .testTarget(name: "OpWebTests", dependencies: ["OpWeb", "OpSafety", "OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
-    ]
+        .testTarget(name: "OpDocumentsTests", dependencies: ["OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
+    ],
+    cxxLanguageStandard: .cxx20
 )
