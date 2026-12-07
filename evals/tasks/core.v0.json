@@ -1,5 +1,5 @@
 {
- "tasksVersion": "0.3.1",
+ "tasksVersion": "0.3.2",
  "tasks": [
   {
    "id": "T001",
@@ -3446,6 +3446,111 @@
      "https://en.wikipedia.org/wiki/Rosetta_Stone": "The Rosetta Stone is a stele of granodiorite. It has been on display at the British Museum since 1802 and is the most visited object there."
     }
    }
+  },
+  {
+   "id": "T122",
+   "category": "documents",
+   "title": "Read a page range",
+   "prompt": "read pages 2-3 of minutes.pdf",
+   "fixtures": [
+    {
+     "path": "minutes.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 4
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.readText",
+     "arguments": {
+      "path": "minutes.pdf",
+      "pages": "2-3"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T123",
+   "category": "documents",
+   "title": "Extract pages, spoken range",
+   "prompt": "extract pages 2 to 4 from contract.pdf",
+   "fixtures": [
+    {
+     "path": "contract.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 6
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.split",
+     "arguments": {
+      "source": "contract.pdf",
+      "pages": "2-4"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    },
+    {
+     "stage": "endState",
+     "type": "pdfPageCount",
+     "path": "contract pages 2-4.pdf",
+     "value": 3
+    },
+    {
+     "stage": "endState",
+     "type": "fileExists",
+     "path": "contract.pdf"
+    }
+   ],
+   "deterministic": true
+  },
+  {
+   "id": "T124",
+   "category": "documents",
+   "title": "Rotate one page",
+   "prompt": "rotate page 1 of scan3.pdf 90 degrees",
+   "fixtures": [
+    {
+     "path": "scan3.pdf",
+     "generator": "pdf",
+     "params": {
+      "pages": 2
+     }
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "pdf.rotate",
+     "arguments": {
+      "source": "scan3.pdf",
+      "degrees": 90,
+      "pages": "1"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "noModelCall"
+    }
+   ],
+   "deterministic": true
   }
  ]
 }

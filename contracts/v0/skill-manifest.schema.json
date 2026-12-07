@@ -81,8 +81,8 @@
               "required": ["type"],
               "additionalProperties": false,
               "properties": {
-                "type": { "type": "string", "enum": ["string", "number", "integer", "boolean", "file", "files", "folder", "date", "duration", "url", "enum"] },
-                "options": { "type": "array", "items": { "type": "string" } },
+                "type": { "type": "string", "enum": ["string", "number", "integer", "boolean", "file", "files", "folder", "date", "duration", "url", "enum", "pageRange"] },
+                "options": { "type": "array", "items": { "type": "string" }, "description": "enum: the allowed values. file and files: the allowed extensions, lower case, without the dot." },
                 "required": { "type": "boolean", "default": true },
                 "description": { "type": "string" }
               }

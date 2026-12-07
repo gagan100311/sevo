@@ -1,0 +1,58 @@
+{{APP_NAME}} FOR WINDOWS: END-USER TERMS
+
+Please read these terms before installing. By installing or using {{APP_NAME}}
+you agree to them. If you don't agree, don't install it.
+
+"We" means {{PUBLISHER}}, who distributes this copy of {{APP_NAME}}.
+
+1. Our code is open source
+   {{APP_NAME}}'s own code is licensed under the Mozilla Public License 2.0
+   (the LICENSE file installed with the app). Nothing in these terms takes
+   away any right that licence gives you.
+
+2. Other people's components
+   The app includes components made by others. Each one comes under its own
+   licence, listed in THIRD_PARTY_NOTICES.md (also shown in the app under
+   About and Acknowledgements).
+
+3. Microsoft components
+   The app includes software from Microsoft Corporation under Microsoft's
+   own licence terms: the Windows App SDK runtime, the Windows SDK projection
+   for .NET (Microsoft.Windows.SDK.NET.dll) and the Microsoft Visual C++
+   runtime ("Microsoft components"). Microsoft parts under open-source
+   licences, such as the .NET runtime, are covered by section 2 instead.
+   For the Microsoft components:
+   a. They are licensed, not sold. You may use them only as part of
+      {{APP_NAME}}, not separately.
+   b. You may not reverse engineer, decompile or disassemble them, or work
+      around technical limits in them, except where the law allows it
+      despite this limit.
+   c. You may not remove or change Microsoft's notices, copy, share, lease
+      or transfer them on their own, or use them unlawfully or to make or
+      spread malware.
+   d. They are provided "as is", with no warranty and no support from
+      Microsoft. Microsoft is not liable to you for any damages to the
+      extent the law allows. If the law still lets you recover damages
+      from Microsoft, you can recover only direct damages up to US$5.00.
+   e. You must follow the export laws that apply to them.
+   f. They may send diagnostic data to Microsoft, as set by Windows under
+      Settings > Privacy & security > Diagnostics & feedback. {{APP_NAME}}
+      itself sends nothing to us.
+   {{APP_NAME}} is not made, sponsored or endorsed by Microsoft. Microsoft,
+   Windows and Edge are trademarks of the Microsoft group of companies.
+
+4. No warranty from us
+   {{APP_NAME}} is provided "as is", as the Mozilla Public License 2.0
+   describes in sections 6 and 7. It can take actions on your files when you
+   ask it to. It shows you what it will do, asks before risky steps and keeps
+   receipts, but you are responsible for checking what you approve and for
+   keeping backups.
+
+5. Models
+   AI models are not included. If you choose to download one, the app shows
+   the model's own licence first, and that licence applies to it.
+
+6. Your rights under local law
+   Some places don't allow some of these limits. Where that is so, they
+   apply only as far as the law allows, and your rights as a consumer
+   under local law are not affected.

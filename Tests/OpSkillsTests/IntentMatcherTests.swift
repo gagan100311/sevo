@@ -61,6 +61,37 @@ final class IntentMatcherTests: XCTestCase {
         XCTAssertEqual(s?.arguments, ["source": .string("contract.pdf")])
     }
 
+    func testReadPdfWithAndWithoutPages() {
+        XCTAssertEqual(call("read report.pdf")?.tool, "pdf.readText")
+        XCTAssertEqual(call("read report.pdf")?.arguments, ["path": .string("report.pdf")])
+        let c = call("show me the text of pages 2 to 4 of invoice.pdf")
+        XCTAssertEqual(c?.arguments, ["path": .string("invoice.pdf"), "pages": .string("2-4")])
+        XCTAssertEqual(call("read page 3 of memo.pdf")?.arguments["pages"], .string("3"))
+        XCTAssertNil(matcher.match("read notes.txt"))  // only PDFs; other files go to the planner
+    }
+
+    func testExtractAndRotatePageRanges() {
+        let e = call("extract pages 2-5 from contract.pdf")
+        XCTAssertEqual(e?.tool, "pdf.split")
+        XCTAssertEqual(e?.arguments, ["source": .string("contract.pdf"), "pages": .string("2-5")])
+        XCTAssertEqual(call("pull pages 1 and 3 out of scan.pdf")?.arguments["pages"], .string("1,3"))
+        XCTAssertEqual(call("extract pages 4 to the end of deck.pdf")?.arguments["pages"], .string("4-z"))
+        let r = call("rotate pages 2-3 of scan.pdf 180 degrees")
+        XCTAssertEqual(r?.tool, "pdf.rotate")
+        XCTAssertEqual(r?.arguments, ["source": .string("scan.pdf"), "degrees": .number(180), "pages": .string("2-3")])
+        XCTAssertNil(matcher.match("extract pages for the meeting from contract.pdf"))
+        XCTAssertNil(matcher.match("merge a.docx and b.docx"))
+    }
+
+    func testPageRangeParsing() {
+        XCTAssertEqual(IntentMatcher.pageRange("2-5"), "2-5")
+        XCTAssertEqual(IntentMatcher.pageRange("1, 3 and 7"), "1,3,7")
+        XCTAssertEqual(IntentMatcher.pageRange("3 through 6"), "3-6")
+        XCTAssertEqual(IntentMatcher.pageRange("4 onwards"), "4-z")
+        XCTAssertEqual(IntentMatcher.pageRange("2 to last"), "2-z")
+        for bad in ["", "two", "-3", "3-", "1,,2", "z", "1-2-3", "all"] { XCTAssertNil(IntentMatcher.pageRange(bad), bad) }
+    }
+
     func testVolumeAndBattery() {
         XCTAssertEqual(call("volume 40")?.arguments, ["level": .number(40)])
         XCTAssertEqual(call("Set the volume to 15")?.arguments, ["level": .number(15)])

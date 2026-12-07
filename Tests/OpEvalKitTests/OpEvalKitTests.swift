@@ -18,7 +18,7 @@ final class OpEvalKitTests: XCTestCase {
     func statuses(_ s: TaskScore) -> [CheckStatus] { s.checks.map(\.status) }
 
     func testSuiteLoadsAllTasksAndTools() {
-        XCTAssertEqual(Self.suite.tasks.count, 181)
+        XCTAssertEqual(Self.suite.tasks.count, 184)
         XCTAssertEqual(Self.suite.toolOrder.count, 30)
         for id in ["pdf.split", "pdf.rotate", "file.findDuplicates", "system.batteryInfo"] {
             XCTAssertNotNil(Self.suite.registry[id], id)

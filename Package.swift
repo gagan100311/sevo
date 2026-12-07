@@ -31,6 +31,7 @@ let package = Package(
         // PDF merge, split, rotate and page counts on a bundled qpdf (all platforms).
         .library(name: "OpDocuments", targets: ["OpDocuments"]),
         .library(name: "OpAgent", targets: ["OpAgent"]),
+        .library(name: "OpEvalExec", targets: ["OpEvalExec"]),
     ],
     targets: [
         .target(name: "OpCore"),
@@ -139,12 +140,14 @@ let package = Package(
             dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute", "OpAgent"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .target(name: "OpEvalExec", dependencies: ["OpEvalKit", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "OpAgentTests", dependencies: ["OpAgent", "OpTools", "OpSafety", "OpJournal", "OpCore", "OpSkills"]),
+        .testTarget(name: "OpEvalExecTests", dependencies: ["OpEvalExec", "OpEvalKit", "OpCore"]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpJournalTests", dependencies: ["OpJournal", "OpCore"]),
-        .testTarget(name: "OpToolsTests", dependencies: ["OpTools", "OpSafety", "OpJournal", "OpCore"]),
+        .testTarget(name: "OpToolsTests", dependencies: ["OpTools", "OpDocuments", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
         .testTarget(name: "OpStorageTests", dependencies: ["OpStorage", "OpCore"]),
         .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "installer": paste into the SignPath project with slug "installer".
+     Signs the Inno Setup installer (Op-Setup-<version>-<arch>.exe). -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="*-Setup-*.exe" max-matches="1"><authenticode-sign /></pe-file>
+  </zip-file>
+</artifact-configuration>
