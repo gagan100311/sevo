@@ -294,6 +294,54 @@ public struct RotatePDFTool: ExecutableTool {
 public enum PDFTools {
     public static func all(scope: FileScope, fileSystem: any JournalFileSystem = LocalFileSystem()) -> [any ExecutableTool] {
         [MergePDFTool(scope: scope, fileSystem: fileSystem), SplitPDFTool(scope: scope, fileSystem: fileSystem),
-         RotatePDFTool(scope: scope, fileSystem: fileSystem)]
+         RotatePDFTool(scope: scope, fileSystem: fileSystem), ReadPDFTextTool(scope: scope, fileSystem: fileSystem)]
+    }
+}
+
+/// Reads the text of a PDF with PDFium. The output is untrusted (local file, or web if the
+/// file was downloaded), like `file.readText`, so reading it fixes the plan and anything taken
+/// from it is tracked. Scanned pages without a text layer come back empty (`noText`).
+public struct ReadPDFTextTool: ExecutableTool {
+    let s: PDFSupport
+    let engine: @Sendable () throws -> PDFium
+    public static let characterLimit = 200_000
+
+    public init(scope: FileScope, fileSystem: any JournalFileSystem = LocalFileSystem(),
+                engine: @escaping @Sendable () throws -> PDFium = { try PDFium.shared() }) {
+        s = .init(scope: scope, fs: fileSystem)
+        self.engine = engine
+    }
+
+    public var definition: ToolDefinition {
+        ToolDefinition(id: "pdf.readText", title: "Read PDF text", category: .documents, effect: .read, destructive: false,
+                       recovery: ToolRecovery(class: .restorable, mechanism: .none),
+                       input: .object(["type": .string("object"), "required": .array([.string("path")]),
+                                       "properties": .object(["path": PDFSupport.path, "pages": PDFSupport.pages]),
+                                       "additionalProperties": .bool(false)]),
+                       argumentRoles: ["path": .control, "pages": .control], supportsDryRun: false,
+                       editions: [.direct, .windows], permissions: [.fileRead])
+    }
+
+    public func preview(_ args: [String: JSONValue]) throws -> PreviewDiff { PreviewDiff() }
+    public func journalTargets(_ args: [String: JSONValue]) throws -> [JournalTarget] { [] }
+
+    public func run(_ args: [String: JSONValue], permit: ExecutionPermit) throws -> ToolResult {
+        let (path, count) = try s.pdf(try s.string(args, "path"))
+        let range = try s.optionalString(args, "pages").map { try PageRange($0, pageCount: count) }
+        let read: (pageCount: Int, pages: [(number: Int, text: String)], truncated: Bool)
+        do {
+            read = try engine().text(of: path, pages: range?.pages, limit: Self.characterLimit)
+        } catch let error as PDFToolError {
+            throw PDFSupport.displayed(error, s.scope)
+        }
+        let joined = read.pages.map(\.text).joined(separator: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return ToolResult(output: .object([
+            "path": .string(s.scope.display(path)),
+            "pageCount": .number(Double(read.pageCount)),
+            "pages": .array(read.pages.map { .object(["page": .number(Double($0.number)), "text": .string($0.text)]) }),
+            "text": .string(joined),
+            "noText": .bool(joined.isEmpty),
+            "truncated": .bool(read.truncated),
+        ]), origins: [FileOrigin.origin(of: path)], sources: [s.ref(path)])
     }
 }

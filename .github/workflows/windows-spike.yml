@@ -11,6 +11,7 @@ on:
       - "Sources/OpDocuments/**"
       - "Sources/OpTools/**"
       - "Tests/OpDocumentsTests/**"
+      - "scripts/fetch_pdfium.py"
       - "Tests/OpToolsTests/**"
       - ".github/workflows/windows-spike.yml"
   push:
@@ -60,8 +61,9 @@ jobs:
           swift test --filter "OpCoreTests|OpSafetyTests|OpSkillsTests|OpStorageTests|OpJournalTests"
       - name: Build and test the PDF engine (bundled qpdf) and the file tools
         run: |
+          python -I scripts/fetch_pdfium.py
           swift build --target OpDocuments
-          swift test --filter "OpDocumentsTests|OpToolsTests"
+          swift test --filter "OpDocumentsTests|ReadPDFTextTests|OpToolsTests"
       - name: Console host calls the safety engine
         working-directory: spikes/windows
         run: swift run OpWinSpike

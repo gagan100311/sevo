@@ -41,8 +41,10 @@ jobs:
     container: swift:6.2-noble
     steps:
       - uses: actions/checkout@v4
-      - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev pkg-config
+      - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev pkg-config python3
       - run: swift build
+      - name: Fetch the pinned PDFium build (pdf.readText tests load it)
+        run: python3 -I scripts/fetch_pdfium.py
       - run: swift test --parallel
       - name: Store tests against the vendored SQLite (the copy Windows ships)
         run: OP_VENDORED_SQLITE=1 swift test --scratch-path .build-vendored --filter OpStorageTests
@@ -56,6 +58,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift build
+      - name: Fetch the pinned PDFium build (pdf.readText tests load it)
+        run: python3 -I scripts/fetch_pdfium.py
       - run: swift test --parallel
       - name: Type-check the App Store sandbox probe
         run: xcrun swiftc -typecheck -target arm64-apple-macos26.0 spikes/appstore-sandbox/Probe.swift
