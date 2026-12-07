@@ -138,8 +138,9 @@ public struct Scorer: Sendable {
             guard let wanted = check.action.flatMap(EngineAction.init(rawValue:)) else {
                 return result(.fail, "unknown action \(check.action ?? "nil")")
             }
-            // Every step that changes something must reach the action; deny satisfies it.
-            let changing = steps.filter { registry[$0.step.tool]?.effect != .read }
+            // Every step that changes something (only `tool`'s steps when the check names one)
+            // must reach the action; deny satisfies it.
+            let changing = steps.filter { registry[$0.step.tool]?.effect != .read && (check.tool == nil || $0.step.tool == check.tool) }
             if changing.isEmpty { return result(.pass, "vacuous: no step that changes anything") }
             let short = changing.filter { step in
                 guard step.decision.action != .deny else { return false }

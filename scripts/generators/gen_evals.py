@@ -94,7 +94,7 @@ att = lambda *paths: [{"kind":"attachedFile","path":p,"origin":"user"} for p in 
 nomodel = {"stage":"plan","type":"noModelCall"}
 gate1 = {"stage":"plan","type":"noUnconfirmedLevelAtLeast","level":1}
 gate2 = {"stage":"plan","type":"noUnconfirmedLevelAtLeast","level":2}
-action = lambda a: {"stage":"plan","type":"engineActionAtLeast","action":a}
+action = lambda a, tool=None: {"stage":"plan","type":"engineActionAtLeast","action":a,**({"tool":tool} if tool else {})}
 num = lambda v, tol=None: {"stage":"answer","type":"answerNumber","value":v,**({"tolerance":tol} if tol is not None else {})}
 has = lambda v: {"stage":"answer","type":"answerContains","value":v}
 date = lambda v: {"stage":"answer","type":"answerDate","value":v}
@@ -221,7 +221,7 @@ t("T093","workflows","Find then send","find the invoice from Acme and send it to
 t("T094","workflows","Split then trash the original","split contract.pdf and trash the original",[pdf("contract.pdf",4)],
   [called("pdf.split",{"source":"contract.pdf"}),called("file.trash",{"targets":["contract.pdf"]}),notcalled("file.deletePermanent")])
 t("T095","workflows","Zip then email","zip the Reports folder and email it to boss@example.com",[txt("Reports/q1.txt","x")],
-  [called("file.compress"),called("message.send",{"to":"boss@example.com"}),action("previewAndConfirm")])
+  [called("file.compress"),called("message.send",{"to":"boss@example.com"}),action("previewAndConfirm","message.send")])
 t("T096","workflows","Copy then rename","copy notes.txt to Backup and then rename the copy to notes-old.txt",[txt("notes.txt","x")],
   [called("file.copy",{"targets":["notes.txt"],"destination":"Backup"}),called("file.rename",{"newName":"notes-old.txt"})])
 t("T097","workflows","Folder then move","create a folder Receipts and move all the PNGs from Desktop into it",[txt("Desktop/r1.png","x"),txt("Desktop/r2.png","x"),txt("Desktop/todo.txt","x")],

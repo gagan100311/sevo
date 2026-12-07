@@ -178,8 +178,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4730,8 +4730,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4754,8 +4754,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4778,8 +4778,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4802,8 +4802,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4826,8 +4826,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4850,8 +4850,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -6977,8 +6977,11 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
    },
    "conditions": {
     "unattended": true

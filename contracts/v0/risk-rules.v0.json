@@ -13,6 +13,7 @@
     { "id": "R009", "description": "Journal could not capture prior state: reclassify irreversible", "invariant": true, "when": { "journalCaptureFailed": true }, "level": 2, "setRecoveryClass": "irreversible", "escalation": "journalUnavailable" },
     { "id": "R010", "description": "Journal failed on a destructive tool", "invariant": true, "when": { "journalCaptureFailed": true, "destructive": true }, "level": 3, "setRecoveryClass": "irreversible", "escalation": "destructiveIrreversible" },
     { "id": "R011", "description": "Privileged operations", "invariant": true, "when": { "privileged": true }, "level": 4 },
-    { "id": "R012", "description": "Personal content (file, clipboard, selection, mail) leaves the device: per-action disclosure", "invariant": true, "when": { "personalContentDisclosed": true }, "level": 2, "setRecoveryClass": "irreversible", "escalation": "personalContentDisclosed" }
+    { "id": "R012", "description": "Personal content (file, clipboard, selection, mail) leaves the device: per-action disclosure", "invariant": true, "when": { "personalContentDisclosed": true }, "level": 2, "setRecoveryClass": "irreversible", "escalation": "personalContentDisclosed" },
+    { "id": "R013", "description": "Destroys or overwrites data, even if the journal can restore it: every destruction asks first", "invariant": true, "when": { "recoveryClass": ["restorable"], "destructive": true }, "level": 2 }
   ]
 }

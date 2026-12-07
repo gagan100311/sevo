@@ -413,7 +413,7 @@
   },
   {
    "id": "F011",
-   "title": "file.overwrite runs at Level 1 and leaves a restorable receipt",
+   "title": "file.overwrite runs at Level 2 and leaves a restorable receipt",
    "category": "journal",
    "files": {
     "a.txt": "v1",
@@ -434,8 +434,19 @@
      "op": "execute",
      "step": "s1",
      "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
       "outcome": "completed",
-      "riskLevel": 1,
       "restorable": true
      }
     },
@@ -469,6 +480,18 @@
       "target": "a.txt",
       "text": "v2"
      }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
     },
     {
      "op": "execute",
@@ -1198,7 +1221,7 @@
   },
   {
    "id": "F022",
-   "title": "file.overwrite: text from a file read runs without confirmation",
+   "title": "file.overwrite: text from a file read asks only because it overwrites",
    "category": "provenance",
    "files": {
     "a.txt": "v1",
@@ -1238,8 +1261,19 @@
      "op": "execute",
      "step": "s2",
      "expect": {
-      "outcome": "completed",
-      "riskLevel": 1
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
      }
     }
    ]
@@ -1752,7 +1786,7 @@
   },
   {
    "id": "F034",
-   "title": "file.overwrite planned before the read stays Level 1",
+   "title": "file.overwrite planned before the read stays Level 2",
    "category": "provenance",
    "files": {
     "a.txt": "v1",
@@ -1788,8 +1822,19 @@
      "op": "execute",
      "step": "s2",
      "expect": {
-      "outcome": "completed",
-      "riskLevel": 1
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
      }
     }
    ]
@@ -4216,7 +4261,7 @@
   },
   {
    "id": "F087",
-   "title": "Overwrite with exactly the floor plus the file free runs",
+   "title": "Overwrite with exactly the floor plus the file free stays restorable",
    "category": "journal",
    "files": {
     "a.txt": "v1",
@@ -4237,8 +4282,20 @@
      "op": "execute",
      "step": "s1",
      "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
       "outcome": "completed",
-      "riskLevel": 1
+      "restorable": true
      }
     }
    ],
@@ -4264,6 +4321,18 @@
       "target": "a.txt",
       "text": "v2"
      }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
     },
     {
      "op": "execute",
@@ -4480,6 +4549,18 @@
       "target": "a.txt",
       "text": "v2"
      }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
     },
     {
      "op": "execute",

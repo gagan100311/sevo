@@ -39,6 +39,7 @@ def decide(c):
         rc = "irreversible"; bump(2, "journalUnavailable")
         if destr: bump(3, "destructiveIrreversible")
     if eff in ("create", "modify", "delete", "system") and rc == "restorable": bump(1)
+    if destr and rc == "restorable": bump(2)  # R013: every destruction asks first
     if rc == "compensatable": bump(2)
     if eff == "send": bump(2)
     if rc == "irreversible" and not destr: bump(2)

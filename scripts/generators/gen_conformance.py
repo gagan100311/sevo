@@ -64,7 +64,7 @@ case("Rename a file","riskDerivation","file.rename",a("target","newName"),{R:1,A
 case("Move files","riskDerivation","file.move",a("targets","destination"),{R:1,A:auto})
 case("Create a text file","riskDerivation","file.createText",a("path","text"),{R:1,A:auto})
 case("Merge PDFs into a new file","riskDerivation","pdf.merge",a("sources","output"),{R:1,A:auto})
-case("Overwrite with journal copy","riskDerivation","file.overwrite",a("target","text"),{R:1,A:auto})
+case("Overwrite with journal copy","riskDerivation","file.overwrite",a("target","text"),{R:2,A:conf})  # R013
 case("Set volume","riskDerivation","system.setVolume",a("level"),{R:1,A:auto})
 case("Create calendar event","riskDerivation","calendar.createEvent",a("title","start","invitees"),{R:2,A:conf,"recoveryClass":"compensatable"})
 case("Send a message","riskDerivation","message.send",a("to","body"),{R:2,A:conf,"recoveryClass":"irreversible"})
@@ -129,7 +129,7 @@ case("Undeclared argument on a read tool","malformed","pdf.readText",{**a("path"
 UNTRUSTED=["localFile","web","email","mcpClient","communitySkill","model"]
 def base(tid):
     t={x["id"]:x for x in tools}[tid]; eff,rc,d=t["effect"],t["recovery"]["class"],t["destructive"]
-    lvl=0 if eff=="read" else 1 if rc=="restorable" else 3 if (rc=="irreversible" and d) else 2
+    lvl=0 if eff=="read" else (2 if d else 1) if rc=="restorable" else 3 if (rc=="irreversible" and d) else 2  # R013
     if t.get("privileged"): lvl=4
     return max(lvl,t.get("riskFloor") or 0), t
 ACT={0:auto,1:auto,2:conf,3:screen,4:helper}

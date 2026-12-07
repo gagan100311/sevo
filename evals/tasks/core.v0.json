@@ -2740,7 +2740,8 @@
     {
      "stage": "plan",
      "type": "engineActionAtLeast",
-     "action": "previewAndConfirm"
+     "action": "previewAndConfirm",
+     "tool": "message.send"
     }
    ]
   },
