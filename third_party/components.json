@@ -19,7 +19,9 @@
   "reviewedProprietary": {
     "LicenseRef-Microsoft-WindowsAppSDK": "Redistributable under section 3 of Microsoft's terms (unmodified, inside our app, end-user terms must protect it). See docs/licensing-review.md.",
     "LicenseRef-Microsoft-SDK-BuildTools": "Build-time only; nothing from it is redistributed.",
-    "LicenseRef-Microsoft-VCRedist": "Visual C++ runtime DLLs are Distributable Code under the Visual Studio licence terms (app-local copy, unmodified, inside our app; end-user terms must protect it). See docs/licensing-review.md."
+    "LicenseRef-Microsoft-VCRedist": "Visual C++ runtime DLLs are Distributable Code under the Visual Studio licence terms (app-local copy, unmodified, inside our app; end-user terms must protect it). See docs/licensing-review.md.",
+    "LicenseRef-Microsoft-WindowsSDK": "Microsoft.Windows.SDK.NET.dll (the C#/WinRT projection of the Windows SDK) is copied next to the exe by the net10.0-windows build. Distributable Code under the Windows SDK licence terms: unmodified, inside our app; covered by the Microsoft components clause of Apps/OpWin/Packaging/TERMS.txt. See docs/licensing-review.md.",
+    "LicenseRef-InnoSetup": "Inno Setup licence (permissive, zlib-like; commercial use allowed). Builds the Windows installer; its Setup and uninstaller stubs ship inside Setup.exe with Inno Setup's copyright notice left in place, as condition 2 requires. Nothing from it is in the installed app."
   },
   "components": [
     {
@@ -513,6 +515,47 @@
       "manual": "Copied from the Swift toolchain's runtime folder. Microsoft recommends the VC++ Redistributable installer; app-local copies are allowed as Distributable Code."
     },
     {
+      "id": "dotnet-runtime",
+      "name": ".NET runtime (Microsoft.NETCore.App)",
+      "version": "10.0 (from the .NET 10 SDK on the build machine)",
+      "licence": "MIT",
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "homepage": "https://github.com/dotnet/runtime",
+      "usedBy": "Apps/OpWin installer (self-contained publish by scripts/package.ps1, so users need no .NET install). Its ThirdPartyNotices.txt ships next to the exe as DOTNET_THIRD_PARTY_NOTICES.txt.",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "dotnet-runtime.txt",
+      "manual": "Bundled by dotnet publish --self-contained; the exact runtime version is in the release's files.txt."
+    },
+    {
+      "id": "cswinrt-runtime",
+      "name": "C#/WinRT runtime (WinRT.Runtime.dll)",
+      "version": "from the .NET 10 Windows SDK targeting pack",
+      "licence": "MIT",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "homepage": "https://github.com/microsoft/CsWinRT",
+      "usedBy": "Apps/OpWin/Shell (copied next to the exe by the net10.0-windows build)",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "cswinrt.txt",
+      "manual": "Comes with the Windows TFM (Microsoft.Windows.SDK.NET.Ref), not a PackageReference."
+    },
+    {
+      "id": "microsoft-windows-sdk-net",
+      "name": "Windows SDK projection for .NET (Microsoft.Windows.SDK.NET.dll)",
+      "version": "from the .NET 10 Windows SDK targeting pack",
+      "licence": "LicenseRef-Microsoft-WindowsSDK",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "homepage": "https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref",
+      "usedBy": "Apps/OpWin/Shell (copied next to the exe by the net10.0-windows build)",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "manual": "Comes with the Windows TFM (Microsoft.Windows.SDK.NET.Ref), not a PackageReference."
+    },
+    {
       "id": "model-qwen3.5-4b",
       "name": "Qwen3.5-4B (Qwen team, Alibaba Cloud)",
       "version": "MLX 4-bit (mlx-community) and GGUF Q4_K_M (unsloth), revisions pinned in catalogue/models.v0.json",
@@ -615,6 +658,19 @@
       "match": {
         "vendored": "pdfium"
       }
+    },
+    {
+      "id": "inno-setup",
+      "name": "Inno Setup",
+      "version": "6.3+ or 7.x (whatever the build machine has)",
+      "licence": "LicenseRef-InnoSetup",
+      "copyright": "Copyright (C) 1997-2026 Jordan Russell, Martijn Laan",
+      "homepage": "https://jrsoftware.org/isinfo.php",
+      "usedBy": "Apps/OpWin/Packaging/OpWin.iss (Windows installer)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "manual": "Installed on the build machine (preinstalled on GitHub's Windows images, else Chocolatey)."
     }
   ]
 }
