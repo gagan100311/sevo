@@ -18,7 +18,8 @@ The network activity log is a record of **the app's own network activity**. It i
 - **Allowed hosts for each initiator**: app features have fixed host lists. Skills get only their manifest's `networkDomains`. The downloader gets the catalogue's hosts (`huggingface.co`, `*.hf.co`). Anything else is refused.
 - **HTTPS only**, and no credentials in URLs.
 - **Redirects** are followed by the gate, never by the transport, and each hop is checked against the same rules.
-- **User content** (file text, clipboard, selected text, contacts, messages) needs a disclosure the user approved for that action. From M5 the safety engine issues and checks these.
+- **User content** (file text, clipboard, selected text, contacts, messages) needs a disclosure the user approved for that action. The executor raises such a step to Level 2 (rule R012) and shows the exact text and host; the gate then asks the confirmation manager (`setDisclosureVerifier`) whether the request's `disclosureId` is approved for that host, and refuses it otherwise (`disclosureNotApproved`). A disclosure is single use and closes when its step finishes.
+- **Web lookup** (`OpWeb`) is off until the user enables a provider. Enabling one writes its hosts into the policy as `app:webLookup.<provider>`: Wikipedia `wikipedia.org`, Brave `api.search.brave.com`, Kagi `kagi.com`. Disabling removes them. The search query is shown in Network Activity; API keys travel only in headers and are never logged.
 
 ## What a log entry holds
 Time, initiator, purpose, method, host, path (query values replaced by "…"), bytes sent and received, a payload summary written by the caller, the outcome (completed, blocked or failed), the status or reason, and the duration. Entries stay in the local SQLite store for 30 days by default and are never sent anywhere.

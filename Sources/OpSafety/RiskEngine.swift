@@ -8,6 +8,7 @@ public enum EngineAction: String, Sendable, Codable {
 public enum EscalationReason: String, Sendable, Codable {
     case untrustedControlArgument, untrustedAddedStep, journalUnavailable, lowDiskSpace, journalSizeCap
     case scopeChanged, riskFloor, destructiveIrreversible, unattendedAboveLevel1, permissionMissing
+    case personalContentDisclosed
 }
 
 public struct Escalation: Sendable, Codable, Hashable {
@@ -39,8 +40,13 @@ public struct StepConditions: Sendable, Hashable {
     public var unattended: Bool
     /// A stricter floor requested by the Skill that planned this step. Can only raise the level.
     public var skillRiskFloor: RiskLevel?
+    /// The step would send the user's content (file text, clipboard, selection, mail) off the
+    /// device, such as a web search whose query was built from a file.
+    public var disclosesPersonalContent: Bool
 
-    public init(journalCaptureFailed: Bool = false, unattended: Bool = false, skillRiskFloor: RiskLevel? = nil) {
+    public init(journalCaptureFailed: Bool = false, unattended: Bool = false, skillRiskFloor: RiskLevel? = nil,
+                disclosesPersonalContent: Bool = false) {
+        self.disclosesPersonalContent = disclosesPersonalContent
         self.journalCaptureFailed = journalCaptureFailed
         self.unattended = unattended
         self.skillRiskFloor = skillRiskFloor
@@ -52,7 +58,7 @@ public struct StepConditions: Sendable, Hashable {
 /// matching rule, the tool's riskFloor and the Skill's floor. Nothing a tool,
 /// Skill or model declares can lower it.
 ///
-/// This is the M0 seed of OpSafety: it covers rules R001 to R011. Confirmation
+/// It covers rules R001 to R012. Confirmation
 /// expiry, scope hashing and the journal arrive in M5.
 public struct RiskEngine: Sendable {
     public init() {}
@@ -86,6 +92,12 @@ public struct RiskEngine: Sendable {
             if tool.destructive {
                 apply("R010", .destructive, Escalation(.destructiveIrreversible))
             }
+        }
+
+        // Sending personal content cannot be taken back: a per-action disclosure (PRD).
+        if conditions.disclosesPersonalContent {
+            recovery = .irreversible
+            apply("R012", .consequential, Escalation(.personalContentDisclosed))
         }
 
         if tool.effect == .read { apply("R001", .readOnly) }

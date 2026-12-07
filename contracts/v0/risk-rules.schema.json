@@ -31,7 +31,8 @@
               "untrustedControlArgument": { "type": "boolean" },
               "untrustedAddedStep": { "type": "boolean" },
               "journalCaptureFailed": { "type": "boolean" },
-              "unattended": { "type": "boolean" }
+              "unattended": { "type": "boolean" },
+              "personalContentDisclosed": { "type": "boolean" }
             }
           },
           "level": { "$ref": "common.schema.json#/$defs/riskLevel" },
