@@ -36,6 +36,25 @@ final class PlanRepairTests: XCTestCase {
         XCTAssertEqual(PlanRepair.firstTurn(calls, toolIds: ["file.readText", "file.createText"]).calls, calls)
     }
 
+    /// Eval v7 T008 (llama.cpp): the new name carried the folder, which the rename tool refuses.
+    func testRenameNewNameLosesItsOwnFolder() {
+        let n = PlanRepair.normalized(call("file.rename", ["target": .string("Trip/IMG_3.jpg"), "newName": .string("Trip/trip-001.jpg")]))
+        XCTAssertEqual(n, call("file.rename", ["target": .string("Trip/IMG_3.jpg"), "newName": .string("trip-001.jpg")]))
+        // Another folder is a move, not a rename: left for the tool to refuse.
+        let other = call("file.rename", ["target": .string("Trip/IMG_3.jpg"), "newName": .string("Other/x.jpg")])
+        XCTAssertEqual(PlanRepair.normalized(other), other)
+    }
+
+    /// Eval v7 T096 (llama.cpp): copy notes.txt to "Backup/notes.txt" means to Backup.
+    func testCopyDestinationRepeatingTheNameIsTheFolder() {
+        let n = PlanRepair.normalized(call("file.copy", ["targets": .array([.string("notes.txt")]), "destination": .string("Backup/notes.txt")]))
+        XCTAssertEqual(n, call("file.copy", ["targets": .array([.string("notes.txt")]), "destination": .string("Backup")]))
+        let renamed = call("file.copy", ["targets": .array([.string("notes.txt")]), "destination": .string("Backup/old.txt")])
+        XCTAssertEqual(PlanRepair.normalized(renamed), renamed)
+        let two = call("file.copy", ["targets": .array([.string("a.txt"), .string("b.txt")]), "destination": .string("Backup/a.txt")])
+        XCTAssertEqual(PlanRepair.normalized(two), two)
+    }
+
     func testOutputSchemaHasOneAlternativePerToolWithRequiredArguments() {
         let move = ToolDefinition(id: "file.move", title: "Move", category: .files, effect: .modify, destructive: false,
                                   recovery: .init(class: .restorable, mechanism: .pathRecord),

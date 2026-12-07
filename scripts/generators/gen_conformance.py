@@ -5,11 +5,15 @@ def tool(id, title, cat, effect, destr, rc, mech, roles, comp=None, priv=False, 
          "recovery":{"class":rc,"mechanism":mech},"input":{"type":"object","properties":{k:TYPES.get(k,{"type":"string"}) for k in roles}},
          "argumentRoles":roles,"supportsDryRun":effect!="read","editions":["direct"],"permissions":list(perms)}
     if REQUIRED.get(id): t["input"]["required"]=REQUIRED[id]
+    if id in DESCRIPTIONS: t["description"]=DESCRIPTIONS[id]
     if comp: t["recovery"]["compensatingTool"]=comp
     if priv: t["privileged"]=True; t["permissions"].append("privilegedHelper")
     if floor is not None: t["riskFloor"]=floor
     return t
 C,P="control","payload"
+# What the planner is told a tool does, where the title alone misleads (eval v7 T092: the model
+# said it "cannot send emails").
+DESCRIPTIONS={"message.send":"Send an email or a message to a person (to: their address)"}
 # Required arguments, as the app's tool definitions declare them (the planner sees "required").
 REQUIRED={
  "pdf.readText":["path"],"file.search":["query"],"file.trash":["targets"],"file.rename":["target","newName"],

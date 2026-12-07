@@ -466,7 +466,8 @@
    ],
    "permissions": [
     "automation"
-   ]
+   ],
+   "description": "Send an email or a message to a person (to: their address)"
   },
   {
    "contractVersion": "0",

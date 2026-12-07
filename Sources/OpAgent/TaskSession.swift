@@ -155,7 +155,10 @@ public actor TaskSession {
             let next = PlannedCalls(try await provider.generate(GenerationRequest(
                 prompt: second, outputSchema: PlannerContract.outputSchema(tools: tools), maxTokens: maxTokens)))
             outcome.modelTurns = 2
-            let fresh = next.calls.filter { call in !(Self.readTools.contains(call.tool) && first.calls.contains(call)) }
+            let fresh = next.calls.filter { call in !(Self.readTools.contains(call.tool) && first.calls.contains(call)) }.map { call in
+                let n = PlanRepair.normalized(PlanRepair.Call(tool: call.tool, arguments: call.arguments))
+                return PlannedCalls.Call(tool: n.tool, arguments: n.arguments)
+            }
             outcome.steps += await runCalls(fresh, startingAt: first.calls.count + 1, confirm: confirm)
             // Answers written after reading are checked against what was read.
             outcome.answer = next.answer.map { AnswerGrounding.guarded($0, sources: sources).answer }

@@ -1,4 +1,5 @@
 import Foundation
+import OpAgent
 import OpCore
 
 /// What `op-eval run` records for one task: the raw model output and measurements.
@@ -146,7 +147,14 @@ extension TaskRun {
         let raw = PlannerOutput(output)
         let first = toolIds.map { raw.repaired(toolIds: $0) } ?? raw
         guard let followUp, let reads = FollowUp.reads(task: task, first: first) else { return (first, nil, []) }
-        var merged = FollowUp.merge(first: first, second: PlannerOutput(followUp.output))
+        var second = PlannerOutput(followUp.output)
+        if toolIds != nil {
+            second.calls = second.calls.map {
+                let n = PlanRepair.normalized(PlanRepair.Call(tool: $0.tool, arguments: $0.arguments))
+                return ProposedCall(tool: n.tool, arguments: n.arguments)
+            }
+        }
+        var merged = FollowUp.merge(first: first, second: second)
         if FollowUp.grounding, let answer = merged.answer {
             merged.answer = AnswerGrounding.guarded(answer, sources: FollowUp.groundingSources(task: task, reads: reads)).answer
         }
