@@ -1,4 +1,6 @@
+import Foundation
 import OpCore
+import OpJournal
 
 /// What a file looked like when a preview was made. Any difference at execution time
 /// invalidates the confirmation (PRD: invalid if affected files change).
@@ -8,13 +10,30 @@ public struct FileFingerprint: Sendable, Codable, Hashable {
     public var size: Int64?
     public var modified: Double?
     public var inode: UInt64?
+    /// SHA-256 of the content, for files up to `FileFingerprint.contentHashLimit` bytes.
+    /// Size, time and inode alone miss a same-size rewrite that lands in the same clock tick
+    /// (Windows stamps files with a ~16 ms clock, Linux with a few ms) or that keeps its time.
+    public var contentHash: String?
 
-    public init(path: String, exists: Bool, size: Int64? = nil, modified: Double? = nil, inode: UInt64? = nil) {
+    /// Files up to this size are hashed when a preview is made and again before execution.
+    public static let contentHashLimit: Int64 = 1 << 20
+
+    public init(path: String, exists: Bool, size: Int64? = nil, modified: Double? = nil, inode: UInt64? = nil,
+                contentHash: String? = nil) {
         self.path = path
         self.exists = exists
         self.size = size
         self.modified = modified
         self.inode = inode
+        self.contentHash = contentHash
+    }
+
+    /// The content hash to record for `path`: regular files up to the limit, else nil.
+    public static func contentHash(of path: String, size: Int64?, fs: any JournalFileSystem) -> String? {
+        guard let size, size <= contentHashLimit, !fs.isDirectory(path) else { return nil }
+        // A link's own size says nothing about what it points to; size and time cover it.
+        if (try? FileManager.default.destinationOfSymbolicLink(atPath: path)) != nil { return nil }
+        return try? fs.checksum(path)
     }
 }
 

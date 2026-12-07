@@ -73,7 +73,8 @@ struct PDFSupport {
 
     func fingerprint(_ full: String) -> FileFingerprint {
         let f = fs.fingerprint(full)
-        return FileFingerprint(path: full, exists: f.exists, size: f.size, modified: f.modified, inode: f.inode)
+        return FileFingerprint(path: full, exists: f.exists, size: f.size, modified: f.modified, inode: f.inode,
+                               contentHash: FileFingerprint.contentHash(of: full, size: f.size, fs: fs))
     }
 
     /// A hidden temporary name next to `final`, so a failed write never leaves a half file.
