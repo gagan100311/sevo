@@ -117,6 +117,14 @@ final class WebLookupCenter: ObservableObject {
             return Lookup(query: query, provider: "", results: [], error: WebLookupError.disabled.description)
         }
         let taskId = UUID().uuidString.lowercased()
+        // Receipts reference tasks(id), so the task row must exist before the executor writes one.
+        try? await store?.insert(TaskRecord(id: taskId, createdAt: Date().timeIntervalSince1970, input: text, inputMode: "text", status: .running))
+        let result = await run(query: query, provider: provider, taskId: taskId, service: service)
+        try? await store?.updateStatus(taskId: taskId, to: result.error == nil ? .succeeded : .failed, at: Date().timeIntervalSince1970)
+        return result
+    }
+
+    private func run(query: String, provider: String?, taskId: String, service: WebLookupService) async -> Lookup {
         let sink: any ReceiptSink = store.map { $0 as any ReceiptSink } ?? MemoryReceiptSink()
         let executor = StepExecutor(taskId: taskId, tools: WebTools.all(service: service), confirmations: confirmations,
                                     journal: nil, receipts: ReceiptChain(sink: sink))
