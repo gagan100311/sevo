@@ -1,0 +1,27 @@
+# Dependabot version updates. Every dependency is pinned and recorded in
+# third_party/components.json, so CI (scripts/third_party.py --check) fails on a bump
+# until the registry is updated in the same pull request: that is intended.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: swift
+    directories:
+      - /
+      - /Providers/OpInferenceMLX
+      - /Providers/OpInferenceLlama
+      - /Tools/OpEval
+      - /Apps/OpMac
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+  - package-ecosystem: nuget
+    directory: /Apps/OpWin/Shell
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3

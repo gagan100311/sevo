@@ -17,7 +17,7 @@ local disk only. Nothing is downloaded at run time.
 ## Models
 
 Models are not in the repository. Put them in `../models` next to the
-checkout (`SevoByClaude/models`), or set `OP_MODELS_DIR`:
+checkout (for example `~/Projects/models` when the repo is `~/Projects/sevo`), or set `OP_MODELS_DIR`:
 
 ```
 models/mlx/<org>--<repo>/        config.json, model.safetensors, tokenizer files, SOURCE.txt
