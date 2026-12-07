@@ -21,11 +21,10 @@ internal static class SelfTest
          "argumentRoles":{"targets":"control"},"supportsDryRun":false,"editions":["windows"],"permissions":["fileWrite"]}
         """;
 
-    private static string Step(string tool, string origin) => $$"""
-        {"stepId":"1","taskId":"self-test","tool":"{{tool}}","toolVersion":"0.1.0",
-         "arguments":{"targets":{"value":"C:\\Users\\Public\\report.docx","origins":["{{origin}}"]}},
-         "addedBy":["user"],"dependsOn":[]}
-        """;
+    private static string Step(string tool, string origin) =>
+        "{\"stepId\":\"1\",\"taskId\":\"self-test\",\"tool\":\"" + tool + "\",\"toolVersion\":\"0.1.0\"," +
+        "\"arguments\":{\"targets\":{\"value\":\"C:\\\\Users\\\\Public\\\\report.docx\",\"origins\":[\"" + origin + "\"]}}," +
+        "\"addedBy\":[\"user\"],\"dependsOn\":[]}";
 
     public static int Run(string[] args)
     {
