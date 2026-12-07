@@ -29,7 +29,7 @@
       "licence": "MIT",
       "copyright": "Copyright (c) 2024 ml-explore",
       "homepage": "https://github.com/ml-explore/mlx-swift-lm",
-      "usedBy": "Providers/OpInferenceMLX",
+      "usedBy": "Providers/OpInferenceMLX, linked into Apps/OpMac (static)",
       "shipsIn": [
         "mac-app"
       ],
@@ -86,7 +86,7 @@
       "licence": "MIT",
       "copyright": "Copyright (c) 2023 ml-explore",
       "homepage": "https://github.com/ml-explore/mlx-swift",
-      "usedBy": "Providers/OpInferenceMLX",
+      "usedBy": "Providers/OpInferenceMLX, linked into Apps/OpMac (static; Metal kernels shipped as mlx-swift_Cmlx.bundle/default.metallib)",
       "shipsIn": [
         "mac-app"
       ],
@@ -339,7 +339,7 @@
       "licence": "MIT",
       "copyright": "Copyright (c) 2023-2026 The ggml authors",
       "homepage": "https://github.com/ggml-org/llama.cpp",
-      "usedBy": "Providers/OpInferenceLlama (official prebuilt xcframework: libllama, ggml, mtmd)",
+      "usedBy": "Providers/OpInferenceLlama (official prebuilt xcframework: libllama, ggml, mtmd); llama.framework embedded in Apps/OpMac and re-signed with the app identity",
       "shipsIn": [
         "mac-app"
       ],

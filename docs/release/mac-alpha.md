@@ -6,14 +6,16 @@ Plan and runbook for the **direct-download** Mac edition (the App Store edition 
 
 | Piece | How | Where |
 | --- | --- | --- |
-| App bundle | SwiftPM release build wrapped in `Op.app` (menu-bar agent, `LSUIElement`), Apple Silicon only, macOS 26+ | `Apps/OpMac/scripts/make-app.sh` |
+| App bundle | `xcodebuild` release build of the OpMac package wrapped in `Op.app` (menu-bar agent, `LSUIElement`), Apple Silicon only, macOS 26+. `xcodebuild` is needed because `swift build` does not compile MLX's Metal shaders | `Apps/OpMac/scripts/make-app.sh` |
+| Inference runtimes | MLX (mlx-swift, linked statically) with its Metal kernels in `Contents/Resources/mlx-swift_Cmlx.bundle/default.metallib`, where MLX looks first in an app; llama.cpp `b13024` as `Contents/Frameworks/llama.framework`, re-signed with our identity. `OpMac --check-runtimes` loads both without a model; `verify.sh` runs it | `make-app.sh`, `Sources/OpMac/RuntimeCheck.swift` |
+| App icon | Coral palette (graphite `#1A1A1A`, coral `#EC6957`), original artwork: ring and check. Regenerate with `python3 -I Apps/OpMac/Packaging/icon/make_icon.py` (needs Pillow, a build-time tool only) | `Packaging/AppIcon.icns` |
 | Code signing | Developer ID Application certificate, hardened runtime, secure timestamp, signed inside out (never `--deep`). Embedded frameworks are re-signed with our identity, so library validation stays on | `make-app.sh`, `Packaging/OpMac.entitlements` |
 | Entitlements | None. App control uses user grants (Accessibility, System & App Protection Override on macOS 27.3+), not entitlements. No sandbox, because the sandbox blocks app control (docs/feasibility/app-store-sandbox.md) | `Packaging/OpMac.entitlements` |
 | Notarisation | `notarytool` with an App Store Connect API key (CI) or a saved keychain profile (owner's Mac). The app and the DMG are both notarised and stapled, so Gatekeeper accepts them offline | `scripts/notarize.sh` |
 | Installer | Drag-to-Applications DMG, signed and notarised. No .pkg: nothing needs installing outside the app | `scripts/make-dmg.sh` |
 | Updates | Sparkle 2.10.1 (MIT), EdDSA-signed updates and signed feed, gated by Sevo (see below) | `Sources/OpMac/UpdateController.swift`, `scripts/make-appcast.sh` |
 | Login item | `SMAppService.mainApp`, off until the user turns on Settings > General > Open at login | `Sources/OpMac/LoginItem.swift` |
-| Checks | Bundle layout, signature, Developer ID + team, hardened runtime, stapled tickets, Gatekeeper assessment of app and DMG | `scripts/verify.sh` |
+| Checks | Bundle layout (Sparkle, llama.framework, MLX Metal library, icon, no libraries from outside the system or bundle), runtime load check, signature, Developer ID + team, hardened runtime, stapled tickets, Gatekeeper assessment of app and DMG | `scripts/verify.sh` |
 | CI | Tag `mac-vX.Y.Z` builds, signs, notarises and uploads a **draft** GitHub release with the DMG and `appcast.xml`. PRs that touch packaging get an unsigned dry run | `.github/workflows/release-mac.yml` |
 | Models | Not bundled. Downloaded at runtime through NetworkGate, pinned by SHA-256 in the bundled catalogue | unchanged (M4) |
 
@@ -64,6 +66,21 @@ Nothing here can be done from the cloud: it needs your Apple ID, payment and Key
 7. **Make the repository public before the first update ships** (already planned before alpha). Sparkle cannot log in to read a private repo's release files. Alternative if the code must stay private: a separate public repo only for releases.
 8. **Smoke test each release** on your Mac, ideally in a second user account: open the DMG, drag to Applications, open it (no Gatekeeper warning), grant Accessibility / System & App Protection Override, turn on Open at login and log out and in, then install the previous version and check that Sparkle offers and installs the new one. Offline on: "Check for Updates…" must say it's blocked, and Network Activity must show the blocked entry.
 
+## On-Mac runtime check
+CI proves the bundle loads both runtimes under the hardened runtime (ad-hoc signed). A real model run needs a Mac with the models, so run this once after a build (about 10 minutes, mostly the downloads; skip a download if the model is already in `~/Library/Application Support/Op/Models`):
+
+```sh
+cd ~/Projects/SevoByClaude/sevo && git pull
+OP_HARDENED_RUNTIME=1 Apps/OpMac/scripts/make-app.sh && Apps/OpMac/scripts/verify.sh
+B=Apps/OpMac/build/Op.app/Contents/MacOS/OpMac
+$B --download-model qwen3.5-4b-mlx-4bit      # 3 GB, once
+$B --download-model qwen3.5-4b-q4km          # 2.7 GB, once
+$B --infer qwen3.5-4b-mlx-4bit               # expect "ok":true and "tool":"pdf.merge"
+$B --infer qwen3.5-4b-q4km
+```
+
+Each `--infer` prints one JSON line with load and generation times. The same check on a Developer ID build (after the owner to-do) is step 8's smoke test plus these two lines.
+
 ## Costs
 - Apple Developer Program: 99 USD a year (needed for Developer ID and notarisation; there is no free path that avoids Gatekeeper warnings).
 - Notarisation: free with the membership.
@@ -71,8 +88,9 @@ Nothing here can be done from the cloud: it needs your Apple ID, payment and Key
 - GitHub Actions: a signed release takes about 15 to 25 minutes on a macOS runner. On a private repo macOS minutes count 10x against the plan's included minutes; on a public repo they are free. PR dry runs run only when packaging files change.
 
 ## Not done yet
-- **App icon** (`AppIcon.icns`) and DMG background art: needs the product name and design.
-- **Inference runtimes in the bundle**: the app does not link MLX or llama.cpp yet. When it does, `make-app.sh` must copy their frameworks and the MLX Metal library; the signing loop already signs anything in `Contents/Frameworks`.
+- **DMG background art** and a final icon once the product name is chosen (the current icon is a neutral placeholder in the Coral palette).
+- **Runtimes in the UI**: the bundle carries and loads both runtimes, but the Quick Panel does not call a model yet (planner wiring is a later milestone).
+- **x86_64 slice in llama.framework**: the prebuilt framework is universal; thinning it to arm64 would save a few MB.
 - **macOS 27.3 permissions**: if Apple publishes an entitlement for app-control apps, add it to `OpMac.entitlements` (request it from Apple first) and update onboarding copy.
 - **Uninstall** notes for testers (app, `~/Library/Application Support/Op`, login item).
 - **Login item and background scheduler test** on a signed build in /Applications (open item in docs/feasibility).

@@ -21,6 +21,8 @@ on:
       - "Apps/OpMac/Packaging/**"
       - "Apps/OpMac/scripts/**"
       - "Apps/OpMac/Package.swift"
+      - "Apps/OpMac/Package.resolved"
+      - "Providers/*/Package.swift"
       - ".github/workflows/release-mac.yml"
 
 permissions:

@@ -9,6 +9,10 @@ let package = Package(
     platforms: [.macOS("26.0")],
     dependencies: [
         .package(path: "../.."),
+        // Local inference runtimes (M3 providers). The app must be built with xcodebuild
+        // (scripts/make-app.sh): `swift build` compiles but does not produce MLX's Metal library.
+        .package(path: "../../Providers/OpInferenceMLX"),
+        .package(path: "../../Providers/OpInferenceLlama"),
         // Auto-updates for the direct-download edition (Gagan, 2026-12-07). Gated by the app:
         // see UpdateController.swift and docs/network-boundary.md. Pinned; recorded in third_party/.
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
@@ -23,9 +27,15 @@ let package = Package(
                 .product(name: "OpCompute", package: "sevo"),
                 .product(name: "OpSafety", package: "sevo"),
                 .product(name: "OpWeb", package: "sevo"),
+                .product(name: "OpInference", package: "sevo"),
+                .product(name: "OpInferenceMLX", package: "OpInferenceMLX"),
+                .product(name: "OpInferenceLlama", package: "OpInferenceLlama"),
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            swiftSettings: [.swiftLanguageMode(.v5)],
+            // Embedded frameworks (Sparkle, llama) live in Contents/Frameworks. make-app.sh also
+            // adds this rpath if a toolchain leaves it out.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         )
     ]
 )
