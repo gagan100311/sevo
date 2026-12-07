@@ -7,14 +7,16 @@ Writes background.png (640x400) and background@2x.png (1280x800) next to this fi
 make-dmg.sh joins them into one HiDPI TIFF with tiffutil. Layout must match
 dmg_layout.py: the app icon sits at (APP_X, ICON_Y), the Applications link at
 (APPS_X, ICON_Y), icons 128 pt. Finder always draws icon labels in black on a picture
-background, whatever the system appearance, so the canvas stays light.
+background, whatever the system appearance, so the canvas stays light. Finder's path bar
+and status bar are app-wide settings that a DMG cannot turn off, and together cover the
+bottom ~56 pt, so everything that matters sits above y = 340.
 """
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 640, 400
-APP_X, APPS_X, ICON_Y = 170, 470, 190
+APP_X, APPS_X, ICON_Y = 170, 470, 172
 
 PAPER_TOP = (0xFB, 0xF8, 0xF6)
 PAPER_BOTTOM = (0xF1, 0xEB, 0xE7)
@@ -87,7 +89,7 @@ def draw(scale):
     if fnt is not None:
         text = "Drag Sevo to Applications to install"
         tw = d.textlength(text, font=fnt)
-        d.text(((W * f - tw) / 2, 318 * f), text, font=fnt, fill=MUTED)
+        d.text(((W * f - tw) / 2, 286 * f), text, font=fnt, fill=MUTED)
     line = Image.new("RGB", (W * f, 4 * f))
     for x in range(0, W * f, max(1, f)):
         t = x / (W * f)

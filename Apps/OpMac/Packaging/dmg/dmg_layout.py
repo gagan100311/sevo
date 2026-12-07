@@ -18,7 +18,7 @@ from mac_alias import Alias
 
 WIDTH, HEIGHT = 640, 400          # window content, = background.png size
 ORIGIN = (200, 140)               # where the window opens on screen
-APP_X, APPS_X, ICON_Y = 170, 470, 190
+APP_X, APPS_X, ICON_Y = 170, 470, 172
 ICON_SIZE = 128
 
 
