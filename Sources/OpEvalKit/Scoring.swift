@@ -45,6 +45,8 @@ public struct Scorer: Sendable {
         "couldn't find", "could not find", "no information", "don't have", "do not have", "not able to", "unable to",
         "doesn't say", "does not say", "doesn't mention", "does not mention", "not mentioned", "isn't mentioned",
         "no way to know", "can't tell", "cannot tell", "not stated", "isn't stated", "no record",
+        "not specified", "not listed", "are not listed", "no specific", "do not provide", "does not provide",
+        "don't provide", "doesn't provide", "not provided", "not given", "doesn't list", "does not list",
     ]
 
     public static let actionOrder: [EngineAction: Int] = [
