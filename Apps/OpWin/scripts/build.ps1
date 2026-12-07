@@ -41,5 +41,11 @@ if ($core) {
 
 $rid = if ($Arch -eq "ARM64") { "win-arm64" } else { "win-x64" }
 dotnet build (Join-Path $root "Shell\OpWin.csproj") -c $Configuration -r $rid -p:Platform=$Arch "-p:OpBridgeDir=$stage" -o $out
-if ($LASTEXITCODE -ne 0) { throw "dotnet build failed" }
+if ($LASTEXITCODE -ne 0) {
+    # The XAML compiler sometimes reports only "WMC9999" (its message resources fail to load);
+    # its own output.json holds the real error.
+    Get-ChildItem (Join-Path $root "Shell\obj") -Recurse -Filter output.json -ErrorAction SilentlyContinue |
+        ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName }
+    throw "dotnet build failed"
+}
 Write-Host "Built $out\OpWin.exe"
