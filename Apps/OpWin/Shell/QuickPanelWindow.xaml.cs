@@ -40,7 +40,6 @@ public sealed partial class QuickPanelWindow : Window
     private readonly List<(Scope Scope, Border Highlight, TextBlock Shortcut)> _rows = [];
     private Scope? _scope;
     private Stopwatch? _opening;
-    private bool _quitting;
 
     public QuickPanelWindow()
     {
@@ -57,7 +56,6 @@ public sealed partial class QuickPanelWindow : Window
         AppWindow.IsShownInSwitchers = false;
         AppWindow.Closing += (_, e) =>
         {
-            if (_quitting) return;
             e.Cancel = true; // Keep it warm; closing only hides.
             Hide();
         };
@@ -95,12 +93,6 @@ public sealed partial class QuickPanelWindow : Window
     }
 
     public void Hide() => AppWindow.Hide();
-
-    public void CloseForQuit()
-    {
-        _quitting = true;
-        Close();
-    }
 
     /// Centred horizontally, a fifth of the way down the display under the cursor.
     private void Place()

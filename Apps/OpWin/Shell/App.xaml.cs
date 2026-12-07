@@ -75,10 +75,7 @@ public partial class App : Application
     private void Quit()
     {
         _tray?.Dispose();
-        _panel?.CloseForQuit();
-        _workspace?.Close();
-        _about?.Close();
-        // Application.Exit() stalled in headless CI runs with the trimmed Windows App SDK
+        // Closing windows plus Application.Exit() stalled in headless CI runs with the trimmed Windows App SDK
         // packages; nothing is left to save (the core writes each task as it is submitted).
         Environment.Exit(0);
     }
