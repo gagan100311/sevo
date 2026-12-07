@@ -347,6 +347,22 @@
       }
     },
     {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "version": "2.10.1",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2006-2013 Andy Matuschak and the Sparkle contributors",
+      "homepage": "https://github.com/sparkle-project/Sparkle",
+      "usedBy": "Apps/OpMac auto-updates (Sparkle.framework embedded; its XPC services removed). The licence file also covers code Sparkle bundles: bsdiff (BSD-2-Clause), sais-lite (MIT), ed25519 (Zlib), SUSignatureVerifier (BSD-2-Clause). generate_appcast from the same release runs in the release workflow only.",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "sparkle.txt",
+      "match": {
+        "spm": "sparkle"
+      }
+    },
+    {
       "id": "llamafile-sgemm",
       "name": "llamafile sgemm (in ggml)",
       "version": "see llama.cpp b13024",

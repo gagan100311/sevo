@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened runtime entitlements for the direct-download edition (not sandboxed).
+  Empty on purpose: the hardened runtime is on with every protection kept.
+  - App control uses Accessibility / System & App Protection Override, which are user grants
+    (TCC), not entitlements. Apple may add an entitlement for macOS 27.3+; add it here then.
+  - No JIT, unsigned memory or library-validation exceptions: MLX loads precompiled Metal
+    libraries, models are data, and every embedded framework is re-signed with our identity.
+  - Add com.apple.security.automation.apple-events (and NSAppleEventsUsageDescription in
+    Info.plist) only when a tool sends Apple Events to other apps.
+-->
+<plist version="1.0">
+<dict>
+</dict>
+</plist>

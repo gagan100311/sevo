@@ -3,10 +3,28 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var network = NetworkCenter.shared
+    @ObservedObject var updates = UpdateController.shared
+    @ObservedObject var loginItem = LoginItem.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Form {
+            Section("General") {
+                Toggle("Open at login", isOn: Binding(get: { loginItem.isEnabled }, set: { loginItem.set($0) }))
+                if let text = loginItem.statusText {
+                    LabeledContent("Status") {
+                        HStack {
+                            Text(text).foregroundStyle(.secondary)
+                            if loginItem.status == .requiresApproval {
+                                Button("Open Login Items") { loginItem.openSystemSettings() }
+                            }
+                        }
+                    }
+                }
+                if let error = loginItem.error {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
             Section("Quick Panel") {
                 LabeledContent("Shortcut", value: "Option+Space")
                 Picker("Default input", selection: $model.defaultInputMode) {
@@ -32,12 +50,27 @@ struct SettingsView: View {
                 LabeledContent("Telemetry", value: "None")
                 LabeledContent("Local store", value: AppModel.storeURL.path)
             }
+            Section("Updates") {
+                LabeledContent("Version", value: updates.version)
+                if updates.isAvailable {
+                    Toggle("Check for updates automatically (daily)", isOn: Binding(
+                        get: { updates.automaticallyChecks }, set: { updates.automaticallyChecks = $0 }))
+                    LabeledContent("Network", value: "Blocked while Offline is on; each check is in Network Activity")
+                    if let result = updates.lastResult {
+                        LabeledContent("Last check", value: result)
+                    }
+                    Button("Check for Updates…") { updates.checkForUpdates() }
+                } else {
+                    LabeledContent("Updates", value: "Not available in this build")
+                }
+            }
             Section("About") {
                 LabeledContent("Licence", value: "Mozilla Public License 2.0")
                 Button("Acknowledgements") { openWindow(id: "acknowledgements") }
             }
         }
         .formStyle(.grouped)
+        .onAppear { loginItem.refresh() }
         .frame(width: 520)
         .padding()
     }

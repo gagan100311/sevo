@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             let model = AppModel.shared
             model.start()
+            UpdateController.shared.start()
             QuickPanelController.shared.prepare(model: model)
             HotKey.shared.register { QuickPanelController.shared.toggle(trigger: .hotKey) }
             if let index = CommandLine.arguments.firstIndex(of: "--download-model"),
@@ -50,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MenuContent: View {
     @ObservedObject var model: AppModel
     @ObservedObject var network = NetworkCenter.shared
+    @ObservedObject var updates = UpdateController.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -64,6 +66,9 @@ struct MenuContent: View {
         }
         Toggle("Offline", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
         SettingsLink { Text("Settings…") }
+        if updates.isAvailable {
+            Button("Check for Updates…") { updates.checkForUpdates() }
+        }
         Button("About and Acknowledgements") {
             openWindow(id: "acknowledgements")
             NSApp.activate()
