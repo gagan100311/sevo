@@ -8,10 +8,31 @@ import OpJournal
 public struct ExecutionPermit: Sendable {
     public let taskId: String
     public let stepId: String
-    init(taskId: String, stepId: String) {
+    /// The approved disclosure for this step, when it sends personal content off the device.
+    /// Network tools pass it to NetworkGate, which checks it with the confirmation manager.
+    public let disclosureId: String?
+    init(taskId: String, stepId: String, disclosureId: String? = nil) {
         self.taskId = taskId
         self.stepId = stepId
+        self.disclosureId = disclosureId
     }
+}
+
+/// What a network tool would send, and where: shown word for word in the confirmation.
+public struct NetworkDisclosure: Sendable, Hashable {
+    public var host: String
+    /// The exact content that leaves the device: "search query: \"…\"".
+    public var payloadSummary: String
+    public init(host: String, payloadSummary: String) {
+        self.host = host
+        self.payloadSummary = payloadSummary
+    }
+}
+
+/// A tool that sends arguments off the device. When an argument carries personal content the
+/// executor asks for a per-action disclosure before running it.
+public protocol NetworkDisclosingTool: ExecutableTool {
+    func disclosure(_ arguments: [String: JSONValue]) async throws -> NetworkDisclosure
 }
 
 /// What a tool returns after running.
@@ -146,8 +167,15 @@ public actor StepExecutor {
             }
         }
 
+        // Would this step send the user's content off the device?
+        var disclosure: NetworkDisclosure?
+        if let sender = tool as? any NetworkDisclosingTool, session.carriesPersonalContent(step) {
+            do { disclosure = try await sender.disclosure(arguments) } catch { return .denied("Could not prepare the request: \(error)", nil) }
+        }
+
         var decision = engine.decide(step: step, tool: def, conditions: StepConditions(
-            journalCaptureFailed: captureProblem != nil, unattended: unattended, skillRiskFloor: skillRiskFloor))
+            journalCaptureFailed: captureProblem != nil, unattended: unattended, skillRiskFloor: skillRiskFloor,
+            disclosesPersonalContent: disclosure != nil))
 
         switch decision.action {
         case .deny:
@@ -160,9 +188,13 @@ public actor StepExecutor {
             break
         }
 
-        let preview: PreviewDiff
+        var preview: PreviewDiff
         do { preview = def.supportsDryRun ? try tool.preview(arguments) : PreviewDiff() } catch {
             return .denied("Preview failed: \(error)", decision)
+        }
+        if let disclosure {
+            preview.changes.append(PreviewChange(.send, ObjectRef(kind: "host", id: disclosure.host, label: disclosure.payloadSummary)))
+            preview.consequences.append("Send \(disclosure.payloadSummary) to \(disclosure.host)")
         }
 
         var usedConfirmation: String?
@@ -211,9 +243,13 @@ public actor StepExecutor {
         }
 
         let result: ToolResult
+        let disclosureId = disclosure == nil ? nil : usedConfirmation
+        if let disclosure, let disclosureId { await confirmations.beginDisclosure(disclosureId, host: disclosure.host) }
         do {
-            result = try await tool.run(arguments, permit: ExecutionPermit(taskId: session.taskId, stepId: stepId))
+            result = try await tool.run(arguments, permit: ExecutionPermit(taskId: session.taskId, stepId: stepId, disclosureId: disclosureId))
+            if let disclosureId { await confirmations.endDisclosure(disclosureId) }
         } catch {
+            if let disclosureId { await confirmations.endDisclosure(disclosureId) }
             if !journalIds.isEmpty { try? await journal?.seal(taskId: session.taskId, stepId: stepId) }
             let receipt = try await appendReceipt(step: step, def: def, decision: decision, started: started, outcome: .failed,
                                                   confirmationId: usedConfirmation, preview: preview, journalIds: journalIds,

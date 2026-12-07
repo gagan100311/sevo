@@ -22,6 +22,13 @@ public actor NetworkGate {
         self.policy = policy; self.transport = transport; self.log = log; self.clock = clock
     }
 
+    /// Checks that a request's `disclosureId` is an approved disclosure for its host (the safety
+    /// engine's confirmation manager). Without one, requests carrying user content are refused.
+    private var disclosureVerifier: (@Sendable (_ id: String, _ host: String) async -> Bool)?
+    public func setDisclosureVerifier(_ verifier: (@Sendable (_ id: String, _ host: String) async -> Bool)?) {
+        disclosureVerifier = verifier
+    }
+
     public var isOffline: Bool { policy.offline }
     public func setOffline(_ offline: Bool) { policy.offline = offline }
     public func update(_ change: @Sendable (inout NetworkPolicy) -> Void) { change(&policy) }
@@ -65,6 +72,14 @@ public actor NetworkGate {
             if case .block(let reason) = policy.evaluate(current) {
                 await log.record(entry(.blocked, detail: reason.rawValue))
                 throw NetworkBlocked(reason: reason, host: host)
+            }
+            if current.carriesUserContent {
+                let approved: Bool
+                if let verify = disclosureVerifier, let id = current.disclosureId { approved = await verify(id, host) } else { approved = false }
+                if !approved {
+                    await log.record(entry(.blocked, detail: BlockReason.disclosureNotApproved.rawValue))
+                    throw NetworkBlocked(reason: .disclosureNotApproved, host: host)
+                }
             }
             let response: NetworkResponse
             let received: Int

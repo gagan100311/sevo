@@ -1,6 +1,7 @@
 import Foundation
 import OpCore
 import OpNetwork
+import OpSafety
 
 /// One search hit. Everything in it came from the web: the safety engine treats it as untrusted.
 public struct WebResult: Sendable, Hashable, Codable {
@@ -66,7 +67,11 @@ public protocol WebSearchProvider: Sendable {
     var displayName: String { get }
     /// The hosts this provider may reach. NetworkGate enforces them.
     var domains: [String] { get }
-    func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator) async throws -> [WebResult]
+    /// The host a search request goes to, named in disclosures.
+    var requestHost: String { get }
+    /// `disclosureId` is set when the query carries personal content and the user approved
+    /// sending it; the request is then marked as carrying user content.
+    func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator, disclosureId: String?) async throws -> [WebResult]
     func read(_ url: URL, gate: NetworkGate, initiator: Initiator) async throws -> WebPage
     /// True when `url` is a page this provider can read (right host, right shape).
     func canRead(_ url: URL) -> Bool
@@ -76,6 +81,13 @@ public protocol WebSearchProvider: Sendable {
 
 extension WebSearchProvider {
     public var hasCredentials: Bool { true }
+
+    func searchRequest(_ url: URL, method: HTTPMethod = .get, initiator: Initiator, purpose: String, headers: [String: String],
+                       body: Data? = nil, query: String, disclosureId: String?) -> NetworkRequest {
+        NetworkRequest(url, method: method, initiator: initiator, purpose: purpose, headers: headers, body: body,
+                       payloadSummary: WebLookupService.payloadSummary(query),
+                       carriesUserContent: disclosureId != nil, disclosureId: disclosureId)
+    }
     public var initiator: Initiator { .app(feature: WebLookupService.feature(for: id)) }
 }
 
@@ -129,6 +141,12 @@ public actor WebLookupService {
 
     public static func feature(for providerId: String) -> String { "webLookup.\(providerId)" }
 
+    /// Lets the gate accept requests carrying personal content only with a disclosure the user
+    /// approved in `confirmations`.
+    public static func connect(_ gate: NetworkGate, to confirmations: ConfirmationManager) async {
+        await gate.setDisclosureVerifier { id, host in await confirmations.isApprovedDisclosure(id, host: host) }
+    }
+
     public var isEnabled: Bool { !enabled.isEmpty }
 
     /// The first enabled provider in registration order: the default for `web.search`.
@@ -177,14 +195,24 @@ public actor WebLookupService {
         return q
     }
 
-    public func search(_ rawQuery: String, provider providerId: String? = nil, limit: Int = 3) async throws -> (provider: String, results: [WebResult]) {
+    public func search(_ rawQuery: String, provider providerId: String? = nil, limit: Int = 3,
+                       disclosureId: String? = nil) async throws -> (provider: String, results: [WebResult]) {
         let p = try provider(providerId)
         let query = try Self.normalizedQuery(rawQuery)
         try spend()
-        let results = try await p.search(query, limit: min(max(1, limit), Self.maxResults), gate: gate, initiator: p.initiator)
+        let results = try await p.search(query, limit: min(max(1, limit), Self.maxResults), gate: gate, initiator: p.initiator,
+                                         disclosureId: disclosureId)
         ledger.record(results, provider: p.id)
         return (p.id, results)
     }
+
+    /// What a search would send and where, for the disclosure confirmation.
+    public func disclosure(query rawQuery: String, provider providerId: String? = nil) throws -> (host: String, payloadSummary: String) {
+        let p = try provider(providerId)
+        return (p.requestHost, Self.payloadSummary(try Self.normalizedQuery(rawQuery)))
+    }
+
+    public static func payloadSummary(_ query: String) -> String { "search query: \"\(query)\"" }
 
     public func read(_ rawURL: String) async throws -> WebPage {
         guard let providerId = ledger.provider(for: rawURL), let url = URL(string: rawURL) else {

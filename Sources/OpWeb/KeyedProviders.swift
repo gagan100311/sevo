@@ -104,11 +104,13 @@ public struct BraveProvider: WebSearchProvider {
         var web: Web?
     }
 
-    public func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator) async throws -> [WebResult] {
+    public var requestHost: String { "api.search.brave.com" }
+
+    public func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator, disclosureId: String?) async throws -> [WebResult] {
         guard let key = keys.key(for: id), !key.isEmpty else { throw WebLookupError.missingKey(id) }
-        let request = NetworkRequest(searchURL(query, limit: limit), initiator: initiator, purpose: "Search the web (Brave)",
-                                     headers: ["X-Subscription-Token": key, "Accept": "application/json"],
-                                     payloadSummary: "search query: \"\(query)\"")
+        let request = searchRequest(searchURL(query, limit: limit), initiator: initiator, purpose: "Search the web (Brave)",
+                                    headers: ["X-Subscription-Token": key, "Accept": "application/json"],
+                                    query: query, disclosureId: disclosureId)
         let response = try await gate.send(request)
         try WebText.check(response)
         guard let answer = try? JSONDecoder().decode(Answer.self, from: response.body) else { throw WebLookupError.unreadableResponse }
@@ -142,12 +144,14 @@ public struct KagiProvider: WebSearchProvider {
         (try? JSONSerialization.data(withJSONObject: ["query": query, "limit": limit], options: [.sortedKeys])) ?? Data()
     }
 
-    public func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator) async throws -> [WebResult] {
+    public var requestHost: String { "kagi.com" }
+
+    public func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator, disclosureId: String?) async throws -> [WebResult] {
         guard let key = keys.key(for: id), !key.isEmpty else { throw WebLookupError.missingKey(id) }
-        let request = NetworkRequest(Self.endpoint, method: .post, initiator: initiator, purpose: "Search the web (Kagi)",
-                                     headers: ["Authorization": "Bearer \(key)", "Content-Type": "application/json",
-                                               "Accept": "application/json"],
-                                     body: body(query, limit: limit), payloadSummary: "search query: \"\(query)\"")
+        let request = searchRequest(Self.endpoint, method: .post, initiator: initiator, purpose: "Search the web (Kagi)",
+                                    headers: ["Authorization": "Bearer \(key)", "Content-Type": "application/json",
+                                              "Accept": "application/json"],
+                                    body: body(query, limit: limit), query: query, disclosureId: disclosureId)
         let response = try await gate.send(request)
         try WebText.check(response)
         guard let answer = try? JSONDecoder().decode(Answer.self, from: response.body) else { throw WebLookupError.unreadableResponse }

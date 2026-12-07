@@ -9,6 +9,7 @@ public enum BlockReason: String, Sendable, Codable, Hashable {
     case initiatorHasNoNetwork
     case userContentWithoutDisclosure
     case tooManyRedirects
+    case disclosureNotApproved
 }
 
 public enum PolicyDecision: Sendable, Hashable {

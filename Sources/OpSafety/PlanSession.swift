@@ -81,6 +81,27 @@ public struct PlanSession: Sendable {
         }
     }
 
+    /// Origins whose content is the user's own (files, mail, connector data). Clipboard and
+    /// selected text are attached as `localFile` until they get origins of their own.
+    public static let personalOrigins: Set<Origin> = [.localFile, .email, .mcpClient]
+
+    /// True when the task has read personal content, so anything the model writes from now on
+    /// may repeat it.
+    public var sawPersonalContent: Bool {
+        untrustedTexts.contains { Self.personalOrigins.contains($0.origin) }
+            || outputs.values.contains { !Self.personalOrigins.isDisjoint(with: $0.origins) }
+    }
+
+    /// True when an argument of `step` carries personal content: it refers to a file (or mail)
+    /// output, or the model wrote it after the task read personal content. The user's own typed
+    /// words, planned before anything was read, do not count.
+    public func carriesPersonalContent(_ step: PlanStep) -> Bool {
+        step.arguments.values.contains { argument in
+            !Self.personalOrigins.isDisjoint(with: argument.origins)
+                || (argument.origins.contains(.model) && sawPersonalContent)
+        }
+    }
+
     /// Fixes the plan explicitly (for example before handing untrusted content to the planner).
     public mutating func fix() { isFixed = true }
 

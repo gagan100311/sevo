@@ -36,6 +36,7 @@ public actor ConfirmationManager {
     private var records: [String: ConfirmationRecord] = [:]
     private var used: Set<String> = []
     private var disclosures: [String: String] = [:] // confirmationId -> host
+    private var active: [String: String] = [:] // confirmationId -> host, while its step runs
 
     public init(lifetime: TimeInterval = ConfirmationManager.defaultLifetime,
                 now: @escaping @Sendable () -> Date = { Date() },
@@ -166,9 +167,19 @@ public actor ConfirmationManager {
     /// True when `id` is an approved, unexpired disclosure for `host`. Used by the network gate.
     public func isApprovedDisclosure(_ id: String, host: String) -> Bool {
         refreshExpiry(id)
+        if let running = active[id] { return running == host.lowercased() }
         guard let expected = disclosures[id], expected == host.lowercased(), let record = records[id] else { return false }
         return record.state == .approved
     }
+
+    /// The executor used confirmation `id` (which named this disclosure) to run its step: the gate
+    /// may let the step's requests to `host` carry personal content until `endDisclosure`.
+    public func beginDisclosure(_ id: String, host: String) {
+        guard used.contains(id) else { return }
+        active[id] = host.lowercased()
+    }
+
+    public func endDisclosure(_ id: String) { active.removeValue(forKey: id) }
 
     // MARK: Helpers
 

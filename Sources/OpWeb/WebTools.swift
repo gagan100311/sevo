@@ -29,7 +29,7 @@ enum WebToolSupport {
 /// Searches the web with an enabled provider. Level 0 read: no confirmation for the user's own
 /// words. The output has origin `web`, so the plan is fixed before it runs and anything taken
 /// from it into a control argument escalates.
-public struct WebSearchTool: ExecutableTool {
+public struct WebSearchTool: NetworkDisclosingTool {
     let service: WebLookupService
     public init(service: WebLookupService) { self.service = service }
 
@@ -46,9 +46,15 @@ public struct WebSearchTool: ExecutableTool {
     public func preview(_ args: [String: JSONValue]) throws -> PreviewDiff { PreviewDiff() }
     public func journalTargets(_ args: [String: JSONValue]) throws -> [JournalTarget] { [] }
 
+    public func disclosure(_ args: [String: JSONValue]) async throws -> NetworkDisclosure {
+        let d = try await service.disclosure(query: WebToolSupport.string(args, "query") ?? "", provider: WebToolSupport.string(args, "provider"))
+        return NetworkDisclosure(host: d.host, payloadSummary: d.payloadSummary)
+    }
+
     public func run(_ args: [String: JSONValue], permit: ExecutionPermit) async throws -> ToolResult {
         guard let query = WebToolSupport.string(args, "query") else { throw WebLookupError.emptyQuery }
-        let (provider, results) = try await service.search(query, provider: WebToolSupport.string(args, "provider"))
+        let (provider, results) = try await service.search(query, provider: WebToolSupport.string(args, "provider"),
+                                                           disclosureId: permit.disclosureId)
         let list: [JSONValue] = results.map {
             .object(["title": .string($0.title), "url": .string($0.url), "source": .string($0.source), "snippet": .string($0.snippet)])
         }

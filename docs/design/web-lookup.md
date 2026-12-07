@@ -1,4 +1,4 @@
-# Web lookup with sourced summaries: design (draft for owner review)
+# Web lookup with sourced summaries: design (approved 2026-12-07)
 
 Owner decision (2026-12-07): build this right after M5. It covers questions that need facts the local model doesn't have. Results are untrusted content to the safety engine. A larger model stays with the pending providers decision.
 
@@ -57,3 +57,11 @@ Proposal: ship **Wikipedia on by default once web lookup is enabled**, plus **br
 | 3 | Disclosure confirmations wired into NetworkGate (`isApprovedDisclosure`) | Gate and executor tests |
 | 4 | Sourced answer card in the Quick Panel; Settings toggle and first-use screen | Run on the owner's Mac |
 | 5 | 25 web eval tasks with recorded results; prompt rules for citing | Eval run on the owner's Mac |
+
+## As built (steps 1 to 3)
+- **Module `OpWeb`.** `WebSearchProvider` protocol; `WebLookupService` (off until a provider is enabled, keeps the gate allowlist in step, 20 requests a minute, per-task result ledger); `web.search` and `web.read` tools.
+- **Wikipedia** uses the MediaWiki Action API (`/w/api.php`, one request per search with intro extracts), not the RESTBase `rest_v1` routes Wikimedia is retiring. User-Agent names Sevo and the repository.
+- **Brave** (`GET res/v1/web/search`, `X-Subscription-Token`) and **Kagi** (`POST api/v1/search`, Bearer key) use the user's key from the Keychain (service `app.sevo.op.web-lookup`, this device only). A keyed provider can't be enabled without a key.
+- **`web.read` reads Wikipedia pages only.** Brave and Kagi results live on arbitrary hosts outside the fixed allowlist, so for them the answer comes from snippets. Following a result URL is a control argument from web output, so it asks first (R007).
+- **Disclosure.** A query counts as carrying personal content when it refers to a file (or mail) output, or when the model wrote it after the task read personal content. The user's own words, planned before anything was read, never prompt. Such a step escalates to Level 2 under the new invariant rule R012 (recovery irreversible), and the confirmation shows `Send search query: "…" to <host>`. Clipboard and selection are attached as `localFile` text until they get origins of their own.
+- **`ExecutableTool.run` is async** so network tools can await the gate.

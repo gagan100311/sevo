@@ -52,9 +52,12 @@ public struct WikipediaProvider: WebSearchProvider {
                 URLQueryItem(name: "redirects", value: "1")])
     }
 
-    public func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator) async throws -> [WebResult] {
-        let response = try await gate.send(request(searchURL(query, limit: limit), initiator: initiator,
-                                                   purpose: "Search Wikipedia", payload: "search query: \"\(query)\""))
+    public var requestHost: String { host }
+
+    public func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator, disclosureId: String?) async throws -> [WebResult] {
+        let response = try await gate.send(searchRequest(searchURL(query, limit: limit), initiator: initiator, purpose: "Search Wikipedia",
+                                                         headers: ["User-Agent": Self.userAgent, "Accept": "application/json"],
+                                                         query: query, disclosureId: disclosureId))
         let pages = try Self.pages(response)
         return pages.compactMap { page in
             guard let url = page.fullurl, let parsed = URL(string: url), canRead(parsed) else { return nil }
