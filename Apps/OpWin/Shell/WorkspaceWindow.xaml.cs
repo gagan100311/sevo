@@ -16,9 +16,9 @@ public sealed partial class WorkspaceWindow : Window
         var reply = CoreBridge.Recent();
         if (!reply.Ok)
         {
-            Status.Text = reply.Error ?? "Could not read tasks.";
+            StatusText.Text = reply.Error ?? "Could not read tasks.";
             return;
         }
-        Tasks.ItemsSource = reply["tasks"].EnumerateArray().Select(TaskItem.From).ToList();
+        TaskList.ItemsSource = reply["tasks"].EnumerateArray().Select(TaskItem.From).ToList();
     }
 }
