@@ -42,11 +42,14 @@ not legal advice.
    which would have pulled AI, ML (ONNX Runtime), Widgets and Search into the app. WinUI
    brings InteractiveExperiences (same Microsoft terms) and the WebView2 SDK (BSD-3-Clause,
    recorded).
-3. **Swift runtime DLLs.** `Apps/OpWin/scripts/build.ps1` copies every DLL in the
-   toolchain's runtime folder, test frameworks included (XCTest, Testing). PR 5 now ships
-   only the DLLs the bridge imports. Foundation on Windows has ICU (Unicode License v3), libcurl
-   (curl licence), libxml2 (MIT) and zlib built in. Add their full licence texts, with
-   the versions from the release toolchain, to `third_party/licences/`.
+3. **Swift runtime DLLs.** PR 5 ships only the DLLs the bridge imports (no test
+   frameworks). That set includes ICU (Unicode License v3, add its full text with the
+   release toolchain's version) and the Microsoft Visual C++ runtime (msvcp140,
+   vcruntime140, vcruntime140_1). The C++ runtime is Distributable Code under the
+   Visual Studio licence terms: ship it unmodified, and cover it in the same end-user
+   terms as the Windows App SDK (or install the VC++ Redistributable instead).
+   FoundationNetworking and FoundationXML are not shipped, so libcurl, libxml2 and zlib
+   are not distributed.
 4. **.NET.** The shell is not self-contained for .NET, so users need the .NET 10 Desktop
    Runtime. If that changes, add the .NET runtime's third-party notices. Record whatever
    the `net10.0-windows` build copies next to the exe (for example `WinRT.Runtime.dll`

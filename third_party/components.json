@@ -16,7 +16,8 @@
   ],
   "reviewedProprietary": {
     "LicenseRef-Microsoft-WindowsAppSDK": "Redistributable under section 3 of Microsoft's terms (unmodified, inside our app, end-user terms must protect it). See docs/licensing-review.md.",
-    "LicenseRef-Microsoft-SDK-BuildTools": "Build-time only; nothing from it is redistributed."
+    "LicenseRef-Microsoft-SDK-BuildTools": "Build-time only; nothing from it is redistributed.",
+    "LicenseRef-Microsoft-VCRedist": "Visual C++ runtime DLLs are Distributable Code under the Visual Studio licence terms (app-local copy, unmodified, inside our app; end-user terms must protect it). See docs/licensing-review.md."
   },
   "components": [
     {
@@ -452,7 +453,7 @@
     },
     {
       "id": "swift-windows-runtime",
-      "name": "Swift runtime and Foundation for Windows (with ICU, libcurl, libxml2, zlib)",
+      "name": "Swift runtime and Foundation for Windows (with ICU)",
       "version": "Swift 6.2.4 toolchain",
       "licence": "Apache-2.0 WITH Swift-exception",
       "copyright": "Copyright (c) 2014 - 2025 Apple Inc. and the Swift project authors",
@@ -462,7 +463,20 @@
         "windows-app"
       ],
       "licenceFile": "swift-windows-runtime.txt",
-      "manual": "Copied from the toolchain, not declared in a manifest; versions to be confirmed at packaging."
+      "manual": "Copied from the toolchain by scripts/build.ps1 (PE import walk), not declared in a manifest."
+    },
+    {
+      "id": "microsoft-vc-runtime",
+      "name": "Microsoft Visual C++ runtime (msvcp140, vcruntime140, vcruntime140_1)",
+      "version": "from the Swift 6.2.4 toolchain",
+      "licence": "LicenseRef-Microsoft-VCRedist",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "homepage": "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files",
+      "usedBy": "Swift runtime on Windows (copied next to OpWin.exe by scripts/build.ps1)",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "manual": "Copied from the Swift toolchain's runtime folder. Microsoft recommends the VC++ Redistributable installer; app-local copies are allowed as Distributable Code."
     },
     {
       "id": "model-qwen3.5-4b",
