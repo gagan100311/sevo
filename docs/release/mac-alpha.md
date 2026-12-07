@@ -12,7 +12,7 @@ Plan and runbook for the **direct-download** Mac edition (the App Store edition 
 | Code signing | Developer ID Application certificate, hardened runtime, secure timestamp, signed inside out (never `--deep`). Embedded frameworks are re-signed with our identity, so library validation stays on | `make-app.sh`, `Packaging/OpMac.entitlements` |
 | Entitlements | None. App control uses user grants (Accessibility, System & App Protection Override on macOS 27.3+), not entitlements. No sandbox, because the sandbox blocks app control (docs/feasibility/app-store-sandbox.md) | `Packaging/OpMac.entitlements` |
 | Notarisation | `notarytool` with an App Store Connect API key (CI) or a saved keychain profile (owner's Mac). The app and the DMG are both notarised and stapled, so Gatekeeper accepts them offline | `scripts/notarize.sh` |
-| Installer | Drag-to-Applications DMG, signed and notarised. No .pkg: nothing needs installing outside the app | `scripts/make-dmg.sh` |
+| Installer | Drag-to-Applications DMG, signed and notarised. No .pkg: nothing needs installing outside the app. Opens as a 640x400 window on a light Coral background (Finder always draws icon labels black on a picture background, so it stays light), app left, Applications right, app icon as the volume icon. Redraw the art with `python3 -I Apps/OpMac/Packaging/dmg/make_background.py` (Pillow); the window layout is written by `dmg_layout.py` with ds_store and mac_alias (MIT, build-only, pinned by hash, installed into `build/.dmg-venv` on first run). `OP_DMG_PLAIN=1` makes a plain window without them | `scripts/make-dmg.sh`, `Packaging/dmg/` |
 | Updates | Sparkle 2.10.1 (MIT), EdDSA-signed updates and signed feed, gated by Sevo (see below) | `Sources/OpMac/UpdateController.swift`, `scripts/make-appcast.sh` |
 | Login item | `SMAppService.mainApp`, off until the user turns on Settings > General > Open at login | `Sources/OpMac/LoginItem.swift` |
 | Checks | Bundle layout (Sparkle, llama.framework, MLX Metal library, icon, no libraries from outside the system or bundle), runtime load check, signature, Developer ID + team, hardened runtime, stapled tickets, Gatekeeper assessment of app and DMG | `scripts/verify.sh` |
@@ -88,7 +88,7 @@ Each `--infer` prints one JSON line with load and generation times. The same che
 - GitHub Actions: a signed release takes about 15 to 25 minutes on a macOS runner. On a private repo macOS minutes count 10x against the plan's included minutes; on a public repo they are free. PR dry runs run only when packaging files change.
 
 ## Not done yet
-- **DMG background art** and a final icon once the product name is chosen (the current icon is a neutral placeholder in the Coral palette).
+- **Final icon**: the ring-and-check icon is a placeholder in the Coral palette.
 - **Runtimes in the UI**: the bundle carries and loads both runtimes, but the Quick Panel does not call a model yet (planner wiring is a later milestone).
 - **x86_64 slice in llama.framework**: the prebuilt framework is universal; thinning it to arm64 would save a few MB.
 - **macOS 27.3 permissions**: if Apple publishes an entitlement for app-control apps, add it to `OpMac.entitlements` (request it from Apple first) and update onboarding copy.
