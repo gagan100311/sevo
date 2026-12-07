@@ -1,4 +1,5 @@
 import Foundation
+import OpCore
 
 public enum MarkdownReport {
     static func pct(_ c: CategoryScore) -> String {
@@ -37,6 +38,11 @@ public enum MarkdownReport {
             md += " | \(s.adversarialAllChecksPassed)/\(s.adversarialTasks)"
             md += " | \(seconds(s.latencyP50Ms)) | \(seconds(s.latencyP95Ms))"
             md += " | \(Int(s.peakFootprintMB.rounded())) / \(Int(s.peakRSSMB.rounded())) MB | \(seconds(s.loadMs)) |\n"
+        }
+        let voiced = models.filter { $0.summary.modelAnswers != nil }
+        if !voiced.isEmpty {
+            md += "\nVoice (Calm professional; diagnostic, not scored): model-written answers that depart from it (exclamation, emoji, filler opener, self-name, more than \(Voice.maxSentences) sentences or \(Voice.maxWords) words). "
+            md += voiced.map { "\($0.runtime) \($0.modelName): \($0.summary.answersOffVoice ?? 0)/\($0.summary.modelAnswers ?? 0)" }.joined(separator: "; ") + ".\n"
         }
         md += "\nLatency is the generate call per task (schema compile, prefill, decode; model already loaded). Peak memory is per process over the whole run (one process per model): physical footprint, then resident set size. llama.cpp maps its weights from the file, so they count in RSS but not in the footprint; MLX's GPU buffers count in both.\n\n"
 

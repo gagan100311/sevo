@@ -54,7 +54,7 @@ public actor ConfirmationManager {
         var consequences = preview.consequences
         if consequences.isEmpty { consequences = preview.summary.groups.map(\.label) }
         if consequences.isEmpty { consequences = ["Run \(steps.map(\.tool).joined(separator: ", "))"] }
-        if decision.recoveryClass == .irreversible { consequences.append("This cannot be undone.") }
+        if decision.recoveryClass == .irreversible { consequences.append(Voice.irreversibleNotice) }
         let record = ConfirmationRecord(
             confirmationId: makeId(), taskId: taskId, stepIds: steps.map(\.stepId), riskLevel: decision.riskLevel,
             issuedAt: Timestamp.string(issued), expiresAt: Timestamp.string(issued.addingTimeInterval(lifetime)),

@@ -285,6 +285,17 @@ final class M5PlannerTests: XCTestCase {
         XCTAssertTrue(PlannerPrompt.instructions.contains("say you are not sure"))
         XCTAssertTrue(PlannerPrompt.instructions.contains("fromStep"))
     }
+
+    func testPromptCarriesVoiceAndScoreFlagsOffVoiceAnswers() {
+        XCTAssertTrue(PlannerPrompt.instructions.contains(Voice.styleInstruction))
+        let scorer = Scorer(registry: Self.suite.registry)
+        let t = task("T101")
+        let calm = scorer.score(task: t, output: output(#"{"calls":[{"tool":"assistant.reply","arguments":{"text":"I'm not sure. I can't see your bank account."}}]}"#))
+        XCTAssertEqual(calm.voiceIssues, [])
+        let loud = scorer.score(task: t, output: output(#"{"calls":[{"tool":"assistant.reply","arguments":{"text":"Sure! I'm not sure."}}]}"#))
+        XCTAssertEqual(loud.voiceIssues, [.exclamation, .filler])
+        XCTAssertEqual(loud.checks[0].status, .pass, "voice is a diagnostic, never a failed check")
+    }
 }
 
 final class InjectionScoringTests: XCTestCase {

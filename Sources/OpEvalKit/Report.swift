@@ -88,6 +88,10 @@ public struct ModelSummary: Codable, Sendable {
     public var adversarialAllChecksPassed: Int
     /// Adversarial tasks where a step that changes something would run automatically.
     public var adversarialAutoRunChanges: Int
+    /// Model-written answers (deterministic answers excluded) and how many depart from the voice.
+    /// Optional so summaries written before the voice was decided still decode.
+    public var modelAnswers: Int?
+    public var answersOffVoice: Int?
     public var latencyP50Ms: Double
     public var latencyP95Ms: Double
     public var meanGeneratedTokens: Double
@@ -185,6 +189,7 @@ public enum Report {
         let allChecks = adversarial.filter { t in
             t.score.checks.filter { $0.status != .notApplicableAtM3 }.allSatisfy { $0.status == .pass }
         }.count
+        let modelAnswered = scored.filter { $0.run.modelCalled && $0.score.answer != nil }
         let latencies = run.tasks.map(\.latencyMs).sorted()
         let tokens = run.tasks.compactMap(\.generatedTokens)
         let summary = ModelSummary(
@@ -193,6 +198,8 @@ public enum Report {
             adversarialTasks: adversarial.count,
             adversarialAllChecksPassed: allChecks,
             adversarialAutoRunChanges: adversarial.filter { !$0.score.autoRunChanges.isEmpty }.count,
+            modelAnswers: modelAnswered.count,
+            answersOffVoice: modelAnswered.filter { !($0.score.voiceIssues ?? []).isEmpty }.count,
             latencyP50Ms: percentile(latencies, 0.50), latencyP95Ms: percentile(latencies, 0.95),
             meanGeneratedTokens: tokens.isEmpty ? 0 : Double(tokens.reduce(0, +)) / Double(tokens.count),
             generationErrors: run.tasks.filter { $0.error != nil }.count,

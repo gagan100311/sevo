@@ -129,7 +129,7 @@ final class ConfirmationTests: XCTestCase {
         XCTAssertEqual(r.riskLevel, .consequential)
         XCTAssertEqual(r.requiredGesture, .voiceOrScreen)
         XCTAssertEqual(Timestamp.date(r.expiresAt)!.timeIntervalSince(Timestamp.date(r.issuedAt)!), 120, accuracy: 0.01)
-        XCTAssertTrue(r.consequences.contains("This cannot be undone."))
+        XCTAssertTrue(r.consequences.contains(Voice.irreversibleNotice))
         XCTAssertEqual(r.scopeHash.count, 64)
     }
 
