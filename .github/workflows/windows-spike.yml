@@ -2,6 +2,17 @@ name: Windows feasibility spike
 
 on:
   workflow_dispatch:
+  # Pull requests run it only when the PDF engine or the file tools change (they must build on Windows).
+  pull_request:
+    paths:
+      - "Sources/CQPDFVendored/**"
+      - "Sources/CJPEGVendored/**"
+      - "Sources/CZlibVendored/**"
+      - "Sources/OpDocuments/**"
+      - "Sources/OpTools/**"
+      - "Tests/OpDocumentsTests/**"
+      - "Tests/OpToolsTests/**"
+      - ".github/workflows/windows-spike.yml"
   push:
     branches: [main]
     paths:
@@ -13,6 +24,10 @@ on:
       - "Sources/CSQLiteVendored/**"
       - "Sources/OpJournal/**"
       - "Sources/OpTools/**"
+      - "Sources/OpDocuments/**"
+      - "Sources/CQPDFVendored/**"
+      - "Sources/CJPEGVendored/**"
+      - "Sources/CZlibVendored/**"
       - "Tests/**"
       - "conformance/**"
       - "spikes/windows/**"
@@ -43,6 +58,10 @@ jobs:
           swift build --target OpJournal
           swift build --target OpTools
           swift test --filter "OpCoreTests|OpSafetyTests|OpSkillsTests|OpStorageTests|OpJournalTests"
+      - name: Build and test the PDF engine (bundled qpdf) and the file tools
+        run: |
+          swift build --target OpDocuments
+          swift test --filter "OpDocumentsTests|OpToolsTests"
       - name: Console host calls the safety engine
         working-directory: spikes/windows
         run: swift run OpWinSpike

@@ -74,6 +74,16 @@ def find_deps(root):
         if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(p)), "sqlite3.c")):
             v = re.search(r'#define SQLITE_VERSION\s+"([^"]+)"', open(p).read())
             deps.append(("vendored", "sqlite", v.group(1) if v else None, rel(root, p)))
+    # The PDF engine's vendored sources (qpdf and its dependencies), version from their headers.
+    for name, header, pattern in (
+        ("qpdf", "Sources/CQPDFVendored/include/qpdf/DLL.h", r'define QPDF_VERSION "([^"+]+)"'),
+        ("libjpeg-turbo", "Sources/CJPEGVendored/include/jconfig.h", r"define LIBJPEG_TURBO_VERSION\s+(\S+)"),
+        ("zlib", "Sources/CZlibVendored/include/zlib.h", r'define ZLIB_VERSION "([^"]+)"'),
+    ):
+        p = os.path.join(root, header)
+        if os.path.exists(p):
+            v = re.search(pattern, open(p).read())
+            deps.append(("vendored", name, v.group(1) if v else None, rel(root, p)))
     cat = os.path.join(root, "catalogue", "models.v0.json")
     if os.path.exists(cat):
         for m in json.load(open(cat))["models"]:

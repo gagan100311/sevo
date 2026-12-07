@@ -1,0 +1,5 @@
+module CZlibVendored {
+    // Used only from the qpdf C++ target, which includes it textually.
+    textual header "zlib.h"
+    export *
+}
