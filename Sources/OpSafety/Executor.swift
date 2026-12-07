@@ -49,7 +49,8 @@ public protocol ExecutableTool: Sendable {
     func preview(_ arguments: [String: JSONValue]) throws -> PreviewDiff
     /// What the journal must capture before `run`.
     func journalTargets(_ arguments: [String: JSONValue]) throws -> [JournalTarget]
-    func run(_ arguments: [String: JSONValue], permit: ExecutionPermit) throws -> ToolResult
+    /// Async so tools that reach the network (through NetworkGate) can await; file tools stay synchronous.
+    func run(_ arguments: [String: JSONValue], permit: ExecutionPermit) async throws -> ToolResult
 }
 
 /// What happened when the executor was asked to run a step.
@@ -211,7 +212,7 @@ public actor StepExecutor {
 
         let result: ToolResult
         do {
-            result = try tool.run(arguments, permit: ExecutionPermit(taskId: session.taskId, stepId: stepId))
+            result = try await tool.run(arguments, permit: ExecutionPermit(taskId: session.taskId, stepId: stepId))
         } catch {
             if !journalIds.isEmpty { try? await journal?.seal(taskId: session.taskId, stepId: stepId) }
             let receipt = try await appendReceipt(step: step, def: def, decision: decision, started: started, outcome: .failed,

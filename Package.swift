@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "OpStorage", targets: ["OpStorage"]),
         .library(name: "OpInference", targets: ["OpInference"]),
         .library(name: "OpNetwork", targets: ["OpNetwork"]),
+        .library(name: "OpWeb", targets: ["OpWeb"]),
         // Deterministic answers (calculator, percentages, loans, units, dates): no model.
         .library(name: "OpCompute", targets: ["OpCompute"]),
         // Eval harness logic (tasks, prompt, origins, scoring, reports). No model runtime.
@@ -43,6 +44,7 @@ let package = Package(
         ),
         .target(name: "OpInference", dependencies: ["OpCore"]),
         .target(name: "OpNetwork", dependencies: ["OpCore"]),
+        .target(name: "OpWeb", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpNetwork"]),
         .target(name: "OpCompute"),
         .target(
             name: "OpEvalKit",
@@ -58,6 +60,7 @@ let package = Package(
         .testTarget(name: "OpStorageTests", dependencies: ["OpStorage", "OpCore"]),
         .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),
         .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork", "OpCore"]),
+        .testTarget(name: "OpWebTests", dependencies: ["OpWeb", "OpSafety", "OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
     ]
 )
