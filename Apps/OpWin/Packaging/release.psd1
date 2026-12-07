@@ -8,7 +8,7 @@
 
     # Who distributes the app. Appears in the installer, in Installed apps and as "we" in
     # TERMS.txt. Should match the name on the code-signing certificate once there is one.
-    Publisher    = "The Op developers"
+    Publisher    = "The LTM developers"
 
     # Never change: Windows uses it to recognise upgrades and the uninstall entry.
     AppId        = "0699A507-8E17-4D68-95D1-73835F063E69"
