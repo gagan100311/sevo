@@ -28,8 +28,9 @@ not legal advice.
 1. **Windows App SDK terms** (Microsoft Software License Terms, section 3, for files the
    NuGet package places next to the app):
    - End users must agree to terms that protect Microsoft's code at least as much as
-     Microsoft's own terms do. MPL 2.0 alone doesn't cover this. The Windows installer
-     or first run needs short end-user terms with a "Microsoft components" clause.
+     Microsoft's own terms do. MPL 2.0 alone doesn't cover this. Drafted:
+     `Apps/OpWin/Packaging/TERMS.txt`, shown on the installer's licence page and in About
+     and Acknowledgements (docs/release/windows-alpha.md). Owner review pending.
    - We indemnify Microsoft against claims about our app. That is accepted by
      distributing.
    - Don't modify those files, and don't use Microsoft trademarks in a way that suggests
@@ -50,10 +51,12 @@ not legal advice.
    terms as the Windows App SDK (or install the VC++ Redistributable instead).
    FoundationNetworking and FoundationXML are not shipped, so libcurl, libxml2 and zlib
    are not distributed.
-4. **.NET.** The shell is not self-contained for .NET, so users need the .NET 10 Desktop
-   Runtime. If that changes, add the .NET runtime's third-party notices. Record whatever
-   the `net10.0-windows` build copies next to the exe (for example `WinRT.Runtime.dll`
-   and `Microsoft.Windows.SDK.NET.dll`) once the packaging step exists.
+4. **.NET.** The installer ships the app self-contained, so the .NET 10 runtime (MIT)
+   travels with it and its `ThirdPartyNotices.txt` ships as
+   `DOTNET_THIRD_PARTY_NOTICES.txt`. `WinRT.Runtime.dll` (C#/WinRT, MIT) and
+   `Microsoft.Windows.SDK.NET.dll` (Windows SDK terms, Distributable Code, covered by the
+   Microsoft clause in TERMS.txt) are recorded. Each release's `files.txt` lists every
+   shipped file; check it against the registry when the SDK changes.
 5. **Show the notices.** Done in PR 5: an About and Acknowledgements window shows
    `THIRD_PARTY_NOTICES.md` and `LICENSE`, which `build.ps1` copies next to the exe.
 

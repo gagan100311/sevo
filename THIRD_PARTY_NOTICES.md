@@ -48,6 +48,9 @@ Do not edit it by hand.
 | [SQLite](https://sqlite.org) | 3.54.0 | blessing |
 | [Swift runtime and Foundation for Windows (with ICU)](https://www.swift.org) | Swift 6.2.4 toolchain | Apache-2.0 WITH Swift-exception |
 | [Microsoft Visual C++ runtime (msvcp140, vcruntime140, vcruntime140_1)](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files) | from the Swift 6.2.4 toolchain | LicenseRef-Microsoft-VCRedist |
+| [.NET runtime (Microsoft.NETCore.App)](https://github.com/dotnet/runtime) | 10.0 (from the .NET 10 SDK on the build machine) | MIT |
+| [C#/WinRT runtime (WinRT.Runtime.dll)](https://github.com/microsoft/CsWinRT) | from the .NET 10 Windows SDK targeting pack | MIT |
+| [Windows SDK projection for .NET (Microsoft.Windows.SDK.NET.dll)](https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref) | from the .NET 10 Windows SDK targeting pack | LicenseRef-Microsoft-WindowsSDK |
 | [qpdf](https://qpdf.sourceforge.io) | 12.4.3 | Apache-2.0 |
 | [libjpeg-turbo](https://libjpeg-turbo.org) | 3.2.1 | IJG |
 | [zlib](https://zlib.net) | 1.3.2 | Zlib |
@@ -66,6 +69,7 @@ Do not edit it by hand.
 | [SwiftSyntax](https://github.com/swiftlang/swift-syntax) | 603.0.2 | Apache-2.0 WITH Swift-exception |
 | [Microsoft Windows SDK Build Tools](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools) | 10.0.28000.3231 | LicenseRef-Microsoft-SDK-BuildTools |
 | [Microsoft Windows SDK Build Tools MSIX (via Windows App SDK Base)](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools.MSIX) | 1.7.251221100 | LicenseRef-Microsoft-SDK-BuildTools |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | 6.3+ or 7.x (whatever the build machine has) | LicenseRef-InnoSetup |
 
 ## Licence texts
 
@@ -696,6 +700,64 @@ FoundationEssentials, FoundationInternationalization, _FoundationICU.
 _FoundationICU contains ICU (via swift-foundation-icu): Copyright (c) 2016 and later
 Unicode, Inc. and others. Unicode License v3 (https://www.unicode.org/license.txt).
 FoundationNetworking (libcurl, zlib) and FoundationXML (libxml2) are not shipped.
+```
+
+### .NET runtime (Microsoft.NETCore.App)
+
+Copyright (c) .NET Foundation and Contributors
+
+```text
+The MIT License (MIT)
+
+Copyright (c) .NET Foundation and Contributors
+
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### C#/WinRT runtime (WinRT.Runtime.dll)
+
+Copyright (c) Microsoft Corporation
+
+```text
+    MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
 ```
 
 ### libjpeg-turbo

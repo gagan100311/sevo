@@ -59,4 +59,12 @@ that the caller frees with `op_string_free`.
 - One frosted plate instead of the Mac's separate glass pill and list: a WinUI
   window can't be cut into separate translucent shapes without extra libraries.
 - Network Activity, offline switch, Settings and the model downloader (OpNetwork
-  is not in the bridge yet). Packaging (MSIX), signing and an installer.
+  is not in the bridge yet). Code signing (the installer is built unsigned until a route is
+  chosen), automatic updates, an app icon and MSIX.
+
+## Installer
+`pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0` builds a self-contained, per-user
+Inno Setup installer that shows the end-user terms (`Packaging/TERMS.txt`) before
+installing. CI builds, installs, self-tests and uninstalls it
+(`.github/workflows/release-windows.yml`). Runbook, signing options and owner to-dos:
+`docs/release/windows-alpha.md`.
