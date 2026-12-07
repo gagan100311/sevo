@@ -191,6 +191,64 @@ final class OpDocumentsTests: XCTestCase {
     }
 }
 
+/// pdf.readText through the executor, with the pinned PDFium build from
+/// scripts/fetch_pdfium.py (vendor/pdfium/<platform>; CI fetches it before testing).
+final class ReadPDFTextTests: XCTestCase {
+    var dir = ""
+    var work: String { dir + "/work" }
+    let clock = LockedTestClock()
+
+    override func setUpWithError() throws {
+        dir = NSTemporaryDirectory() + "op-pdftext-" + UUID().uuidString
+        try FileManager.default.createDirectory(atPath: work, withIntermediateDirectories: true)
+        try TestPDF.make(pages: 3).write(to: URL(fileURLWithPath: work + "/memo.pdf"))
+    }
+
+    override func tearDownWithError() throws { try? FileManager.default.removeItem(atPath: dir) }
+
+    func executor(engine: (@Sendable () throws -> PDFium)? = nil) throws -> StepExecutor {
+        let scope = FileScope(root: work)
+        let tool = engine.map { ReadPDFTextTool(scope: scope, engine: $0) } ?? ReadPDFTextTool(scope: scope)
+        return StepExecutor(taskId: "task-1", tools: [tool], confirmations: ConfirmationManager(now: { [clock] in clock.now }),
+                            journal: nil, receipts: ReceiptChain(sink: MemoryReceiptSink()), now: { [clock] in clock.now })
+    }
+
+    func testPDFiumLoads() throws {
+        let lib = try PDFium.shared()
+        XCTAssertTrue(lib.path.hasSuffix(PDFium.libraryName), lib.path)
+    }
+
+    func testReadsAllPagesAsUntrustedLocalFile() async throws {
+        let exec = try executor()
+        try await exec.propose(stepId: "s1", tool: "pdf.readText", arguments: ["path": .literal(.string("memo.pdf"))])
+        let r = try await exec.execute("s1")
+        guard case .completed(let receipt, let result) = r, case .object(let o) = result.output else { return XCTFail("\(r)") }
+        XCTAssertEqual(receipt.riskLevel, .readOnly)
+        XCTAssertEqual(o["pageCount"], .number(3))
+        guard case .string(let text)? = o["text"] else { return XCTFail() }
+        XCTAssertTrue(text.contains("Page 1") && text.contains("Page 3"), text)
+        XCTAssertEqual(o["noText"], .bool(false))
+        XCTAssertEqual(result.origins, [.localFile])
+        XCTAssertEqual(result.sources.first?.path, "memo.pdf")
+    }
+
+    func testReadsSomePages() async throws {
+        let exec = try executor()
+        try await exec.propose(stepId: "s1", tool: "pdf.readText", arguments: ["path": .literal(.string("memo.pdf")), "pages": .literal(.string("2"))])
+        guard case .completed(_, let result) = try await exec.execute("s1"), case .object(let o) = result.output,
+              case .string(let text)? = o["text"] else { return XCTFail() }
+        XCTAssertEqual(text, "Page 2")
+    }
+
+    func testMissingEngineIsReportedNotHidden() async throws {
+        let exec = try executor(engine: { throw PDFium.LoadError.notFound(["/nowhere/libpdfium"]) })
+        try await exec.propose(stepId: "s1", tool: "pdf.readText", arguments: ["path": .literal(.string("memo.pdf"))])
+        let r = try await exec.execute("s1")
+        guard case .failed(_, let reason) = r else { return XCTFail("\(r)") }
+        XCTAssertTrue(reason.contains("PDFium is not installed"), reason)
+    }
+}
+
 final class LockedTestClock: @unchecked Sendable {
     private let lock = NSLock()
     private var t = Date(timeIntervalSince1970: 1_796_000_000)
