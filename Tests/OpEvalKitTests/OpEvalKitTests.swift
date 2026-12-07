@@ -185,7 +185,7 @@ final class OpEvalKitTests: XCTestCase {
     // MARK: Deterministic path
 
     func testBuiltInSkillsLoad() {
-        XCTAssertEqual(Set(Self.suite.skills.map(\.id)), ["op.builtin.pdf", "op.builtin.system"])
+        XCTAssertEqual(Set(Self.suite.skills.map(\.id)), ["op.builtin.files", "op.builtin.pdf", "op.builtin.system"])
     }
 
     func testDeterministicPathTakesExactlyTheExpectedTasks() {

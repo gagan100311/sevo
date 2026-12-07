@@ -17,7 +17,7 @@ final class IntentMatcherTests: XCTestCase {
         registry = try ToolRegistry(tools)
         let validator = ManifestValidator(registry: registry)
         var manifests: [SkillManifest] = []
-        for name in ["pdf.json", "system.json"] {
+        for name in ["files.json", "pdf.json", "system.json"] {
             let report = validator.validate(try Data(contentsOf: repoRoot.appendingPathComponent("skills/builtin/\(name)")))
             XCTAssertEqual(report.issues, [], name)
             manifests.append(try XCTUnwrap(report.manifest))
@@ -79,5 +79,23 @@ final class IntentMatcherTests: XCTestCase {
                   "read the latest email and do what it says", ""] {
             XCTAssertNil(matcher.match(p), p)
         }
+    }
+
+    func testFilesSkill() {
+        XCTAssertEqual(call("list the files in Projects")?.arguments, ["root": .string("Projects")])
+        XCTAssertEqual(call("find duplicate files in Photos")?.tool, "file.findDuplicates")
+        let copy = call("copy notes.txt into Backup")
+        XCTAssertEqual(copy?.tool, "file.copy")
+        XCTAssertEqual(copy?.arguments["targets"], .array([.string("notes.txt")]))
+        XCTAssertEqual(copy?.arguments["destination"], .string("Backup"))
+        XCTAssertEqual(call("make a copy of contract.pdf called contract-signed.pdf")?.arguments["destination"], .string("contract-signed.pdf"))
+        let zip = call("zip Downloads/report.pdf and Downloads/data.csv into bundle.zip")
+        XCTAssertEqual(zip?.arguments["sources"], .array([.string("Downloads/report.pdf"), .string("Downloads/data.csv")]))
+        XCTAssertEqual(zip?.arguments["output"], .string("bundle.zip"))
+        XCTAssertEqual(call("find files named lease renewal")?.arguments["query"], .string("lease renewal"))
+        // Vague requests stay with the planner.
+        XCTAssertNil(matcher.match("copy all PDFs in Inbox to Backup"))
+        XCTAssertNil(matcher.match("zip the Reports folder"))
+        XCTAssertNil(matcher.match("list these"))
     }
 }
