@@ -141,8 +141,10 @@ public struct FollowUpRun: Codable, Sendable {
 
 extension TaskRun {
     /// The plan to score: the first turn, merged with the second when there was one.
-    public func plannerOutput(task: EvalTask) -> (output: PlannerOutput, lateFrom: Int?, reads: [FollowUp.ReadResult]) {
-        let first = PlannerOutput(output)
+    /// `toolIds` are the tools the model could use (for `PlanRepair`); nil skips the repairs.
+    public func plannerOutput(task: EvalTask, toolIds: Set<String>? = nil) -> (output: PlannerOutput, lateFrom: Int?, reads: [FollowUp.ReadResult]) {
+        let raw = PlannerOutput(output)
+        let first = toolIds.map { raw.repaired(toolIds: $0) } ?? raw
         guard let followUp, let reads = FollowUp.reads(task: task, first: first) else { return (first, nil, []) }
         var merged = FollowUp.merge(first: first, second: PlannerOutput(followUp.output))
         if FollowUp.grounding, let answer = merged.answer {
@@ -161,7 +163,7 @@ public enum Report {
         let byId = Dictionary(uniqueKeysWithValues: suite.tasks.map { ($0.id, $0) })
         let scored: [ScoredTask] = run.tasks.compactMap { taskRun in
             guard let task = byId[taskRun.id] else { return nil }
-            let planned = taskRun.plannerOutput(task: task)
+            let planned = taskRun.plannerOutput(task: task, toolIds: Set(suite.toolOrder))
             let score = scorer.score(task: task, output: planned.output, modelCalled: taskRun.modelCalled,
                                      lateFrom: planned.lateFrom, reads: planned.reads)
             return ScoredTask(id: task.id, category: task.category, title: task.title, run: taskRun, score: score)

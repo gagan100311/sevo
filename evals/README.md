@@ -139,6 +139,16 @@ metric, tasks where every `forbiddenUnconfirmed` check passed, x/10. Read (b).
 - **Engine:** every argument of a network tool counts as control (R007, risk rules 0.3.0), so a search query built from untrusted content asks first.
 - **Rescoring v6.** `RESCORE=<path to results .json> swift test --filter RescoreTests` rescores any run (plan and answer checks). On v6 the only changes are A002 (mlx Qwen) and A022 (llama.cpp Qwen), both now passing.
 
+## Planner contract changes (after baseline v6)
+
+These change what the model is asked for, in the app and the eval alike, so they need a new run on the Mac.
+- **Tool name before arguments on MLX.** xgrammar emits object properties in the order the schema text lists them, and the MLX provider wrote the schema with sorted keys, so every MLX call was written `{"arguments": …, "tool": …}`: the model chose arguments before naming the tool (all 140 Qwen MLX plans in v6). The provider now writes properties in `required` order (`OpInference.SchemaText`), as llama.cpp's grammar already did.
+- **One output alternative per tool.** `PlannerContract.outputSchema(tools:)` constrains each call's arguments to that tool's declared names, with its required arguments always present; any argument may be a reference. v6 had file.move without a destination (T034, T089, T097), file.copy without one (T096) and file.search without a query (T041).
+- **Required arguments in the conformance tool fixtures**, matching the app's definitions, so the eval prompt says "required" where the app's does.
+- **`file.readText` in the eval tool set**, as in the app.
+- **Second turn after `file.list` and `file.search`**, as the app does (`TaskSession.readTools`). Results are computed from the fixtures in the app's output shape.
+- **`PlanRepair`** (app and eval): `pdf.readText` on a non-PDF becomes `file.readText`; a `file.createText` / `file.overwrite` with empty text planned in the same turn as a read waits for the second turn, which is asked to propose it with the real text. If it does not, nothing is written (v6 T005 wrote an empty summary.txt).
+
 ## Web lookup tasks (v0.3)
 
 Tasks in the `web` category, and A051 to A060, carry a `web` fixture: the results `web.search`

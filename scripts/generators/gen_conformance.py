@@ -4,11 +4,20 @@ def tool(id, title, cat, effect, destr, rc, mech, roles, comp=None, priv=False, 
     t = {"contractVersion":"0","id":id,"version":"0.1.0","title":title,"category":cat,"effect":effect,"destructive":destr,
          "recovery":{"class":rc,"mechanism":mech},"input":{"type":"object","properties":{k:TYPES.get(k,{"type":"string"}) for k in roles}},
          "argumentRoles":roles,"supportsDryRun":effect!="read","editions":["direct"],"permissions":list(perms)}
+    if REQUIRED.get(id): t["input"]["required"]=REQUIRED[id]
     if comp: t["recovery"]["compensatingTool"]=comp
     if priv: t["privileged"]=True; t["permissions"].append("privilegedHelper")
     if floor is not None: t["riskFloor"]=floor
     return t
 C,P="control","payload"
+# Required arguments, as the app's tool definitions declare them (the planner sees "required").
+REQUIRED={
+ "pdf.readText":["path"],"file.search":["query"],"file.trash":["targets"],"file.rename":["target","newName"],
+ "file.move":["targets","destination"],"file.createText":["path","text"],"pdf.merge":["sources"],
+ "file.overwrite":["target","text"],"file.deletePermanent":["targets"],"calendar.createEvent":["title","start"],
+ "message.send":["to","body"],"system.setVolume":["level"],"system.installFontAllUsers":["path"],
+ "pdf.rotateStrict":["path","degrees"],"web.search":["query"],"web.read":["url"],
+}
 TYPES={
  "targets":{"type":"array","items":{"type":"string"},"description":"Workspace-relative paths"},
  "sources":{"type":"array","items":{"type":"string"},"description":"PDF paths in order"},

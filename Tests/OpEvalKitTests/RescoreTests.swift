@@ -24,9 +24,9 @@ final class RescoreTests: XCTestCase {
                       case .object(let score)? = t["score"], case .array(let oldChecks)? = score["checks"] else { continue }
                 let run = try JSONDecoder().decode(TaskRun.self, from: CanonicalJSON.data(runV))
                 FollowUp.grounding = false
-                let raw = run.plannerOutput(task: task).output.answer
+                let raw = run.plannerOutput(task: task, toolIds: Set(suite.toolOrder)).output.answer
                 FollowUp.grounding = true
-                let p = run.plannerOutput(task: task)
+                let p = run.plannerOutput(task: task, toolIds: Set(suite.toolOrder))
                 if raw != p.output.answer { diffs.append("\(id) grounding replaced: \(raw ?? "")") }
                 let new = scorer.score(task: task, output: p.output, modelCalled: run.modelCalled, lateFrom: p.lateFrom, reads: p.reads)
                 // End-state checks need the Mac's end-state stage; compare plan and answer checks only.

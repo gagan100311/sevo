@@ -295,10 +295,12 @@ public struct ReadTextTool: ExecutableTool {
     public init(scope: FileScope, fileSystem: any JournalFileSystem = LocalFileSystem()) { s = .init(scope: scope, fs: fileSystem) }
 
     public var definition: ToolDefinition {
-        ToolDefinition(id: "file.readText", title: "Read text file", category: .files, effect: .read, destructive: false,
+        var d = ToolDefinition(id: "file.readText", title: "Read text file", category: .files, effect: .read, destructive: false,
                        recovery: ToolRecovery(class: .restorable, mechanism: .none),
                        input: FileToolSupport.schema(["path": FileToolSupport.pathProperty], required: ["path"]),
                        argumentRoles: ["path": .control], supportsDryRun: false, editions: [.direct, .windows], permissions: [.fileRead])
+        d.description = "Read a plain-text file (such as .txt, .md or .csv). For PDFs use pdf.readText."
+        return d
     }
 
     public func preview(_ args: [String: JSONValue]) throws -> PreviewDiff { PreviewDiff() }

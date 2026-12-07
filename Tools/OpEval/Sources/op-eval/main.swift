@@ -41,7 +41,7 @@ let noDeterministic = args.contains("--no-deterministic")
 let noFollowUp = args.contains("--no-follow-up")
 let taskFilter = option("--tasks").map { Set($0.split(separator: ",").map(String.init)) }
 let tasks = suite.tasks.filter { taskFilter?.contains($0.id) ?? true }
-let schema = PlannerPrompt.outputSchema(toolIds: suite.toolOrder)
+let schema = PlannerPrompt.outputSchema(tools: suite.toolOrder.compactMap { suite.registry[$0] })
 let modelsRoot = ProcessInfo.processInfo.environment["OP_MODELS_DIR"].map { URL(fileURLWithPath: $0) }
     ?? repo.appending(path: "../models").standardizedFileURL
 
@@ -152,7 +152,7 @@ func runModel(spec: ModelSpec, out: URL) async {
         let latency = MLXInferenceProvider.ms(ContinuousClock.now - start)
         // Second turn (M5): if the model only asked to read files, give it their text and let it finish.
         var followUp: FollowUpRun?
-        let first = PlannerOutput(g.output)
+        let first = PlannerOutput(g.output).repaired(toolIds: Set(suite.toolOrder))
         if !noFollowUp, let reads = FollowUp.reads(task: task, first: first) {
             let followPrompt = FollowUp.prompt(task: task, suite: suite, first: first, reads: reads)
             let s2 = ContinuousClock.now

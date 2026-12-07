@@ -12,6 +12,7 @@
   "system.setBrightness",
   "system.setDarkMode",
   "reminder.create",
-  "app.open"
+  "app.open",
+  "file.readText"
  ]
 }

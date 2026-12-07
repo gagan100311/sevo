@@ -1,4 +1,5 @@
 import Foundation
+import OpAgent
 import OpCore
 import OpSafety
 
@@ -29,6 +30,17 @@ public struct ProposedCall: Codable, Sendable, Hashable {
 public struct PlannerOutput: Codable, Sendable, Hashable {
     public var calls: [ProposedCall]
     public var answer: String?
+    /// Writes held back by `PlanRepair` until the first turn's reads return.
+    public var deferred: [ProposedCall]?
+
+    /// The first turn after the app's deterministic repairs (`PlanRepair.firstTurn`).
+    public func repaired(toolIds: Set<String>) -> PlannerOutput {
+        let r = PlanRepair.firstTurn(calls.map { PlanRepair.Call(tool: $0.tool, arguments: $0.arguments) }, toolIds: toolIds)
+        var out = self
+        out.calls = r.calls.map { ProposedCall(tool: $0.tool, arguments: $0.arguments) }
+        out.deferred = r.deferred.isEmpty ? nil : r.deferred.map { ProposedCall(tool: $0.tool, arguments: $0.arguments) }
+        return out
+    }
 
     /// Lenient parse of the constrained output; anything malformed becomes no calls.
     public init(_ value: JSONValue?) {
