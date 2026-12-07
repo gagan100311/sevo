@@ -115,3 +115,23 @@ final class DisclosureTests: XCTestCase {
         XCTAssertTrue(wiki.sent.isEmpty)
     }
 }
+
+final class AttachmentDisclosureTests: XCTestCase {
+    /// An attached file's text fixes the plan; a query the model then writes counts as carrying
+    /// it, even when it rewords the file ("Halvorsen Maritime AS Bergen" without the comma).
+    func testModelQueryAfterAttachedFileNeedsDisclosure() async throws {
+        let wiki = RecordedWiki()
+        let gate = NetworkGate(policy: NetworkPolicy(), transport: wiki, log: MemoryNetworkLog())
+        let service = WebLookupService(gate: gate, providers: [WikipediaProvider()])
+        try await service.setEnabled("wikipedia", true)
+        let exec = StepExecutor(taskId: "t", tools: WebTools.all(service: service), confirmations: ConfirmationManager(),
+                                journal: nil, receipts: ReceiptChain(sink: MemoryReceiptSink()))
+        await exec.noteUntrusted(UntrustedText("Client: Halvorsen Maritime AS, Bergen.", origin: .localFile,
+                                               source: ObjectRef(kind: "file", id: "/w/contract.txt", path: "contract.txt")))
+        try await exec.propose(stepId: "s1", tool: "web.search", arguments: ["query": .literal(.string("Halvorsen Maritime AS Bergen"))])
+        guard case .needsConfirmation(let record, let decision, _) = try await exec.execute("s1") else { return XCTFail() }
+        XCTAssertTrue(decision.escalations.contains { $0.reason == .personalContentDisclosed })
+        XCTAssertTrue(record.consequences.contains("Send search query: \"Halvorsen Maritime AS Bergen\" to en.wikipedia.org"))
+        XCTAssertTrue(wiki.sent.isEmpty)
+    }
+}
