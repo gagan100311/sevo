@@ -41,7 +41,8 @@ public enum FollowUp {
             out += "[\(r.stepId)] \(r.path):\n<<<\n\(r.text)\n>>>\n"
         }
         out += "\nNow finish the request. Answer with \"\(PlannerPrompt.replyTool)\" and name the file you used, "
-            + "or propose the remaining calls. Do not read the same files again.\n"
+            + "or propose the remaining calls. Do not read the same files again. Use only what the results say: "
+            + "if the answer is not in them, say the file does not say. Never fill in a time, date, number or name that is not written there.\n"
         return out
     }
 
