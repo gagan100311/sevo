@@ -57,16 +57,12 @@ not legal advice.
 
 ## Watch
 
-- **Trademark: the LTM colours.** The Quick Panel uses only colours (black, #1A1A1A,
-  coral #EC6957, #FF5E4F, #DC3535, #A3A3A3), with no logo or wordmark. A colour palette
-  on its own is very unlikely to infringe, and we are in a different market from LTM
-  Limited (formerly LTIMindtree, renamed in February 2026). The real exposure is the
-  wording. `QuickPanelTheme.swift`, `Apps/OpWin/Shell/Theme.xaml`, `Apps/OpWin/README.md`
-  and past PR titles say the palette is "taken from LTM.com". Once the repo is public,
-  that reads as a connection with LTM that doesn't exist. Recommended before going
-  public: give the palette a neutral name (for example "Coral") and remove LTM references
-  from code and docs. Never use the LTM name, logo, fonts or taglines in the product or
-  marketing.
+- **Trademark: the Quick Panel palette.** The palette ("Coral": black, #1A1A1A, coral
+  #EC6957, #FF5E4F, #DC3535, #A3A3A3) is colours only, with no logo or wordmark. On its
+  own, a palette is very unlikely to infringe. Code and docs used to name the brand it
+  was inspired by. Those references were removed on 2026-12-07 (Gagan's decision); older
+  commits and PR titles still mention it. Don't bring third-party brand names, logos,
+  fonts or taglines into the product, code or marketing.
 - **Model names.** Apache 2.0 grants no trademark rights. Use "Qwen" and "SmolLM" only to
   say which model runs ("runs Qwen3.5-4B"), never their logos.
 - **New models.** Check the licence on the model card for every new model. Some Qwen
