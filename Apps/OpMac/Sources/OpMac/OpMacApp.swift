@@ -63,19 +63,23 @@ struct MenuContent: View {
     @ObservedObject var model: AppModel
     @ObservedObject var network = NetworkCenter.shared
     @ObservedObject var updates = UpdateController.shared
+    @ObservedObject var tasks = TaskCenter.shared
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Button("Open Quick Panel  ⌥Space") { QuickPanelController.shared.toggle(trigger: .menu) }
         Button("Set Up Op…") { FirstRunController.shared.show() }
+        if tasks.hasRun {
+            Button("Last Task") { tasks.showWindow() }
+        }
         Button("Task Workspace") {
             openWindow(id: "workspace")
-            NSApp.activate()
+            Foreground.activate()
         }
         Button("Network Activity") {
             openWindow(id: "network")
-            NSApp.activate()
+            Foreground.activate()
         }
         Toggle("Offline", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
         // SettingsLink does nothing from a menu bar extra in an accessory app: the app is
@@ -88,7 +92,7 @@ struct MenuContent: View {
         }
         Button("About and Acknowledgements") {
             openWindow(id: "acknowledgements")
-            NSApp.activate()
+            Foreground.activate()
         }
         Divider()
         if let ms = model.lastOpenLatencyMs {
@@ -102,18 +106,32 @@ struct MenuContent: View {
 @MainActor
 enum SettingsOpener {
     static func open(_ openSettings: OpenSettingsAction) {
-        NSApp.activate()
+        Foreground.activate()
         openSettings()
         DispatchQueue.main.async { bringForward(attempt: 0) }
     }
 
     private static func bringForward(attempt: Int) {
         if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("Settings") == true || $0.title.hasSuffix("Settings") }) {
-            NSApp.activate()
-            window.makeKeyAndOrderFront(nil)
-            window.orderFrontRegardless()
+            Foreground.show(window)
         } else if attempt < 10 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { bringForward(attempt: attempt + 1) }
         }
+    }
+}
+
+/// Op is a menu bar (accessory) app, and the Quick Panel never activates it, so another app is
+/// usually frontmost. The cooperative `NSApp.activate()` of macOS 14+ then does nothing, and
+/// Op's windows open behind that app (found in the hands-on test on macOS 27.2). Force it.
+@MainActor
+enum Foreground {
+    static func activate() {
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    static func show(_ window: NSWindow) {
+        activate()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
     }
 }
