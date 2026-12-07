@@ -102,6 +102,7 @@ if ($Step -in "all", "installer") {
         AppVersion = $Version; FileVersion = "$Version.0"
         ArchAllowed = $(if ($Arch -eq "ARM64") { "arm64" } else { "x64compatible" })
         PayloadDir = $payload; TermsFile = $terms; OutputDir = $release; OutputName = $name
+        SetupIcon = (Join-Path $root "Shell\Assets\AppIcon.ico")
     }
     $isccArgs = @($defines.GetEnumerator() | ForEach-Object { "/D$($_.Key)=$($_.Value)" })
     $mode = if ($env:OP_SIGN_MODE) { $env:OP_SIGN_MODE.ToLower() } else { "none" }
