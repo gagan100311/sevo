@@ -19,7 +19,7 @@ final class UpdateController: NSObject, ObservableObject {
     static let shared = UpdateController()
 
     /// Feed and downloads are GitHub release assets; github.com redirects to its asset host.
-    static let updaterDomains = ["github.com", "githubusercontent.com"]
+    nonisolated static let updaterDomains = ["github.com", "githubusercontent.com"]
 
     @Published private(set) var isAvailable = false
     @Published private(set) var lastResult: String?
