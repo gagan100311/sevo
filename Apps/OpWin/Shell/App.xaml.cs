@@ -9,6 +9,7 @@ public partial class App : Application
     private TrayHost? _tray;
     private QuickPanelWindow? _panel;
     private WorkspaceWindow? _workspace;
+    private AboutWindow? _about;
 
     public static string? StoreError { get; private set; }
 
@@ -34,6 +35,7 @@ public partial class App : Application
         _tray.OpenQuickPanel += () => _panel.Toggle(QuickPanelWindow.Trigger.Menu);
         _tray.HotKeyPressed += () => _panel.Toggle(QuickPanelWindow.Trigger.HotKey);
         _tray.OpenWorkspace += ShowWorkspace;
+        _tray.OpenAbout += ShowAbout;
         _tray.Quit += Quit;
         _tray.LastOpenMs = () => _panel.LastOpenMs;
         _tray.Start();
@@ -60,11 +62,22 @@ public partial class App : Application
         _workspace.Activate();
     }
 
+    private void ShowAbout()
+    {
+        if (_about is null)
+        {
+            _about = new AboutWindow();
+            _about.Closed += (_, _) => _about = null;
+        }
+        _about.Activate();
+    }
+
     private void Quit()
     {
         _tray?.Dispose();
         _panel?.CloseForQuit();
         _workspace?.Close();
+        _about?.Close();
         Exit();
     }
 }

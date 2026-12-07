@@ -9,7 +9,8 @@ Chosen by the owner on 7 December 2026 over all-Swift WinUI bindings (swift-winu
 stopped linking after Swift 6.1) and plain Win32.
 
 ## What it does (M0)
-- Notification-area icon with a menu: Open Quick Panel, Task Workspace, Quit.
+- Notification-area icon with a menu: Open Quick Panel, Task Workspace, About and
+  Acknowledgements (THIRD_PARTY_NOTICES.md and LICENSE, shipped next to the exe), Quit.
 - Global shortcut **Ctrl+Alt+Space** opens the Quick Panel (Alt+Space is the
   Windows system menu; the Mac uses Option+Space).
 - Quick Panel in the LTM colours (black and #1A1A1A, coral #EC6957, #FF5E4F,
@@ -29,7 +30,10 @@ pwsh Apps/OpWin/scripts/build.ps1          # Release, x64, runs bridge tests
 Apps/OpWin/out/x64/OpWin.exe --self-test
 Apps/OpWin/out/x64/OpWin.exe               # tray icon appears; press Ctrl+Alt+Space
 ```
-CI builds and self-tests it in `.github/workflows/windows-shell.yml`.
+The build ships only the Swift runtime DLLs that `OpWinBridge.dll` imports
+(walked from its PE import table), not the whole toolchain. CI builds it, runs the
+self-test with the toolchain removed from PATH, and screenshots the Quick Panel
+(`.github/workflows/windows-shell.yml`).
 
 ## C interface (`Bridge/Sources/OpWinBridge/Bridge.swift`)
 Every call returns UTF-8 JSON (`{"ok":true,...}` or `{"ok":false,"error":"..."}`)

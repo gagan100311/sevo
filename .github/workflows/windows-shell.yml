@@ -40,9 +40,12 @@ jobs:
       - name: Build the Swift bridge and the WinUI 3 shell (runs bridge tests)
         shell: pwsh
         run: Apps/OpWin/scripts/build.ps1 -Configuration Release -Arch x64
-      - name: Self-test (shell calls the Swift core, no UI)
+      - name: Self-test (shell calls the Swift core, no UI; Swift toolchain off PATH)
         shell: pwsh
         run: |
+          # Proves the DLLs shipped next to OpWin.exe are enough without the toolchain.
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch '\\Swift\\' }) -join ';'
+          "Licence files shipped: $((Test-Path Apps/OpWin/out/x64/LICENSE)) (LICENSE), $((Test-Path Apps/OpWin/out/x64/THIRD_PARTY_NOTICES.md)) (notices; arrives with the licence audit PR)"
           $p = Start-Process Apps/OpWin/out/x64/OpWin.exe -ArgumentList "--self-test", "$PWD\selftest.json" -Wait -PassThru -NoNewWindow
           Get-Content selftest.json
           if ($p.ExitCode -ne 0) { throw "self-test failed with exit code $($p.ExitCode)" }

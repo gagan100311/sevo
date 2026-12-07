@@ -13,6 +13,7 @@ internal sealed class TrayHost : IDisposable
     public event Action? OpenQuickPanel;
     public event Action? HotKeyPressed;
     public event Action? OpenWorkspace;
+    public event Action? OpenAbout;
     public event Action? Quit;
     public Func<double?>? LastOpenMs { get; set; }
 
@@ -21,7 +22,7 @@ internal sealed class TrayHost : IDisposable
     private const int HotKeyId = 0x4F50; // "OP"
     private const uint TrayId = 1;
     private const uint WM_APP_TRAY = Win32.WM_APP + 1;
-    private const uint CmdOpen = 1, CmdWorkspace = 2, CmdQuit = 3;
+    private const uint CmdOpen = 1, CmdWorkspace = 2, CmdQuit = 3, CmdAbout = 4;
 
     private static readonly string ClassName = "OpWin.TrayHost." + Environment.ProcessId;
     private readonly Win32.WndProc _proc; // Kept alive for the window's lifetime.
@@ -122,6 +123,7 @@ internal sealed class TrayHost : IDisposable
         {
             Win32.AppendMenu(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, $"Last panel open: {ms:0} ms");
         }
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdAbout, "About and Acknowledgements");
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdQuit, "Quit Op");
 
         Win32.GetCursorPos(out var point);
@@ -133,6 +135,7 @@ internal sealed class TrayHost : IDisposable
         {
             case CmdOpen: OpenQuickPanel?.Invoke(); break;
             case CmdWorkspace: OpenWorkspace?.Invoke(); break;
+            case CmdAbout: OpenAbout?.Invoke(); break;
             case CmdQuit: Quit?.Invoke(); break;
         }
     }
