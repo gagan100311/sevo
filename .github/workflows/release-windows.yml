@@ -195,6 +195,15 @@ jobs:
           Get-Content $report
           if ($t.ExitCode -ne 0) { throw "installed self-test failed with exit code $($t.ExitCode)" }
 
+          # The installed build is trimmed, so also start the real UI: open the Quick Panel
+          # a few times and check it wrote its timings (proves XAML survived trimming).
+          $bench = Join-Path $appDir "benchmark.json"
+          $m = Start-Process (Join-Path $appDir "OpWin.exe") -ArgumentList "--measure-open", "5", "--data-dir", "`"$(Join-Path $env:RUNNER_TEMP 'opwin-installed-ui')`"" -PassThru
+          if (-not $m.WaitForExit(120000)) { $m.Kill(); throw "installed app did not finish --measure-open within 2 minutes" }
+          if (-not (Test-Path $bench)) { throw "installed app wrote no benchmark.json (exit code $($m.ExitCode))" }
+          Get-Content $bench
+          Remove-Item $bench
+
           $u = Start-Process (Join-Path $appDir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "uninstaller exited with $($u.ExitCode)" }
           # The uninstaller finishes by deleting itself from a temporary copy; give it a moment.

@@ -8,7 +8,7 @@ needs one of the options below, and the end-user terms need the owner's review.
 
 | Piece | How | Where |
 | --- | --- | --- |
-| App | WinUI 3 shell plus the Swift core DLL, published **self-contained**: the .NET 10 runtime, the Windows App SDK runtime (WinUI, Foundation, Base) and the Swift runtime DLLs sit next to `OpWin.exe`, so users install nothing else | `scripts/build.ps1 -SelfContained` |
+| App | WinUI 3 shell plus the Swift core DLL, published **self-contained** and trimmed (unused .NET and Windows SDK projection code removed; English-only resources): the .NET 10 runtime, the Windows App SDK runtime (WinUI, Foundation, Base) and the Swift runtime DLLs sit next to `OpWin.exe`, so users install nothing else | `scripts/build.ps1 -SelfContained` |
 | Installer | Inno Setup (6.3+ or 7) `Setup.exe`, x64, Windows 10 2004 or later. Per-user install to `%LOCALAPPDATA%\Programs\Op`, no administrator prompt. Start menu shortcut; desktop shortcut and "start when I sign in" are opt-in. Asks to quit a running copy first | `Packaging/OpWin.iss` |
 | End-user terms | Shown on the installer's licence page and must be accepted before anything installs. Also installed as `TERMS.txt` and shown first in About and Acknowledgements | `Packaging/TERMS.txt` |
 | Notices | `LICENSE`, `THIRD_PARTY_NOTICES.md` and the .NET runtime's `DOTNET_THIRD_PARTY_NOTICES.txt` next to the exe | `scripts/package.ps1` |

@@ -48,6 +48,10 @@ if ($Step -in "all", "payload") {
     Copy-Item (Join-Path $root "out\$Arch\*") $payload -Recurse -Force
     # Debug symbols stay out of the installer (they are kept as a CI artifact).
     Get-ChildItem $payload -Recurse -Filter *.pdb | Remove-Item -Force
+    # The app's UI is English only, so keep only the en-US string resources (.mui) of the
+    # Windows App SDK; Windows falls back to them for every other display language.
+    Get-ChildItem $payload -Directory | Where-Object { $_.Name -match '^[a-z]{2,3}(-[A-Za-z]+)+$' -and $_.Name -ne 'en-US' } |
+        Remove-Item -Recurse -Force
     Render-Terms (Join-Path $payload "TERMS.txt")
     foreach ($name in "LICENSE", "THIRD_PARTY_NOTICES.md") {
         if (-not (Test-Path (Join-Path $payload $name))) { throw "$name is missing from the build output" }
