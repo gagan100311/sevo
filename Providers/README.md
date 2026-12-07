@@ -7,7 +7,7 @@ on the root package by path (`../..`, identity `sevo`).
 
 Both providers constrain every generation to `GenerationRequest.outputSchema`,
 so a model can only emit output that matches the schema. Models are read from
-local disk only. Nothing is downloaded at run time.
+local disk only. Nothing is downloaded at run time (the app downloads models separately, through NetworkGate). The Mac app links both packages and embeds their runtimes: see docs/release/mac-alpha.md.
 
 | Package | Runtime | Constraint | Model format |
 | --- | --- | --- | --- |

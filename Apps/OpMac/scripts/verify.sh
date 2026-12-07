@@ -2,6 +2,8 @@
 # Checks a built app (and optionally its DMG) the way Gatekeeper and Sparkle will.
 #   Apps/OpMac/scripts/verify.sh            # structure and signature (any build)
 #   Apps/OpMac/scripts/verify.sh --release  # also Developer ID, team, notarisation ticket, Gatekeeper
+# Both run the bundled app once with --check-runtimes (MLX and llama.cpp load, no model needed).
+# OP_SKIP_RUNTIME_CHECK=1 skips that run (for a machine without a usable Metal GPU).
 # APPLE_TEAM_ID, when set, must match the signing team.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,9 +22,23 @@ ok() { echo "ok: $*"; }
 [[ -d "$app/Contents/Frameworks/Sparkle.framework" ]] || fail "Sparkle.framework missing"
 [[ ! -e "$app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" ]] || fail "Sparkle XPC services should be removed"
 otool -l "$app/Contents/MacOS/OpMac" | grep -q "@executable_path/../Frameworks" || fail "rpath to Frameworks missing"
-ok "bundle layout"
+[[ -d "$app/Contents/Frameworks/llama.framework" ]] || fail "llama.framework missing"
+otool -L "$app/Contents/MacOS/OpMac" | grep -q "@rpath/llama.framework" || fail "OpMac does not link llama.framework"
+[[ -n "$(find "$app/Contents/Resources/mlx-swift_Cmlx.bundle" -name default.metallib 2>/dev/null)" ]] || fail "MLX Metal library missing"
+[[ -f "$app/Contents/Resources/AppIcon.icns" ]] || fail "app icon missing"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconFile' "$plist")" == "AppIcon" ]] || fail "CFBundleIconFile"
+# Nothing but our own frameworks may be loaded from outside the system.
+if otool -L "$app/Contents/MacOS/OpMac" | tail -n +2 | awk '{print $1}' | grep -Ev '^(/usr/lib/|/System/Library/|@rpath/(Sparkle|llama)\.framework/)'; then
+  fail "OpMac links a library outside the system and the bundle (listed above)"
+fi
+ok "bundle layout (Sparkle, llama.framework, MLX Metal library, icon)"
 codesign --verify --deep --strict --verbose=2 "$app" || fail "codesign verify"
 ok "signature valid"
+if [[ "${OP_SKIP_RUNTIME_CHECK:-}" != "1" ]]; then
+  out="$("$app/Contents/MacOS/OpMac" --check-runtimes)" || { echo "$out"; fail "runtime check (MLX or llama.cpp did not load from the bundle)"; }
+  echo "$out"
+  ok "MLX and llama.cpp load from the bundle"
+fi
 if [[ -n "$OP_SPARKLE_PUBLIC_KEY" ]]; then
   /usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$plist" >/dev/null || fail "SUPublicEDKey missing"
   ok "Sparkle keys present"

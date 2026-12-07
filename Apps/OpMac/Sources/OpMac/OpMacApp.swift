@@ -29,6 +29,8 @@ struct OpMacApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Packaging check (RuntimeCheck.swift): runs before anything else starts, then quits.
+        if CommandLine.arguments.contains("--check-runtimes") { RuntimeCheck.checkAndExit() }
         NSApp.setActivationPolicy(.accessory)
         MainActor.assumeIsolated {
             let model = AppModel.shared
@@ -39,6 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let index = CommandLine.arguments.firstIndex(of: "--download-model"),
                let id = CommandLine.arguments.dropFirst(index + 1).first {
                 NetworkCenter.shared.downloadForTesting(id)
+            }
+            if let index = CommandLine.arguments.firstIndex(of: "--infer"),
+               let id = CommandLine.arguments.dropFirst(index + 1).first {
+                RuntimeCheck.inferAndExit(modelID: id)
             }
             if let index = CommandLine.arguments.firstIndex(of: "--web-search"),
                let question = CommandLine.arguments.dropFirst(index + 1).first {

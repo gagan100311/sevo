@@ -9,6 +9,11 @@
 #   OP_BUILD          CFBundleVersion, must grow with every release (default: commit count)
 #   OP_SIGN_IDENTITY  codesign identity; "-" (default) = ad-hoc, no hardened runtime
 #   OP_KEYCHAIN       keychain holding the identity (CI uses a temporary one)
+#   OP_HARDENED_RUNTIME=1  hardened runtime on an ad-hoc build too (CI uses it to test that the
+#                     runtimes load with library validation, without a Developer ID)
+#
+# Built with xcodebuild, not `swift build`: only xcodebuild compiles MLX's Metal shaders
+# (mlx-swift_Cmlx.bundle/default.metallib). Models are not bundled; the app downloads them.
 # Settings that do not change per build live in Packaging/release.env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,20 +24,30 @@ version="${OP_VERSION:-0.1.0}"
 build="${OP_BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 identity="${OP_SIGN_IDENTITY:--}"
 
-swift build -c release
-bindir="$(swift build -c release --show-bin-path)"
+derived="build/xcode"
+xcodebuild -scheme OpMac -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath "$derived" -configuration Release \
+  -skipMacroValidation -skipPackagePluginValidation \
+  CODE_SIGNING_ALLOWED=NO ${OP_XCODEBUILD_FLAGS:-} build
+bindir="$derived/Build/Products/Release"
 
 app="build/${OP_APP_NAME}.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$bindir/OpMac" "$app/Contents/MacOS/OpMac"
 
-# Sparkle. ditto keeps the framework's symlinks, which signing and notarisation need.
+# Embedded frameworks from binary targets: Sparkle (updates) and llama (llama.cpp + ggml, Metal).
+# xcodebuild puts them next to the executable or in PackageFrameworks. ditto keeps the
+# frameworks' symlinks, which signing and notarisation need.
+embed_framework() {
+  local src
+  src="$(find "$bindir" -maxdepth 2 -type d -name "$1.framework" -print -quit)"
+  if [[ -z "$src" ]]; then echo "$1.framework not found under $bindir" >&2; exit 1; fi
+  ditto "$src" "$app/Contents/Frameworks/$1.framework"
+}
+embed_framework Sparkle
+embed_framework llama
 fw="$app/Contents/Frameworks/Sparkle.framework"
-if [[ ! -d "$bindir/Sparkle.framework" ]]; then
-  echo "Sparkle.framework not found in $bindir" >&2; exit 1
-fi
-ditto "$bindir/Sparkle.framework" "$fw"
 # The app is not sandboxed, so Sparkle's XPC services are unused (Sparkle docs, "Sandboxing").
 rm -rf "$fw/Versions/B/XPCServices" "$fw/XPCServices"
 # SwiftPM links frameworks via @rpath but only adds @loader_path; inside a bundle they live here.
@@ -40,6 +55,16 @@ if ! otool -l "$app/Contents/MacOS/OpMac" | grep -q "@executable_path/../Framewo
   install_name_tool -add_rpath "@executable_path/../Frameworks" "$app/Contents/MacOS/OpMac"
 fi
 
+# SwiftPM resource bundles, where Bundle.module and MLX look for them (Contents/Resources).
+# mlx-swift_Cmlx.bundle holds default.metallib, MLX's compiled Metal kernels.
+shopt -s nullglob
+for bundle in "$bindir"/*.bundle; do ditto "$bundle" "$app/Contents/Resources/$(basename "$bundle")"; done
+shopt -u nullglob
+if [[ -z "$(find "$app/Contents/Resources/mlx-swift_Cmlx.bundle" -name default.metallib 2>/dev/null)" ]]; then
+  echo "mlx-swift_Cmlx.bundle/default.metallib not found under $bindir: MLX could not run" >&2; exit 1
+fi
+
+cp Packaging/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp ../../catalogue/models.v0.json "$app/Contents/Resources/models.v0.json"
 # Licences: Sevo's own and the third-party notices shown in About and Acknowledgements.
 cp ../../LICENSE "$app/Contents/Resources/LICENSE.txt"
@@ -66,6 +91,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>${OP_APP_NAME}</string>
 <key>CFBundleExecutable</key><string>OpMac</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleShortVersionString</key><string>${version}</string>
 <key>CFBundleVersion</key><string>${build}</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -84,6 +110,8 @@ args=(--force --sign "$identity")
 if [[ "$identity" != "-" ]]; then
   # Hardened runtime and a secure timestamp: both required for notarisation.
   args+=(--options runtime --timestamp)
+elif [[ "${OP_HARDENED_RUNTIME:-}" == "1" ]]; then
+  args+=(--options runtime)
 fi
 if [[ -n "${OP_KEYCHAIN:-}" ]]; then args+=(--keychain "$OP_KEYCHAIN"); fi
 sign() { codesign "${args[@]}" "$@"; }
@@ -91,8 +119,8 @@ sign() { codesign "${args[@]}" "$@"; }
 sign "$fw/Versions/B/Autoupdate"
 sign "$fw/Versions/B/Updater.app"
 sign "$fw"
-# Frameworks and dylibs added later (MLX, llama.cpp) are signed here with the same identity,
-# which keeps library validation on.
+# llama.framework (and any other framework or dylib) is re-signed here with the same identity,
+# which keeps library validation on. MLX is linked statically; its Metal library is data.
 while IFS= read -r -d '' f; do sign "$f"; done < <(
   find "$app/Contents/Frameworks" -mindepth 1 -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) \
     ! -name Sparkle.framework -print0)
