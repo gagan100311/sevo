@@ -19,6 +19,8 @@ jobs:
         run: scripts/core_portability_lint.sh
       - name: Third-party licences recorded and notices up to date
         run: python3 -I scripts/third_party.py --check .
+      - name: Vendored SQLite is the unmodified upstream amalgamation
+        run: scripts/check_vendored_sqlite.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -40,6 +42,8 @@ jobs:
       - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev pkg-config
       - run: swift build
       - run: swift test --parallel
+      - name: Store tests against the vendored SQLite (the copy Windows ships)
+        run: OP_VENDORED_SQLITE=1 swift test --scratch-path .build-vendored --filter OpStorageTests
       - name: Windows shell bridge (portable Swift, tested here too)
         working-directory: Apps/OpWin/Bridge
         run: swift test

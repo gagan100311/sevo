@@ -16,6 +16,70 @@ final class BridgeTests: XCTestCase {
         XCTAssertEqual(reply["ok"] as? Bool, true)
         let info = try XCTUnwrap(reply["info"] as? [String: Any])
         XCTAssertEqual(info["bridge"] as? String, bridgeVersion)
+        XCTAssertEqual(info["storage"] as? String, "sqlite")
+        XCTAssertEqual(info["storeSchemaVersion"] as? Int, 2)
+        XCTAssertTrue((info["sqliteVersion"] as? String)?.hasPrefix("3.") == true, "\(info)")
+    }
+
+    func testOpenCreatesTheSharedStore() throws {
+        let folder = tempFolder()
+        let reply = try parse(Bridge.open(directory: folder))
+        XCTAssertEqual(reply["ok"] as? Bool, true, "\(reply)")
+        XCTAssertEqual((reply["path"] as? String).map { URL(fileURLWithPath: $0).lastPathComponent }, "op.sqlite")
+        XCTAssertEqual(reply["schemaVersion"] as? Int, 2)
+        XCTAssertEqual(reply["importedTasks"] as? Int, 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder + "/op.sqlite"))
+    }
+
+    func testTasksSurviveReopen() throws {
+        let folder = tempFolder()
+        _ = Bridge.open(directory: folder)
+        _ = Bridge.submit(text: "keep me", now: Date(timeIntervalSince1970: 50))
+        _ = Bridge.open(directory: tempFolder())  // another store in between
+        XCTAssertEqual((try parse(Bridge.recent(limit: 10))["tasks"] as? [Any])?.count, 0)
+        _ = Bridge.open(directory: folder)
+        let tasks = try XCTUnwrap(try parse(Bridge.recent(limit: 10))["tasks"] as? [[String: Any]])
+        XCTAssertEqual(tasks.map { $0["input"] as? String }, ["keep me"])
+    }
+
+    func testOldTaskLogIsImportedOnce() throws {
+        let folder = tempFolder()
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        let log = """
+        {"createdAt":100,"id":"old-1","input":"first old","inputMode":"text","status":"received","updatedAt":100}
+        {"createdAt":200,"id":"old-2","input":"second old","inputMode":"text","status":"succeeded","updatedAt":250}
+        {"createdAt":300,"id":"torn
+        """
+        try Data(log.utf8).write(to: URL(fileURLWithPath: folder + "/tasks.jsonl"))
+
+        let reply = try parse(Bridge.open(directory: folder))
+        XCTAssertEqual(reply["importedTasks"] as? Int, 2, "\(reply)")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder + "/tasks.jsonl"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder + "/tasks.jsonl.imported"))
+
+        let tasks = try XCTUnwrap(try parse(Bridge.recent(limit: 10))["tasks"] as? [[String: Any]])
+        XCTAssertEqual(tasks.map { $0["id"] as? String }, ["old-2", "old-1"])
+        XCTAssertEqual(tasks.first?["status"] as? String, "succeeded")
+        XCTAssertEqual(tasks.first?["updatedAt"] as? Double, 250)
+
+        // Reopening does not import again.
+        XCTAssertEqual(try parse(Bridge.open(directory: folder))["importedTasks"] as? Int, 0)
+        XCTAssertEqual((try parse(Bridge.recent(limit: 10))["tasks"] as? [Any])?.count, 2)
+    }
+
+    func testInterruptedImportDoesNotDuplicate() throws {
+        // As if the app stopped after copying the tasks but before renaming the log.
+        let folder = tempFolder()
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        let line = #"{"createdAt":100,"id":"old-1","input":"old","inputMode":"text","status":"received","updatedAt":100}"#
+        let url = URL(fileURLWithPath: folder + "/tasks.jsonl")
+        try Data((line + "\n").utf8).write(to: url)
+        _ = Bridge.open(directory: folder)
+        try Data((line + "\n").utf8).write(to: url)
+        let reply = try parse(Bridge.open(directory: folder))
+        XCTAssertEqual(reply["importedTasks"] as? Int, 0)
+        XCTAssertEqual((try parse(Bridge.recent(limit: 10))["tasks"] as? [Any])?.count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder + "/tasks.jsonl.imported"))
     }
 
     func testSubmitAndRecentNewestFirst() throws {

@@ -18,6 +18,11 @@ stopped linking after Swift 6.1) and plain Win32.
   Ctrl+4, Enter submits, Shift+Enter adds a line, Esc closes. It is built once at
   launch and kept hidden, so opening it is a show.
 - Task Workspace window listing recent requests.
+- Tasks are stored in `%LOCALAPPDATA%\Op\op.sqlite`, the same OpStorage SQLite store
+  (schema v2, with the network activity log table) the Mac uses. Windows has no system
+  SQLite, so OpStorage compiles in the vendored amalgamation (`Sources/CSQLiteVendored`);
+  nothing extra ships next to the exe. A `tasks.jsonl` left by bridge 0.1 is imported on
+  first open and renamed `tasks.jsonl.imported`.
 - `--self-test [report.json]` checks the core without UI; `--measure-open N`
   prints warm-open latency as JSON, same shape as `OpMac --measure-open`.
 
@@ -44,15 +49,13 @@ that the caller frees with `op_string_free`.
 
 | Function | Returns |
 | --- | --- |
-| `op_bridge_info()` | bridge version, contract version, storage format |
-| `op_open(dir)` | opens or creates the data folder (`%LOCALAPPDATA%\Op`) |
+| `op_bridge_info()` | bridge version, contract version, storage (`sqlite`), store schema and SQLite versions |
+| `op_open(dir)` | opens or creates the data folder (`%LOCALAPPDATA%\Op`) and its store: `path`, `schemaVersion`, `importedTasks` |
 | `op_submit(text)` | the new task |
 | `op_recent(limit)` | tasks, newest first |
 | `op_decide(stepJson, toolJson)` | the safety engine's decision for one plan step |
 
 ## Not yet
-- Storage is an interim `tasks.jsonl`: OpStorage's SQLite store needs SQLite
-  bundled for Windows. Switch the bridge to `SQLiteStore` once it is.
 - One frosted plate instead of the Mac's separate glass pill and list: a WinUI
   window can't be cut into separate translucent shapes without extra libraries.
 - Network Activity, offline switch, Settings and the model downloader (OpNetwork

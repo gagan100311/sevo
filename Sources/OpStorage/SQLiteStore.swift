@@ -1,5 +1,9 @@
+#if canImport(CSQLite3) || canImport(CSQLiteVendored)
 #if canImport(CSQLite3)
 import CSQLite3
+#else
+import CSQLiteVendored
+#endif
 import Foundation
 import OpCore
 
@@ -7,6 +11,9 @@ import OpCore
 /// from one actor. WAL mode; schema versioned with PRAGMA user_version.
 public actor SQLiteStore {
     public static let schemaVersion: Int32 = 2
+
+    /// The SQLite library in use, e.g. "3.54.0" (the vendored copy on Windows).
+    public static var libraryVersion: String { String(cString: sqlite3_libversion()) }
 
     private let connection: Connection
 
@@ -106,6 +113,33 @@ public actor SQLiteStore {
         s.bind(5, task.inputMode)
         s.bind(6, task.status.rawValue)
         _ = try s.step()
+    }
+
+    /// Inserts tasks that are not stored yet (matched by id) in one transaction, e.g. when
+    /// importing an older task log. Returns how many were added. Safe to repeat.
+    @discardableResult
+    public func importTasks(_ tasks: [TaskRecord]) throws -> Int {
+        let db = try handle()
+        try Self.exec(db, "BEGIN IMMEDIATE;")
+        do {
+            var added = 0
+            for task in tasks {
+                let s = try Statement(db, "INSERT OR IGNORE INTO tasks (id, created_at, updated_at, input, input_mode, status) VALUES (?, ?, ?, ?, ?, ?);")
+                s.bind(1, task.id)
+                s.bind(2, task.createdAt)
+                s.bind(3, task.updatedAt)
+                s.bind(4, task.input)
+                s.bind(5, task.inputMode)
+                s.bind(6, task.status.rawValue)
+                _ = try s.step()
+                added += Int(sqlite3_changes(db))
+            }
+            try Self.exec(db, "COMMIT;")
+            return added
+        } catch {
+            try? Self.exec(db, "ROLLBACK;")
+            throw error
+        }
     }
 
     public func updateStatus(taskId: String, to status: TaskStatus, at time: Double) throws {
@@ -338,7 +372,7 @@ final class Statement {
 }
 #endif
 
-#if canImport(CSQLite3)
+#if canImport(CSQLite3) || canImport(CSQLiteVendored)
 /// The app's network activity log lives in the store.
 extension SQLiteStore: NetworkLogSink {
     public func record(_ entry: NetworkLogEntry) {
