@@ -13,7 +13,7 @@ Deterministic path (`skills/builtin/*.json` + `Sources/OpCompute`): before a tas
 `op-eval` tries the built-in skills' `deterministicPatterns` (for example `volume {level:integer}`,
 `merge {sources:files} into {output:string}`) and then the compute router (arithmetic, percentages and
 GST, loan EMIs, unit conversion, date arithmetic). A hit is recorded with `deterministic` set and no
-model call, and is scored like any plan; `noModelCall` passes only for such tasks. Anything the path
+model call, and is scored like any plan (tasks v0.3.1: the Files Skill patterns, M6, route T009, T029, T040, T046, T048 and A016); `noModelCall` passes only for such tasks. Anything the path
 does not understand completely goes to the model; it never guesses. `op-eval route "<text>"` shows what
 it does with a prompt; `--no-deterministic` sends every task to the model, as the M3 baselines did.
 Evals run "on" 6 December 2026 (`EvalSuite.referenceToday`), and the planner prompt states that date.

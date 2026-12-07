@@ -312,13 +312,15 @@ public struct ReadTextTool: ExecutableTool {
     }
 }
 
-/// The M5 file tool set for a scope.
+/// The file tool set for a scope (M5 primitives plus the M6 Files Skill tools).
 public enum FileTools {
     public static func all(scope: FileScope, trash: any TrashBackend = SystemTrash(),
                            fileSystem: any JournalFileSystem = LocalFileSystem()) -> [any ExecutableTool] {
         [ReadTextTool(scope: scope, fileSystem: fileSystem), RenameTool(scope: scope, fileSystem: fileSystem),
          MoveTool(scope: scope, fileSystem: fileSystem), TrashTool(scope: scope, trash: trash, fileSystem: fileSystem),
          CreateFolderTool(scope: scope, fileSystem: fileSystem), CreateTextTool(scope: scope, fileSystem: fileSystem),
-         OverwriteTool(scope: scope, fileSystem: fileSystem)]
+         OverwriteTool(scope: scope, fileSystem: fileSystem), CopyTool(scope: scope, fileSystem: fileSystem),
+         CompressTool(scope: scope, fileSystem: fileSystem), ListFolderTool(scope: scope, fileSystem: fileSystem),
+         SearchFilesTool(scope: scope, fileSystem: fileSystem), FindDuplicatesTool(scope: scope, fileSystem: fileSystem)]
     }
 }

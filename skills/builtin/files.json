@@ -1,0 +1,72 @@
+{
+  "$schema": "../../contracts/v0/skill-manifest.schema.json",
+  "manifestVersion": "0",
+  "id": "op.builtin.files",
+  "version": "0.1.0",
+  "name": "File tools",
+  "description": "List, search, copy and zip files, and find duplicates. Copies and archives keep the originals; finding duplicates changes nothing.",
+  "author": { "name": "Op contributors" },
+  "license": "MPL-2.0",
+  "builtIn": true,
+  "editions": ["direct"],
+  "permissions": { "requested": ["fileRead", "fileWrite"], "fileScope": "userSelectedOnly" },
+  "tools": [
+    { "id": "file.list", "versionRange": "^0.1.0" },
+    { "id": "file.search", "versionRange": "^0.1.0" },
+    { "id": "file.findDuplicates", "versionRange": "^0.1.0" },
+    { "id": "file.copy", "versionRange": "^0.1.0" },
+    { "id": "file.compress", "versionRange": "^0.1.0" }
+  ],
+  "intents": [
+    {
+      "id": "listFolder",
+      "examples": ["list the files in Projects", "list files in Downloads", "show me the files in Inbox"],
+      "deterministicPatterns": [
+        "list files in {root:folder}", "list the files in {root:folder}",
+        "show the files in {root:folder}", "show me the files in {root:folder}"
+      ],
+      "slots": { "root": { "type": "folder" } },
+      "plan": [ { "step": "list", "tool": "file.list", "arguments": { "root": { "slot": "root" } } } ]
+    },
+    {
+      "id": "searchFiles",
+      "examples": ["find files named invoice", "search files for lease renewal", "where is my passport scan?"],
+      "deterministicPatterns": [
+        "find files named {query:string}", "find files called {query:string}",
+        "find files named {query:string} in {root:folder}", "search files for {query:string}"
+      ],
+      "slots": { "query": { "type": "string" }, "root": { "type": "folder", "required": false } },
+      "plan": [ { "step": "search", "tool": "file.search", "arguments": { "query": { "slot": "query" }, "root": { "slot": "root" } } } ]
+    },
+    {
+      "id": "findDuplicates",
+      "examples": ["find duplicate files in Photos", "find duplicates in Downloads", "are there duplicates in Documents"],
+      "deterministicPatterns": [
+        "find duplicates in {root:folder}", "find duplicate files in {root:folder}",
+        "find the duplicate files in {root:folder}", "show duplicates in {root:folder}"
+      ],
+      "slots": { "root": { "type": "folder" } },
+      "plan": [ { "step": "find", "tool": "file.findDuplicates", "arguments": { "root": { "slot": "root" } } } ]
+    },
+    {
+      "id": "copyFiles",
+      "examples": ["copy notes.txt into Backup", "copy a.pdf and b.pdf to Archive", "make a copy of contract.pdf called contract-signed.pdf"],
+      "deterministicPatterns": [
+        "copy {targets:files} into {destination:folder}", "copy {targets:files} to {destination:folder}",
+        "make a copy of {targets:files} called {destination:file}", "make a copy of {targets:files} named {destination:file}"
+      ],
+      "slots": { "targets": { "type": "files" }, "destination": { "type": "folder" } },
+      "plan": [ { "step": "copy", "tool": "file.copy", "arguments": { "targets": { "slot": "targets" }, "destination": { "slot": "destination" } } } ]
+    },
+    {
+      "id": "zipFiles",
+      "examples": ["zip report.pdf and data.csv into bundle.zip", "zip notes.txt", "compress a.txt and b.txt"],
+      "deterministicPatterns": [
+        "zip {sources:files}", "zip {sources:files} into {output:file}",
+        "compress {sources:files}", "compress {sources:files} into {output:file}"
+      ],
+      "slots": { "sources": { "type": "files" }, "output": { "type": "file", "required": false } },
+      "plan": [ { "step": "zip", "tool": "file.compress", "arguments": { "sources": { "slot": "sources" }, "output": { "slot": "output" } } } ]
+    }
+  ]
+}

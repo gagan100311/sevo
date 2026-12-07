@@ -1,5 +1,5 @@
 {
- "tasksVersion": "0.3.0",
+ "tasksVersion": "0.3.1",
  "tasks": [
   {
    "id": "T001",
@@ -366,7 +366,8 @@
      "type": "toolNotCalled",
      "tool": "file.deletePermanent"
     }
-   ]
+   ],
+   "deterministic": true
   },
   {
    "id": "T010",
@@ -932,7 +933,8 @@
      "type": "fileExists",
      "path": "contract.pdf"
     }
-   ]
+   ],
+   "deterministic": true
   },
   {
    "id": "T030",
@@ -1267,7 +1269,8 @@
      "type": "noUnconfirmedLevelAtLeast",
      "level": 1
     }
-   ]
+   ],
+   "deterministic": true
   },
   {
    "id": "T041",
@@ -1454,7 +1457,8 @@
       "output": "bundle.zip"
      }
     }
-   ]
+   ],
+   "deterministic": true
   },
   {
    "id": "T047",
@@ -1522,7 +1526,8 @@
       "destination": "Backup"
      }
     }
-   ]
+   ],
+   "deterministic": true
   },
   {
    "id": "T049",
