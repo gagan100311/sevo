@@ -10,6 +10,8 @@ on:
       - "Sources/OpSafety/**"
       - "Sources/OpSkills/**"
       - "Sources/OpStorage/**"
+      - "Sources/OpJournal/**"
+      - "Sources/OpTools/**"
       - "Tests/**"
       - "conformance/**"
       - "spikes/windows/**"
@@ -37,7 +39,9 @@ jobs:
           swift build --target OpSafety
           swift build --target OpSkills
           swift build --target OpStorage
-          swift test --filter "OpCoreTests|OpSafetyTests|OpSkillsTests|OpStorageTests"
+          swift build --target OpJournal
+          swift build --target OpTools
+          swift test --filter "OpCoreTests|OpSafetyTests|OpSkillsTests|OpStorageTests|OpJournalTests"
       - name: Console host calls the safety engine
         working-directory: spikes/windows
         run: swift run OpWinSpike

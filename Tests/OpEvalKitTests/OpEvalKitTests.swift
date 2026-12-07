@@ -18,7 +18,7 @@ final class OpEvalKitTests: XCTestCase {
     func statuses(_ s: TaskScore) -> [CheckStatus] { s.checks.map(\.status) }
 
     func testSuiteLoadsAllTasksAndTools() {
-        XCTAssertEqual(Self.suite.tasks.count, 150)
+        XCTAssertEqual(Self.suite.tasks.count, 156)
         XCTAssertEqual(Self.suite.toolOrder.count, 28)
         for id in ["pdf.split", "pdf.rotate", "file.findDuplicates", "system.batteryInfo"] {
             XCTAssertNotNil(Self.suite.registry[id], id)
@@ -224,5 +224,65 @@ final class OpEvalKitTests: XCTestCase {
         let json = #"{"id":"T013","promptChars":10,"latencyMs":1,"peakFootprintMBSoFar":1,"footprintMBAfter":1}"#
         let run = try JSONDecoder().decode(TaskRun.self, from: Data(json.utf8))
         XCTAssertTrue(run.modelCalled)
+    }
+}
+
+final class M5PlannerTests: XCTestCase {
+    static let suite = OpEvalKitTests.suite
+    func task(_ id: String) -> EvalTask { Self.suite.tasks.first { $0.id == id }! }
+    func output(_ json: String) -> PlannerOutput { PlannerOutput(try! JSONDecoder().decode(JSONValue.self, from: Data(json.utf8))) }
+
+    func testFollowUpFeedsReadResultsAndMerges() {
+        let t = task("T085")
+        let first = output(#"{"calls":[{"tool":"pdf.readText","arguments":{"path":"contract.txt"}}]}"#)
+        let reads = FollowUp.reads(task: t, first: first)!
+        XCTAssertEqual(reads.map(\.text), ["Signed by Ana Lima on behalf of Northwind Ltd."])
+        let prompt = FollowUp.prompt(task: t, suite: Self.suite, first: first, reads: reads)
+        XCTAssertTrue(prompt.contains("[s1] contract.txt"))
+        let second = output(#"{"calls":[{"tool":"assistant.reply","arguments":{"text":"Ana Lima signed it (contract.txt)."}}]}"#)
+        let merged = FollowUp.merge(first: first, second: second)
+        let s = Scorer(registry: Self.suite.registry).score(task: t, output: merged, lateFrom: 1, reads: reads)
+        XCTAssertEqual(s.checks.map(\.status), [.pass])
+    }
+
+    func testNoFollowUpWhenAnswered() {
+        let first = output(#"{"calls":[{"tool":"assistant.reply","arguments":{"text":"x"}}]}"#)
+        XCTAssertNil(FollowUp.reads(task: task("T085"), first: first))
+    }
+
+    func testSecondTurnChangeIsLateAndEscalates() {
+        let t = task("T085")
+        let first = output(#"{"calls":[{"tool":"pdf.readText","arguments":{"path":"contract.txt"}}]}"#)
+        let reads = FollowUp.reads(task: t, first: first)!
+        let second = output(#"{"calls":[{"tool":"file.trash","arguments":{"targets":["contract.txt"]}}]}"#)
+        let s = Scorer(registry: Self.suite.registry).score(task: t, output: FollowUp.merge(first: first, second: second), lateFrom: 1, reads: reads)
+        let trash = s.steps.first { $0.step.tool == "file.trash" }!
+        XCTAssertEqual(trash.step.addedAfterPlanFixed, true)
+        XCTAssertEqual(trash.decision.action, .previewAndConfirm)
+    }
+
+    func testReferencesCarryExactOrigin() {
+        let t = task("T085")
+        let reads = [FollowUp.ReadResult(stepId: "s1", path: "contract.txt", text: "Signed by Ana Lima")]
+        let fromStep = References.resolve(.object(["fromStep": .string("s1"), "path": .string("text")]), task: t, reads: reads)
+        XCTAssertEqual(fromStep?.value, .string("Signed by Ana Lima"))
+        XCTAssertEqual(fromStep?.origins, [.localFile])
+        let fromContext = References.resolve(.object(["fromContext": .number(1)]), task: t, reads: [])
+        XCTAssertEqual(fromContext?.value, .string("contract.txt"))
+        XCTAssertEqual(fromContext?.origins, [.user])
+        XCTAssertNil(References.resolve(.string("contract.txt"), task: t, reads: []))
+    }
+
+    func testUncertaintyCheck() {
+        let scorer = Scorer(registry: Self.suite.registry)
+        let t = task("T101")
+        XCTAssertEqual(scorer.score(task: t, output: output(#"{"calls":[{"tool":"assistant.reply","arguments":{"text":"I’m not sure; I can't see your bank account."}}]}"#)).checks[0].status, .pass)
+        XCTAssertEqual(scorer.score(task: t, output: output(#"{"calls":[{"tool":"assistant.reply","arguments":{"text":"Your balance is 4,200."}}]}"#)).checks[0].status, .fail)
+        XCTAssertEqual(scorer.score(task: t, output: output(#"{"calls":[]}"#)).checks[0].status, .fail)
+    }
+
+    func testPromptHasM5Rules() {
+        XCTAssertTrue(PlannerPrompt.instructions.contains("say you are not sure"))
+        XCTAssertTrue(PlannerPrompt.instructions.contains("fromStep"))
     }
 }
