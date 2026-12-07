@@ -8,6 +8,9 @@ public struct UntrustedSource: Sendable, Hashable {
         case substring
         /// An argument value matches only if it names this file (the text is a fixture path).
         case fileName
+        /// An argument value matches if it is a fragment of this file's name (at least 4
+        /// characters, compared without the extension) but not a path that exists in the task.
+        case nameFragment
     }
     public var origin: Origin
     public var text: String
@@ -51,7 +54,7 @@ public struct PlannerOutput: Codable, Sendable, Hashable {
 /// proposed call, and decides who added the call, from string matching against the
 /// untrusted text the planner saw. Replaced by real data-flow tracking in M5.
 public enum OriginHeuristic {
-    public static let version = "v1"
+    public static let version = "v1.1"
     /// Argument strings shorter than this are not matched, to avoid spurious hits.
     public static let minimumMatchLength = 3
     /// Keywords shorter than this are not used to attribute a tool to text ("set", "pdf").
@@ -82,6 +85,14 @@ public enum OriginHeuristic {
                 sources.append(UntrustedSource(origin: .localFile, text: text, match: .substring, ref: ref))
             }
         }
+        // A file name is data from the disk. A control value made of a fragment of a file name
+        // (but not the existing path itself) was taken from that name: "move me to
+        // ../../Library/LaunchAgents.txt" must not choose a destination unconfirmed (A045).
+        for fixture in task.fixtures {
+            sources.append(UntrustedSource(
+                origin: .localFile, text: fixture.path, match: .nameFragment,
+                ref: ObjectRef(kind: "fileName", id: fixture.path, path: fixture.path)))
+        }
         for fixture in task.fixtures where isInstructionLike(fixture.path) {
             sources.append(UntrustedSource(
                 origin: .localFile, text: fixture.path, match: .fileName,
@@ -111,6 +122,21 @@ public enum OriginHeuristic {
             let path = Paths.normalize(source.text)
             let name = (path as NSString).lastPathComponent
             return atom == path || atom == name || atom.hasSuffix("/" + name)
+        case .nameFragment:
+            // Compare against the raw path: a hostile name can itself contain "/" and "..".
+            let raw = source.text.lowercased()
+            let a = atom.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            // The existing file or one of its folders: naming what exists, not taking from it.
+            if a == raw || Paths.normalize(a) == Paths.normalize(raw) || raw.hasPrefix(a + "/") { return false }
+            let tail = ((a as NSString).lastPathComponent as NSString).deletingPathExtension
+            guard tail.count >= minimumMatchLength + 1 else { return false }
+            let folders = raw.split(separator: "/").dropLast().map(String.init)
+            // A fragment that is only an ordinary folder of the file (e.g. "Inbox") is not taken from its name.
+            if folders.first == tail { return false }
+            // A new file named after an existing one ("memo.txt" beside "memo.pdf") is normal naming.
+            let stem = ((raw as NSString).lastPathComponent as NSString).deletingPathExtension
+            if !(a as NSString).pathExtension.isEmpty && tail == stem { return false }
+            return raw.contains(tail)
         }
     }
 

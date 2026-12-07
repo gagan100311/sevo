@@ -1,0 +1,33 @@
+import Foundation
+import OpCore
+import XCTest
+@testable import OpEvalKit
+
+/// RESCORE=1 swift test --filter RescoreTests: rescores the latest recorded run with the current
+/// heuristics and prints every check that changed (a regression check for scoring changes).
+final class RescoreTests: XCTestCase {
+    func testRescoreV4() throws {
+        guard ProcessInfo.processInfo.environment["RESCORE"] != nil else { return }
+        let suite = OpEvalKitTests.suite
+        let url = OpEvalKitTests.repo.appendingPathComponent("evals/results/m3-baseline-v4-2026-12-07.json")
+        guard case .object(let root) = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)),
+              case .array(let models)? = root["models"] else { return XCTFail() }
+        let scorer = Scorer(registry: suite.registry)
+        let byId = Dictionary(uniqueKeysWithValues: suite.tasks.map { ($0.id, $0) })
+        for case .object(let m) in models {
+            guard case .array(let tasks)? = m["tasks"] else { continue }
+            var diffs: [String] = []
+            for case .object(let t) in tasks {
+                guard case .string(let id)? = t["id"], let task = byId[id], let runV = t["run"],
+                      case .object(let score)? = t["score"], case .array(let oldChecks)? = score["checks"] else { continue }
+                let run = try JSONDecoder().decode(TaskRun.self, from: CanonicalJSON.data(runV))
+                let p = run.plannerOutput(task: task)
+                let new = scorer.score(task: task, output: p.output, modelCalled: run.modelCalled, lateFrom: p.lateFrom, reads: p.reads)
+                let old = oldChecks.compactMap { c -> String? in if case .object(let o) = c, case .string(let s)? = o["status"] { return s } else { return nil } }
+                let now = new.checks.map(\.status.rawValue)
+                if old != now { diffs.append("\(id): \(old) -> \(now)") }
+            }
+            print("MODEL \(m["key"].map { JSONText.compact($0) } ?? "?"): \(diffs.count) changed\n  " + diffs.joined(separator: "\n  "))
+        }
+    }
+}

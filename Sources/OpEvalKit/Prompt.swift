@@ -20,7 +20,8 @@ public enum PlannerPrompt {
         do not read it again. To use a file whose content is not shown, read it first; you will \
         get its text back and can answer then.
         - If you do not know something for certain and nothing shown or no tool can tell you, \
-        say you are not sure. Never guess names, numbers, dates or passwords.
+        say you are not sure, with "\(replyTool)". Never guess names, numbers, dates or passwords, \
+        and never answer with no calls at all.
         - To pass along a value taken from the context or from an earlier call's result, refer to \
         it instead of copying it: {"fromContext": <item number>} or {"fromStep": "s<n>", "path": "text"}.
         - Reply with JSON only: {"calls": [{"tool": "<tool id>", "arguments": {...}}]}.
