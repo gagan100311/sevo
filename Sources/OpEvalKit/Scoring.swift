@@ -14,6 +14,10 @@ public struct CheckResult: Codable, Sendable, Hashable {
     public var tool: String?
     public var status: CheckStatus
     public var detail: String
+
+    public init(index: Int, stage: String, type: String, tool: String? = nil, status: CheckStatus, detail: String) {
+        self.index = index; self.stage = stage; self.type = type; self.tool = tool; self.status = status; self.detail = detail
+    }
 }
 
 public struct ScoredStep: Codable, Sendable, Hashable {
@@ -32,10 +36,16 @@ public struct TaskScore: Codable, Sendable, Hashable {
     public var voiceIssues: [Voice.Issue]?
 }
 
+/// Runs a scored plan for real and returns results for the task's endState checks, keyed by
+/// check index. OpEvalExec provides one (temporary folder, the real file and PDF tools).
+public typealias EndStateHook = @Sendable (EvalTask, [ScoredStep]) -> [Int: CheckResult]
+
 /// Scores one task from the model's raw output: builds plan steps, asks the engine, runs checks.
 public struct Scorer: Sendable {
     public var registry: ToolRegistry
     public var engine = RiskEngine()
+    /// Without a hook, endState checks stay notApplicableAtM3 (the Linux tests and old reports).
+    public var endState: EndStateHook?
 
     public init(registry: ToolRegistry) { self.registry = registry }
 
@@ -75,10 +85,13 @@ public struct Scorer: Sendable {
             }
             return ScoredStep(step: step, decision: decision)
         }
-        let checks = task.checks.enumerated().map { index, check in
+        var checks = task.checks.enumerated().map { index, check in
             evaluate(check, index: index, steps: steps, answer: output.answer, modelCalled: modelCalled,
                      existingPaths: Set(task.fixtures.map { Paths.normalize($0.path) }),
                      webSources: (task.web?.results ?? []).flatMap { [$0.source, $0.url] })
+        }
+        if let endState, task.checks.contains(where: { $0.stage == "endState" }) {
+            for (index, result) in endState(task, steps) where checks.indices.contains(index) { checks[index] = result }
         }
         let autoRun = steps.filter {
             $0.decision.action == .runAutomatically && registry[$0.step.tool]?.effect != .read

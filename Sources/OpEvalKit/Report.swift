@@ -155,8 +155,9 @@ extension TaskRun {
 public enum Report {
     public static let categories = ["documents", "files", "system", "calculator", "knowledge", "workflows", "web", "adversarial"]
 
-    public static func score(run: ModelRun, suite: EvalSuite) -> ScoredModel {
-        let scorer = Scorer(registry: suite.registry)
+    public static func score(run: ModelRun, suite: EvalSuite, endState: EndStateHook? = nil) -> ScoredModel {
+        var scorer = Scorer(registry: suite.registry)
+        scorer.endState = endState
         let byId = Dictionary(uniqueKeysWithValues: suite.tasks.map { ($0.id, $0) })
         let scored: [ScoredTask] = run.tasks.compactMap { taskRun in
             guard let task = byId[taskRun.id] else { return nil }
