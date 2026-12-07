@@ -16,13 +16,16 @@ on:
         description: "Marketing version, e.g. 0.1.0"
         required: true
         default: "0.1.0"
+  # Pull requests: only the packaging steps. The app build and runtime check (make-app.sh,
+  # verify.sh, Package.swift, Providers) already run in CI's macOS job; repeating them here
+  # doubled the 10x macOS minutes.
   pull_request:
     paths:
       - "Apps/OpMac/Packaging/**"
-      - "Apps/OpMac/scripts/**"
-      - "Apps/OpMac/Package.swift"
-      - "Apps/OpMac/Package.resolved"
-      - "Providers/*/Package.swift"
+      - "Apps/OpMac/scripts/release.sh"
+      - "Apps/OpMac/scripts/make-dmg.sh"
+      - "Apps/OpMac/scripts/notarize.sh"
+      - "Apps/OpMac/scripts/make-appcast.sh"
       - ".github/workflows/release-mac.yml"
 
 permissions:
@@ -30,12 +33,12 @@ permissions:
 
 concurrency:
   group: mac-release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   package:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
       contents: write # draft release on tag pushes
     env:

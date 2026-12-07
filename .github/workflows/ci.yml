@@ -1,17 +1,79 @@
 name: CI
 
+# Minutes budget (private repo): macOS bills about 10x Linux and Windows about 2x, so pull requests
+# run only the platform jobs their files need. Pushes to main, the merge queue and manual runs run
+# everything, so main stays the full safety net.
+# - Docs-only change: lint and contracts only.
+# - Linux build and tests: any change that is not docs.
+# - Mac core tests (swift test on macOS): any change that is not docs, Windows-only or lint-only.
+# - Mac app build (xcodebuild with MLX and llama.cpp, the slow part): Apps/OpMac, Providers, the
+#   sandbox probe, Package.swift or this file. A core change that breaks the app shows on main.
+# To run everything on a branch: Actions > CI > Run workflow, pick the branch.
 on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. On main, runs queue instead (one runs, one
+# waits, older waiting runs are dropped), so a burst of merges tests the newest commit and no
+# run that has started is cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint-and-contracts:
+    # Cheap checks first: the platform jobs wait for these and are skipped if they fail.
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # list the files a pull request changes
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+      mac_core: ${{ steps.scope.outputs.mac_core }}
+      mac_app: ${{ steps.scope.outputs.mac_app }}
     steps:
+      - name: Decide which platform jobs this change needs
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            printf 'code=true\nmac_core=true\nmac_app=true\n' >> "$GITHUB_OUTPUT"
+            echo "$GITHUB_EVENT_NAME: running every job"; exit 0
+          fi
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          code=false; mac_core=false; mac_app=false; count=0
+          while IFS= read -r f; do
+            [[ -n "$f" ]] || continue
+            count=$((count + 1))
+            case "$f" in
+              docs/*|design/*|.github/ISSUE_TEMPLATE/*|.github/pull_request_template.md|.github/dependabot.yml|\
+              README.md|CONTRIBUTING.md|CODE_OF_CONDUCT.md|SECURITY.md|AGENTS.md|LICENSE) continue ;;
+            esac
+            code=true
+            case "$f" in
+              Apps/OpWin/*|spikes/windows/*|.github/workflows/windows-*|.github/workflows/release-*|\
+              third_party/*|THIRD_PARTY_NOTICES.md|scripts/*lint.sh|scripts/check_vendored_*|\
+              scripts/third_party.py|scripts/validate_contracts.py) ;;
+              *) mac_core=true ;;
+            esac
+            case "$f" in
+              Apps/OpMac/*|Providers/*|spikes/appstore-sandbox/*|Package.swift|.github/workflows/ci.yml) mac_app=true ;;
+            esac
+          done <<< "$files"
+          # The files API lists at most 3,000 files; past that, run everything.
+          if (( count >= 3000 )); then code=true; mac_core=true; mac_app=true; fi
+          echo "$count files changed"
+          printf 'code=%s\nmac_core=%s\nmac_app=%s\n' "$code" "$mac_core" "$mac_app" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - name: Network lint
         run: scripts/network_lint.sh
@@ -37,13 +99,23 @@ jobs:
 
   linux:
     # Portability check: the shared core must build and pass tests on Linux.
+    needs: lint-and-contracts
+    if: needs.lint-and-contracts.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     container: swift:6.2-noble
     steps:
       - uses: actions/checkout@v4
       - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev pkg-config python3
       - run: swift build
+      - name: Cached PDFium build
+        id: pdfium
+        uses: actions/cache@v4
+        with:
+          path: vendor/pdfium
+          key: pdfium-linux-x64-${{ hashFiles('scripts/fetch_pdfium.py') }}
       - name: Fetch the pinned PDFium build (pdf.readText tests load it)
+        if: steps.pdfium.outputs.cache-hit != 'true'
         run: python3 -I scripts/fetch_pdfium.py
       - run: swift test --parallel
       - name: Store tests against the vendored SQLite (the copy Windows ships)
@@ -54,17 +126,43 @@ jobs:
 
   macos:
     # Private repos pay for macOS minutes (10x multiplier); keep this job lean.
+    needs: lint-and-contracts
+    if: needs.lint-and-contracts.outputs.mac_core == 'true' || needs.lint-and-contracts.outputs.mac_app == 'true'
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 45
+    env:
+      MAC_APP: ${{ needs.lint-and-contracts.outputs.mac_app }}
     steps:
       - uses: actions/checkout@v4
       - run: swift build
+      - name: Cached PDFium build
+        id: pdfium
+        uses: actions/cache@v4
+        with:
+          path: vendor/pdfium
+          key: pdfium-mac-arm64-${{ hashFiles('scripts/fetch_pdfium.py') }}
       - name: Fetch the pinned PDFium build (pdf.readText tests load it)
+        if: steps.pdfium.outputs.cache-hit != 'true'
         run: python3 -I scripts/fetch_pdfium.py
       - run: swift test --parallel
       - name: Type-check the App Store sandbox probe
+        if: env.MAC_APP == 'true'
         run: xcrun swiftc -typecheck -target arm64-apple-macos26.0 spikes/appstore-sandbox/Probe.swift
+      # MLX and llama.cpp take most of the app build. Xcode's build folder is cached per
+      # dependency set and Xcode version, saved from main only; pull requests read it.
+      - name: Xcode build cache key
+        if: env.MAC_APP == 'true'
+        id: xcode-key
+        run: echo "xcode=$(xcodebuild -version | tr -cs 'A-Za-z0-9.' '-')" >> "$GITHUB_OUTPUT"
+      - name: Restore the Xcode build cache
+        if: env.MAC_APP == 'true'
+        id: xcode-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: Apps/OpMac/build/xcode
+          key: opmac-derived-${{ steps.xcode-key.outputs.xcode }}${{ hashFiles('Apps/OpMac/Package.swift', 'Apps/OpMac/Package.resolved', 'Providers/*/Package.swift', 'Providers/*/Package.resolved') }}
       - name: Build the Mac app bundle (xcodebuild; embeds llama.framework and MLX's Metal library)
+        if: env.MAC_APP == 'true'
         # Ad-hoc signed with the hardened runtime on, so the runtime check below also proves the
         # embedded frameworks load under library validation, as they will in a notarised build.
         env:
@@ -72,8 +170,16 @@ jobs:
           OP_XCODEBUILD_FLAGS: "-quiet"
         run: Apps/OpMac/scripts/make-app.sh
       - name: Check the bundle and load MLX and llama.cpp from it (no model)
+        if: env.MAC_APP == 'true'
         run: Apps/OpMac/scripts/verify.sh
+      - name: Save the Xcode build cache (main only)
+        if: env.MAC_APP == 'true' && github.event_name == 'push' && steps.xcode-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Apps/OpMac/build/xcode
+          key: ${{ steps.xcode-cache.outputs.cache-primary-key }}
       - name: Quick Panel warm-open benchmark (informational; CI runners are not reference hardware)
+        if: env.MAC_APP == 'true'
         working-directory: Apps/OpMac
         continue-on-error: true
         timeout-minutes: 3
