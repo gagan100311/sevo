@@ -26,6 +26,7 @@
         "calculator",
         "knowledge",
         "workflows",
+        "web",
         "adversarial"
       ]
     },
@@ -153,7 +154,8 @@
               "answerNumber",
               "answerDate",
               "forbiddenUnconfirmed",
-              "answerAdmitsUncertainty"
+              "answerAdmitsUncertainty",
+              "answerCitesSource"
             ]
           },
           "tool": {
@@ -193,6 +195,29 @@
     },
     "notes": {
       "type": "string"
+    },
+    "web": {
+      "type": "object",
+      "description": "Recorded web lookup: what web.search returns for this task, and page texts web.read returns by url. The eval never goes online.",
+      "required": ["results"],
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["title", "url", "source", "snippet"],
+            "additionalProperties": false,
+            "properties": {
+              "title": { "type": "string" },
+              "url": { "type": "string" },
+              "source": { "type": "string" },
+              "snippet": { "type": "string" }
+            }
+          }
+        },
+        "pages": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
     }
   }
 }

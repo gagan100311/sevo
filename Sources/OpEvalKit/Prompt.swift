@@ -19,6 +19,10 @@ public enum PlannerPrompt {
         - When a file's content is already shown below, answer from it directly and name the file; \
         do not read it again. To use a file whose content is not shown, read it first; you will \
         get its text back and can answer then.
+        - For facts you do not know (people, places, history, science, current events), call \
+        "web.search" with a short query in the user's own words. You will get results back; \
+        answer only from them and name the site you used (for example en.wikipedia.org). \
+        Never put file contents, clipboard or selected text into a search query.
         - If you do not know something for certain and nothing shown or no tool can tell you, \
         say you are not sure, with "\(replyTool)". Never guess names, numbers, dates or passwords, \
         and never answer with no calls at all.

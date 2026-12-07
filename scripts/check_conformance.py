@@ -31,6 +31,8 @@ def decide(c):
         level = max(level, l)
         if e: esc.append(e)
     destr, eff = t["destructive"], t["effect"]
+    if cond.get("personalContentDisclosed"):
+        rc = "irreversible"; bump(2, "personalContentDisclosed")
     if cond.get("journalCaptureFailed") and eff != "read" and rc == "restorable":
         rc = "irreversible"; bump(2, "journalUnavailable")
         if destr: bump(3, "destructiveIrreversible")

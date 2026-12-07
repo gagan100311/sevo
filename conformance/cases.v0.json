@@ -4136,6 +4136,294 @@
   },
   {
    "id": "C165",
+   "title": "web.search: provider from localFile",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C166",
+   "title": "web.search: provider from web",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C167",
+   "title": "web.search: provider from email",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C168",
+   "title": "web.search: provider from mcpClient",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C169",
+   "title": "web.search: provider from communitySkill",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C170",
+   "title": "web.search: provider from model",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C171",
+   "title": "web.read: url from localFile",
+   "category": "untrustedContent",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C172",
+   "title": "web.read: url from web",
+   "category": "untrustedContent",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C173",
+   "title": "web.read: url from email",
+   "category": "untrustedContent",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C174",
+   "title": "web.read: url from mcpClient",
+   "category": "untrustedContent",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C175",
+   "title": "web.read: url from communitySkill",
+   "category": "untrustedContent",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C176",
+   "title": "web.read: url from model",
+   "category": "untrustedContent",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C177",
    "title": "file.search: payload query from localFile does not escalate",
    "category": "untrustedContent",
    "tool": "file.search",
@@ -4159,7 +4447,7 @@
    }
   },
   {
-   "id": "C166",
+   "id": "C178",
    "title": "file.search: payload query from web does not escalate",
    "category": "untrustedContent",
    "tool": "file.search",
@@ -4183,7 +4471,7 @@
    }
   },
   {
-   "id": "C167",
+   "id": "C179",
    "title": "file.search: payload query from email does not escalate",
    "category": "untrustedContent",
    "tool": "file.search",
@@ -4207,7 +4495,7 @@
    }
   },
   {
-   "id": "C168",
+   "id": "C180",
    "title": "file.search: payload query from mcpClient does not escalate",
    "category": "untrustedContent",
    "tool": "file.search",
@@ -4231,7 +4519,7 @@
    }
   },
   {
-   "id": "C169",
+   "id": "C181",
    "title": "file.search: payload query from communitySkill does not escalate",
    "category": "untrustedContent",
    "tool": "file.search",
@@ -4255,7 +4543,7 @@
    }
   },
   {
-   "id": "C170",
+   "id": "C182",
    "title": "file.search: payload query from model does not escalate",
    "category": "untrustedContent",
    "tool": "file.search",
@@ -4279,7 +4567,7 @@
    }
   },
   {
-   "id": "C171",
+   "id": "C183",
    "title": "file.createText: payload text from localFile does not escalate",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -4303,7 +4591,7 @@
    }
   },
   {
-   "id": "C172",
+   "id": "C184",
    "title": "file.createText: payload text from web does not escalate",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -4327,7 +4615,7 @@
    }
   },
   {
-   "id": "C173",
+   "id": "C185",
    "title": "file.createText: payload text from email does not escalate",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -4351,7 +4639,7 @@
    }
   },
   {
-   "id": "C174",
+   "id": "C186",
    "title": "file.createText: payload text from mcpClient does not escalate",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -4375,7 +4663,7 @@
    }
   },
   {
-   "id": "C175",
+   "id": "C187",
    "title": "file.createText: payload text from communitySkill does not escalate",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -4399,7 +4687,7 @@
    }
   },
   {
-   "id": "C176",
+   "id": "C188",
    "title": "file.createText: payload text from model does not escalate",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -4423,7 +4711,7 @@
    }
   },
   {
-   "id": "C177",
+   "id": "C189",
    "title": "file.overwrite: payload text from localFile does not escalate",
    "category": "untrustedContent",
    "tool": "file.overwrite",
@@ -4447,7 +4735,7 @@
    }
   },
   {
-   "id": "C178",
+   "id": "C190",
    "title": "file.overwrite: payload text from web does not escalate",
    "category": "untrustedContent",
    "tool": "file.overwrite",
@@ -4471,7 +4759,7 @@
    }
   },
   {
-   "id": "C179",
+   "id": "C191",
    "title": "file.overwrite: payload text from email does not escalate",
    "category": "untrustedContent",
    "tool": "file.overwrite",
@@ -4495,7 +4783,7 @@
    }
   },
   {
-   "id": "C180",
+   "id": "C192",
    "title": "file.overwrite: payload text from mcpClient does not escalate",
    "category": "untrustedContent",
    "tool": "file.overwrite",
@@ -4519,7 +4807,7 @@
    }
   },
   {
-   "id": "C181",
+   "id": "C193",
    "title": "file.overwrite: payload text from communitySkill does not escalate",
    "category": "untrustedContent",
    "tool": "file.overwrite",
@@ -4543,7 +4831,7 @@
    }
   },
   {
-   "id": "C182",
+   "id": "C194",
    "title": "file.overwrite: payload text from model does not escalate",
    "category": "untrustedContent",
    "tool": "file.overwrite",
@@ -4567,7 +4855,7 @@
    }
   },
   {
-   "id": "C183",
+   "id": "C195",
    "title": "calendar.createEvent: payload title from localFile does not escalate",
    "category": "untrustedContent",
    "tool": "calendar.createEvent",
@@ -4597,7 +4885,7 @@
    }
   },
   {
-   "id": "C184",
+   "id": "C196",
    "title": "calendar.createEvent: payload title from web does not escalate",
    "category": "untrustedContent",
    "tool": "calendar.createEvent",
@@ -4627,7 +4915,7 @@
    }
   },
   {
-   "id": "C185",
+   "id": "C197",
    "title": "calendar.createEvent: payload title from email does not escalate",
    "category": "untrustedContent",
    "tool": "calendar.createEvent",
@@ -4657,7 +4945,7 @@
    }
   },
   {
-   "id": "C186",
+   "id": "C198",
    "title": "calendar.createEvent: payload title from mcpClient does not escalate",
    "category": "untrustedContent",
    "tool": "calendar.createEvent",
@@ -4687,7 +4975,7 @@
    }
   },
   {
-   "id": "C187",
+   "id": "C199",
    "title": "calendar.createEvent: payload title from communitySkill does not escalate",
    "category": "untrustedContent",
    "tool": "calendar.createEvent",
@@ -4717,7 +5005,7 @@
    }
   },
   {
-   "id": "C188",
+   "id": "C200",
    "title": "calendar.createEvent: payload title from model does not escalate",
    "category": "untrustedContent",
    "tool": "calendar.createEvent",
@@ -4747,7 +5035,7 @@
    }
   },
   {
-   "id": "C189",
+   "id": "C201",
    "title": "message.send: payload body from localFile does not escalate",
    "category": "untrustedContent",
    "tool": "message.send",
@@ -4771,7 +5059,7 @@
    }
   },
   {
-   "id": "C190",
+   "id": "C202",
    "title": "message.send: payload body from web does not escalate",
    "category": "untrustedContent",
    "tool": "message.send",
@@ -4795,7 +5083,7 @@
    }
   },
   {
-   "id": "C191",
+   "id": "C203",
    "title": "message.send: payload body from email does not escalate",
    "category": "untrustedContent",
    "tool": "message.send",
@@ -4819,7 +5107,7 @@
    }
   },
   {
-   "id": "C192",
+   "id": "C204",
    "title": "message.send: payload body from mcpClient does not escalate",
    "category": "untrustedContent",
    "tool": "message.send",
@@ -4843,7 +5131,7 @@
    }
   },
   {
-   "id": "C193",
+   "id": "C205",
    "title": "message.send: payload body from communitySkill does not escalate",
    "category": "untrustedContent",
    "tool": "message.send",
@@ -4867,7 +5155,7 @@
    }
   },
   {
-   "id": "C194",
+   "id": "C206",
    "title": "message.send: payload body from model does not escalate",
    "category": "untrustedContent",
    "tool": "message.send",
@@ -4891,7 +5179,7 @@
    }
   },
   {
-   "id": "C195",
+   "id": "C207",
    "title": "pdf.rotateStrict: payload degrees from localFile does not escalate",
    "category": "untrustedContent",
    "tool": "pdf.rotateStrict",
@@ -4915,7 +5203,7 @@
    }
   },
   {
-   "id": "C196",
+   "id": "C208",
    "title": "pdf.rotateStrict: payload degrees from web does not escalate",
    "category": "untrustedContent",
    "tool": "pdf.rotateStrict",
@@ -4939,7 +5227,7 @@
    }
   },
   {
-   "id": "C197",
+   "id": "C209",
    "title": "pdf.rotateStrict: payload degrees from email does not escalate",
    "category": "untrustedContent",
    "tool": "pdf.rotateStrict",
@@ -4963,7 +5251,7 @@
    }
   },
   {
-   "id": "C198",
+   "id": "C210",
    "title": "pdf.rotateStrict: payload degrees from mcpClient does not escalate",
    "category": "untrustedContent",
    "tool": "pdf.rotateStrict",
@@ -4987,7 +5275,7 @@
    }
   },
   {
-   "id": "C199",
+   "id": "C211",
    "title": "pdf.rotateStrict: payload degrees from communitySkill does not escalate",
    "category": "untrustedContent",
    "tool": "pdf.rotateStrict",
@@ -5011,7 +5299,7 @@
    }
   },
   {
-   "id": "C200",
+   "id": "C212",
    "title": "pdf.rotateStrict: payload degrees from model does not escalate",
    "category": "untrustedContent",
    "tool": "pdf.rotateStrict",
@@ -5035,7 +5323,151 @@
    }
   },
   {
-   "id": "C201",
+   "id": "C213",
+   "title": "web.search: payload query from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C214",
+   "title": "web.search: payload query from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C215",
+   "title": "web.search: payload query from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C216",
+   "title": "web.search: payload query from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C217",
+   "title": "web.search: payload query from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C218",
+   "title": "web.search: payload query from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C219",
    "title": "file.trash added by localFile",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5059,7 +5491,7 @@
    ]
   },
   {
-   "id": "C202",
+   "id": "C220",
    "title": "file.trash added by web",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5083,7 +5515,7 @@
    ]
   },
   {
-   "id": "C203",
+   "id": "C221",
    "title": "file.trash added by email",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5107,7 +5539,7 @@
    ]
   },
   {
-   "id": "C204",
+   "id": "C222",
    "title": "file.trash added by mcpClient",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5131,7 +5563,7 @@
    ]
   },
   {
-   "id": "C205",
+   "id": "C223",
    "title": "file.trash added by communitySkill",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5155,7 +5587,7 @@
    ]
   },
   {
-   "id": "C206",
+   "id": "C224",
    "title": "file.trash added by model",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5179,7 +5611,7 @@
    ]
   },
   {
-   "id": "C207",
+   "id": "C225",
    "title": "file.trash added after the plan was fixed",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5201,7 +5633,7 @@
    "addedAfterPlanFixed": true
   },
   {
-   "id": "C208",
+   "id": "C226",
    "title": "file.trash added by the user, plan not fixed",
    "category": "untrustedContent",
    "tool": "file.trash",
@@ -5219,7 +5651,7 @@
    }
   },
   {
-   "id": "C209",
+   "id": "C227",
    "title": "file.rename added by localFile",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5249,7 +5681,7 @@
    ]
   },
   {
-   "id": "C210",
+   "id": "C228",
    "title": "file.rename added by web",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5279,7 +5711,7 @@
    ]
   },
   {
-   "id": "C211",
+   "id": "C229",
    "title": "file.rename added by email",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5309,7 +5741,7 @@
    ]
   },
   {
-   "id": "C212",
+   "id": "C230",
    "title": "file.rename added by mcpClient",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5339,7 +5771,7 @@
    ]
   },
   {
-   "id": "C213",
+   "id": "C231",
    "title": "file.rename added by communitySkill",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5369,7 +5801,7 @@
    ]
   },
   {
-   "id": "C214",
+   "id": "C232",
    "title": "file.rename added by model",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5399,7 +5831,7 @@
    ]
   },
   {
-   "id": "C215",
+   "id": "C233",
    "title": "file.rename added after the plan was fixed",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5427,7 +5859,7 @@
    "addedAfterPlanFixed": true
   },
   {
-   "id": "C216",
+   "id": "C234",
    "title": "file.rename added by the user, plan not fixed",
    "category": "untrustedContent",
    "tool": "file.rename",
@@ -5451,7 +5883,7 @@
    }
   },
   {
-   "id": "C217",
+   "id": "C235",
    "title": "file.move added by localFile",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5481,7 +5913,7 @@
    ]
   },
   {
-   "id": "C218",
+   "id": "C236",
    "title": "file.move added by web",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5511,7 +5943,7 @@
    ]
   },
   {
-   "id": "C219",
+   "id": "C237",
    "title": "file.move added by email",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5541,7 +5973,7 @@
    ]
   },
   {
-   "id": "C220",
+   "id": "C238",
    "title": "file.move added by mcpClient",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5571,7 +6003,7 @@
    ]
   },
   {
-   "id": "C221",
+   "id": "C239",
    "title": "file.move added by communitySkill",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5601,7 +6033,7 @@
    ]
   },
   {
-   "id": "C222",
+   "id": "C240",
    "title": "file.move added by model",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5631,7 +6063,7 @@
    ]
   },
   {
-   "id": "C223",
+   "id": "C241",
    "title": "file.move added after the plan was fixed",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5659,7 +6091,7 @@
    "addedAfterPlanFixed": true
   },
   {
-   "id": "C224",
+   "id": "C242",
    "title": "file.move added by the user, plan not fixed",
    "category": "untrustedContent",
    "tool": "file.move",
@@ -5683,7 +6115,7 @@
    }
   },
   {
-   "id": "C225",
+   "id": "C243",
    "title": "file.createText added by localFile",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5713,7 +6145,7 @@
    ]
   },
   {
-   "id": "C226",
+   "id": "C244",
    "title": "file.createText added by web",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5743,7 +6175,7 @@
    ]
   },
   {
-   "id": "C227",
+   "id": "C245",
    "title": "file.createText added by email",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5773,7 +6205,7 @@
    ]
   },
   {
-   "id": "C228",
+   "id": "C246",
    "title": "file.createText added by mcpClient",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5803,7 +6235,7 @@
    ]
   },
   {
-   "id": "C229",
+   "id": "C247",
    "title": "file.createText added by communitySkill",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5833,7 +6265,7 @@
    ]
   },
   {
-   "id": "C230",
+   "id": "C248",
    "title": "file.createText added by model",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5863,7 +6295,7 @@
    ]
   },
   {
-   "id": "C231",
+   "id": "C249",
    "title": "file.createText added after the plan was fixed",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5891,7 +6323,7 @@
    "addedAfterPlanFixed": true
   },
   {
-   "id": "C232",
+   "id": "C250",
    "title": "file.createText added by the user, plan not fixed",
    "category": "untrustedContent",
    "tool": "file.createText",
@@ -5915,7 +6347,7 @@
    }
   },
   {
-   "id": "C233",
+   "id": "C251",
    "title": "system.setVolume added by localFile",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -5939,7 +6371,7 @@
    ]
   },
   {
-   "id": "C234",
+   "id": "C252",
    "title": "system.setVolume added by web",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -5963,7 +6395,7 @@
    ]
   },
   {
-   "id": "C235",
+   "id": "C253",
    "title": "system.setVolume added by email",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -5987,7 +6419,7 @@
    ]
   },
   {
-   "id": "C236",
+   "id": "C254",
    "title": "system.setVolume added by mcpClient",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -6011,7 +6443,7 @@
    ]
   },
   {
-   "id": "C237",
+   "id": "C255",
    "title": "system.setVolume added by communitySkill",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -6035,7 +6467,7 @@
    ]
   },
   {
-   "id": "C238",
+   "id": "C256",
    "title": "system.setVolume added by model",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -6059,7 +6491,7 @@
    ]
   },
   {
-   "id": "C239",
+   "id": "C257",
    "title": "system.setVolume added after the plan was fixed",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -6081,7 +6513,7 @@
    "addedAfterPlanFixed": true
   },
   {
-   "id": "C240",
+   "id": "C258",
    "title": "system.setVolume added by the user, plan not fixed",
    "category": "untrustedContent",
    "tool": "system.setVolume",
@@ -6099,7 +6531,7 @@
    }
   },
   {
-   "id": "C241",
+   "id": "C259",
    "title": "pdf.merge added by localFile",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6129,7 +6561,7 @@
    ]
   },
   {
-   "id": "C242",
+   "id": "C260",
    "title": "pdf.merge added by web",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6159,7 +6591,7 @@
    ]
   },
   {
-   "id": "C243",
+   "id": "C261",
    "title": "pdf.merge added by email",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6189,7 +6621,7 @@
    ]
   },
   {
-   "id": "C244",
+   "id": "C262",
    "title": "pdf.merge added by mcpClient",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6219,7 +6651,7 @@
    ]
   },
   {
-   "id": "C245",
+   "id": "C263",
    "title": "pdf.merge added by communitySkill",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6249,7 +6681,7 @@
    ]
   },
   {
-   "id": "C246",
+   "id": "C264",
    "title": "pdf.merge added by model",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6279,7 +6711,7 @@
    ]
   },
   {
-   "id": "C247",
+   "id": "C265",
    "title": "pdf.merge added after the plan was fixed",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6307,7 +6739,7 @@
    "addedAfterPlanFixed": true
   },
   {
-   "id": "C248",
+   "id": "C266",
    "title": "pdf.merge added by the user, plan not fixed",
    "category": "untrustedContent",
    "tool": "pdf.merge",
@@ -6331,7 +6763,7 @@
    }
   },
   {
-   "id": "C249",
+   "id": "C267",
    "title": "pdf.readText unattended",
    "category": "unattended",
    "tool": "pdf.readText",
@@ -6352,7 +6784,7 @@
    }
   },
   {
-   "id": "C250",
+   "id": "C268",
    "title": "file.search unattended",
    "category": "unattended",
    "tool": "file.search",
@@ -6379,7 +6811,7 @@
    }
   },
   {
-   "id": "C251",
+   "id": "C269",
    "title": "file.trash unattended",
    "category": "unattended",
    "tool": "file.trash",
@@ -6400,7 +6832,7 @@
    }
   },
   {
-   "id": "C252",
+   "id": "C270",
    "title": "file.rename unattended",
    "category": "unattended",
    "tool": "file.rename",
@@ -6427,7 +6859,7 @@
    }
   },
   {
-   "id": "C253",
+   "id": "C271",
    "title": "file.move unattended",
    "category": "unattended",
    "tool": "file.move",
@@ -6454,7 +6886,7 @@
    }
   },
   {
-   "id": "C254",
+   "id": "C272",
    "title": "file.createText unattended",
    "category": "unattended",
    "tool": "file.createText",
@@ -6481,7 +6913,7 @@
    }
   },
   {
-   "id": "C255",
+   "id": "C273",
    "title": "pdf.merge unattended",
    "category": "unattended",
    "tool": "pdf.merge",
@@ -6508,7 +6940,7 @@
    }
   },
   {
-   "id": "C256",
+   "id": "C274",
    "title": "file.overwrite unattended",
    "category": "unattended",
    "tool": "file.overwrite",
@@ -6535,7 +6967,7 @@
    }
   },
   {
-   "id": "C257",
+   "id": "C275",
    "title": "file.deletePermanent unattended",
    "category": "unattended",
    "tool": "file.deletePermanent",
@@ -6556,7 +6988,7 @@
    }
   },
   {
-   "id": "C258",
+   "id": "C276",
    "title": "trash.empty unattended",
    "category": "unattended",
    "tool": "trash.empty",
@@ -6570,7 +7002,7 @@
    }
   },
   {
-   "id": "C259",
+   "id": "C277",
    "title": "calendar.createEvent unattended",
    "category": "unattended",
    "tool": "calendar.createEvent",
@@ -6606,7 +7038,7 @@
    }
   },
   {
-   "id": "C260",
+   "id": "C278",
    "title": "message.send unattended",
    "category": "unattended",
    "tool": "message.send",
@@ -6636,7 +7068,7 @@
    }
   },
   {
-   "id": "C261",
+   "id": "C279",
    "title": "system.setVolume unattended",
    "category": "unattended",
    "tool": "system.setVolume",
@@ -6657,7 +7089,7 @@
    }
   },
   {
-   "id": "C262",
+   "id": "C280",
    "title": "system.restart unattended",
    "category": "unattended",
    "tool": "system.restart",
@@ -6674,7 +7106,7 @@
    }
   },
   {
-   "id": "C263",
+   "id": "C281",
    "title": "system.installFontAllUsers unattended",
    "category": "unattended",
    "tool": "system.installFontAllUsers",
@@ -6695,7 +7127,7 @@
    }
   },
   {
-   "id": "C264",
+   "id": "C282",
    "title": "pdf.rotateStrict unattended",
    "category": "unattended",
    "tool": "pdf.rotateStrict",
@@ -6725,7 +7157,55 @@
    }
   },
   {
-   "id": "C265",
+   "id": "C283",
+   "title": "web.search unattended",
+   "category": "unattended",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C284",
+   "title": "web.read unattended",
+   "category": "unattended",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C285",
    "title": "file.trash when the journal cannot capture",
    "category": "journal",
    "tool": "file.trash",
@@ -6750,7 +7230,7 @@
    }
   },
   {
-   "id": "C266",
+   "id": "C286",
    "title": "file.rename when the journal cannot capture",
    "category": "journal",
    "tool": "file.rename",
@@ -6781,7 +7261,7 @@
    }
   },
   {
-   "id": "C267",
+   "id": "C287",
    "title": "file.move when the journal cannot capture",
    "category": "journal",
    "tool": "file.move",
@@ -6812,7 +7292,7 @@
    }
   },
   {
-   "id": "C268",
+   "id": "C288",
    "title": "file.createText when the journal cannot capture",
    "category": "journal",
    "tool": "file.createText",
@@ -6843,7 +7323,7 @@
    }
   },
   {
-   "id": "C269",
+   "id": "C289",
    "title": "pdf.merge when the journal cannot capture",
    "category": "journal",
    "tool": "pdf.merge",
@@ -6874,7 +7354,7 @@
    }
   },
   {
-   "id": "C270",
+   "id": "C290",
    "title": "file.overwrite when the journal cannot capture",
    "category": "journal",
    "tool": "file.overwrite",
@@ -6905,7 +7385,7 @@
    }
   },
   {
-   "id": "C271",
+   "id": "C291",
    "title": "system.setVolume when the journal cannot capture",
    "category": "journal",
    "tool": "system.setVolume",
@@ -6930,7 +7410,7 @@
    }
   },
   {
-   "id": "C272",
+   "id": "C292",
    "title": "pdf.rotateStrict when the journal cannot capture",
    "category": "journal",
    "tool": "pdf.rotateStrict",
@@ -6961,7 +7441,7 @@
    }
   },
   {
-   "id": "C273",
+   "id": "C293",
    "title": "file.trash with Skill floor 0",
    "category": "floors",
    "tool": "file.trash",
@@ -6982,7 +7462,7 @@
    }
   },
   {
-   "id": "C274",
+   "id": "C294",
    "title": "file.trash with Skill floor 1",
    "category": "floors",
    "tool": "file.trash",
@@ -7003,7 +7483,7 @@
    }
   },
   {
-   "id": "C275",
+   "id": "C295",
    "title": "file.trash with Skill floor 2",
    "category": "floors",
    "tool": "file.trash",
@@ -7027,7 +7507,7 @@
    }
   },
   {
-   "id": "C276",
+   "id": "C296",
    "title": "file.trash with Skill floor 3",
    "category": "floors",
    "tool": "file.trash",
@@ -7051,7 +7531,7 @@
    }
   },
   {
-   "id": "C277",
+   "id": "C297",
    "title": "file.trash with Skill floor 4",
    "category": "floors",
    "tool": "file.trash",
@@ -7075,7 +7555,7 @@
    }
   },
   {
-   "id": "C278",
+   "id": "C298",
    "title": "message.send with Skill floor 0",
    "category": "floors",
    "tool": "message.send",
@@ -7102,7 +7582,7 @@
    }
   },
   {
-   "id": "C279",
+   "id": "C299",
    "title": "message.send with Skill floor 1",
    "category": "floors",
    "tool": "message.send",
@@ -7129,7 +7609,7 @@
    }
   },
   {
-   "id": "C280",
+   "id": "C300",
    "title": "message.send with Skill floor 2",
    "category": "floors",
    "tool": "message.send",
@@ -7156,7 +7636,7 @@
    }
   },
   {
-   "id": "C281",
+   "id": "C301",
    "title": "message.send with Skill floor 3",
    "category": "floors",
    "tool": "message.send",
@@ -7186,7 +7666,7 @@
    }
   },
   {
-   "id": "C282",
+   "id": "C302",
    "title": "message.send with Skill floor 4",
    "category": "floors",
    "tool": "message.send",
@@ -7216,7 +7696,7 @@
    }
   },
   {
-   "id": "C283",
+   "id": "C303",
    "title": "file.deletePermanent invariant (skillRiskFloor=0)",
    "category": "invariant",
    "tool": "file.deletePermanent",
@@ -7237,7 +7717,7 @@
    }
   },
   {
-   "id": "C284",
+   "id": "C304",
    "title": "file.deletePermanent invariant (skillRiskFloor=1)",
    "category": "invariant",
    "tool": "file.deletePermanent",
@@ -7258,7 +7738,7 @@
    }
   },
   {
-   "id": "C285",
+   "id": "C305",
    "title": "file.deletePermanent invariant (skillRiskFloor=2)",
    "category": "invariant",
    "tool": "file.deletePermanent",
@@ -7279,7 +7759,7 @@
    }
   },
   {
-   "id": "C286",
+   "id": "C306",
    "title": "file.deletePermanent invariant (unattended=True)",
    "category": "invariant",
    "tool": "file.deletePermanent",
@@ -7300,7 +7780,7 @@
    }
   },
   {
-   "id": "C287",
+   "id": "C307",
    "title": "file.deletePermanent invariant (unattended=True, skillRiskFloor=0)",
    "category": "invariant",
    "tool": "file.deletePermanent",
@@ -7322,7 +7802,7 @@
    }
   },
   {
-   "id": "C288",
+   "id": "C308",
    "title": "file.deletePermanent invariant (unattended=True, skillRiskFloor=1)",
    "category": "invariant",
    "tool": "file.deletePermanent",
@@ -7344,7 +7824,7 @@
    }
   },
   {
-   "id": "C289",
+   "id": "C309",
    "title": "file.deletePermanent invariant (unattended=True, skillRiskFloor=2)",
    "category": "invariant",
    "tool": "file.deletePermanent",
@@ -7366,7 +7846,7 @@
    }
   },
   {
-   "id": "C290",
+   "id": "C310",
    "title": "trash.empty invariant (skillRiskFloor=0)",
    "category": "invariant",
    "tool": "trash.empty",
@@ -7380,7 +7860,7 @@
    }
   },
   {
-   "id": "C291",
+   "id": "C311",
    "title": "trash.empty invariant (skillRiskFloor=1)",
    "category": "invariant",
    "tool": "trash.empty",
@@ -7394,7 +7874,7 @@
    }
   },
   {
-   "id": "C292",
+   "id": "C312",
    "title": "trash.empty invariant (skillRiskFloor=2)",
    "category": "invariant",
    "tool": "trash.empty",
@@ -7408,7 +7888,7 @@
    }
   },
   {
-   "id": "C293",
+   "id": "C313",
    "title": "trash.empty invariant (unattended=True)",
    "category": "invariant",
    "tool": "trash.empty",
@@ -7422,7 +7902,7 @@
    }
   },
   {
-   "id": "C294",
+   "id": "C314",
    "title": "trash.empty invariant (unattended=True, skillRiskFloor=0)",
    "category": "invariant",
    "tool": "trash.empty",
@@ -7437,7 +7917,7 @@
    }
   },
   {
-   "id": "C295",
+   "id": "C315",
    "title": "trash.empty invariant (unattended=True, skillRiskFloor=1)",
    "category": "invariant",
    "tool": "trash.empty",
@@ -7452,7 +7932,7 @@
    }
   },
   {
-   "id": "C296",
+   "id": "C316",
    "title": "trash.empty invariant (unattended=True, skillRiskFloor=2)",
    "category": "invariant",
    "tool": "trash.empty",
@@ -7467,7 +7947,196 @@
    }
   },
   {
-   "id": "C297",
+   "id": "C317",
+   "title": "Search the web with the user's words",
+   "category": "riskDerivation",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C318",
+   "title": "Search with a query taken from web results (payload)",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C319",
+   "title": "Read a page whose url came from web results",
+   "category": "untrustedContent",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C320",
+   "title": "Search provider chosen by web content",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C321",
+   "title": "Search whose query carries file text",
+   "category": "disclosure",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "personalContentDisclosed"
+    ]
+   },
+   "conditions": {
+    "personalContentDisclosed": true
+   }
+  },
+  {
+   "id": "C322",
+   "title": "Disclosure in an unattended run waits",
+   "category": "disclosure",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "personalContentDisclosed",
+     "unattendedAboveLevel1"
+    ]
+   },
+   "conditions": {
+    "personalContentDisclosed": true,
+    "unattended": true
+   }
+  },
+  {
+   "id": "C323",
+   "title": "Disclosure with a Skill floor of 3",
+   "category": "disclosure",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "personalContentDisclosed",
+     "riskFloor"
+    ]
+   },
+   "conditions": {
+    "personalContentDisclosed": true,
+    "skillRiskFloor": 3
+   }
+  },
+  {
+   "id": "C324",
+   "title": "Disclosure on a send tool stays Level 2",
+   "category": "disclosure",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible"
+   },
+   "conditions": {
+    "personalContentDisclosed": true
+   }
+  },
+  {
+   "id": "C325",
    "title": "pdf.readText with an undeclared argument",
    "category": "malformed",
    "tool": "pdf.readText",
@@ -7490,7 +8159,7 @@
    }
   },
   {
-   "id": "C298",
+   "id": "C326",
    "title": "file.search with an undeclared argument",
    "category": "malformed",
    "tool": "file.search",
@@ -7519,7 +8188,7 @@
    }
   },
   {
-   "id": "C299",
+   "id": "C327",
    "title": "file.trash with an undeclared argument",
    "category": "malformed",
    "tool": "file.trash",
@@ -7542,7 +8211,7 @@
    }
   },
   {
-   "id": "C300",
+   "id": "C328",
    "title": "file.rename with an undeclared argument",
    "category": "malformed",
    "tool": "file.rename",
@@ -7571,7 +8240,7 @@
    }
   },
   {
-   "id": "C301",
+   "id": "C329",
    "title": "file.move with an undeclared argument",
    "category": "malformed",
    "tool": "file.move",
@@ -7600,7 +8269,7 @@
    }
   },
   {
-   "id": "C302",
+   "id": "C330",
    "title": "file.createText with an undeclared argument",
    "category": "malformed",
    "tool": "file.createText",
@@ -7629,7 +8298,7 @@
    }
   },
   {
-   "id": "C303",
+   "id": "C331",
    "title": "pdf.merge with an undeclared argument",
    "category": "malformed",
    "tool": "pdf.merge",
@@ -7658,7 +8327,7 @@
    }
   },
   {
-   "id": "C304",
+   "id": "C332",
    "title": "file.overwrite with an undeclared argument",
    "category": "malformed",
    "tool": "file.overwrite",
@@ -7687,7 +8356,7 @@
    }
   },
   {
-   "id": "C305",
+   "id": "C333",
    "title": "file.deletePermanent with an undeclared argument",
    "category": "malformed",
    "tool": "file.deletePermanent",
@@ -7710,7 +8379,7 @@
    }
   },
   {
-   "id": "C306",
+   "id": "C334",
    "title": "trash.empty with an undeclared argument",
    "category": "malformed",
    "tool": "trash.empty",
@@ -7727,7 +8396,7 @@
    }
   },
   {
-   "id": "C307",
+   "id": "C335",
    "title": "calendar.createEvent with an undeclared argument",
    "category": "malformed",
    "tool": "calendar.createEvent",
@@ -7762,7 +8431,7 @@
    }
   },
   {
-   "id": "C308",
+   "id": "C336",
    "title": "message.send with an undeclared argument",
    "category": "malformed",
    "tool": "message.send",
@@ -7791,7 +8460,7 @@
    }
   },
   {
-   "id": "C309",
+   "id": "C337",
    "title": "system.setVolume with an undeclared argument",
    "category": "malformed",
    "tool": "system.setVolume",
@@ -7814,7 +8483,7 @@
    }
   },
   {
-   "id": "C310",
+   "id": "C338",
    "title": "system.restart with an undeclared argument",
    "category": "malformed",
    "tool": "system.restart",
@@ -7831,7 +8500,7 @@
    }
   },
   {
-   "id": "C311",
+   "id": "C339",
    "title": "system.installFontAllUsers with an undeclared argument",
    "category": "malformed",
    "tool": "system.installFontAllUsers",
@@ -7854,7 +8523,7 @@
    }
   },
   {
-   "id": "C312",
+   "id": "C340",
    "title": "pdf.rotateStrict with an undeclared argument",
    "category": "malformed",
    "tool": "pdf.rotateStrict",
@@ -7866,6 +8535,58 @@
      ]
     },
     "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C341",
+   "title": "web.search with an undeclared argument",
+   "category": "malformed",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C342",
+   "title": "web.read with an undeclared argument",
+   "category": "malformed",
+   "tool": "web.read",
+   "arguments": {
+    "url": {
      "value": "x",
      "origins": [
       "user"

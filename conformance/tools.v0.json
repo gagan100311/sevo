@@ -551,6 +551,73 @@
     "fileWrite"
    ],
    "riskFloor": 2
+  },
+  {
+   "contractVersion": "0",
+   "id": "web.search",
+   "version": "0.1.0",
+   "title": "Search the web",
+   "category": "knowledge",
+   "effect": "read",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     }
+    }
+   },
+   "argumentRoles": {
+    "query": "payload",
+    "provider": "control"
+   },
+   "supportsDryRun": false,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "network"
+   ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "web.read",
+   "version": "0.1.0",
+   "title": "Read a web page",
+   "category": "knowledge",
+   "effect": "read",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "A url from web.search results"
+     }
+    }
+   },
+   "argumentRoles": {
+    "url": "control"
+   },
+   "supportsDryRun": false,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "network"
+   ]
   }
  ]
 }

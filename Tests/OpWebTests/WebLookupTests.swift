@@ -108,6 +108,13 @@ final class WebLookupTests: XCTestCase {
         XCTAssertEqual(WikipediaProvider(language: "evil.com/").language, "en")
     }
 
+    func testTopicDropsQuestionOpeners() {
+        XCTAssertEqual(WikipediaProvider.topic("What is the capital of Australia"), "capital of Australia")
+        XCTAssertEqual(WikipediaProvider.topic("Who designed the Eiffel Tower"), "Who designed the Eiffel Tower")
+        XCTAssertEqual(WikipediaProvider.topic("who was Ada Lovelace"), "Ada Lovelace")
+        XCTAssertEqual(WikipediaProvider.topic("What is"), "What is")
+    }
+
     func testNoResultsIsEmptyNotAnError() async throws {
         let (service, _, _, _) = try await make()
         let (_, results) = try await service.search("zzqx")
