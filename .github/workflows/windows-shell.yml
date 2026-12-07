@@ -69,6 +69,13 @@ jobs:
           $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$PWD\quick-panel.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $p.Kill()
+          # Cropped copy printed as base64 so the image can be read from the log alone.
+          $w = [Math]::Min(760, $b.Width); $x = [int](($b.Width - $w) / 2); $y = [int]($b.Height * 0.2) - 20
+          $crop = $bmp.Clone((New-Object System.Drawing.Rectangle $x, $y, $w, [Math]::Min(380, $b.Height - $y)), $bmp.PixelFormat)
+          $ms = New-Object System.IO.MemoryStream
+          $crop.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+          "SCREEN $($b.Width)x$($b.Height)"
+          "PNG-BASE64-BEGIN"; [Convert]::ToBase64String($ms.ToArray()); "PNG-BASE64-END"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
