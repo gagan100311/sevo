@@ -8,3 +8,4 @@ __pycache__/
 Apps/OpWin/out/
 Apps/OpWin/Shell/bin/
 Apps/OpWin/Shell/obj/
+vendor/pdfium/

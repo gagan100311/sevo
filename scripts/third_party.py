@@ -84,6 +84,11 @@ def find_deps(root):
         if os.path.exists(p):
             v = re.search(pattern, open(p).read())
             deps.append(("vendored", name, v.group(1) if v else None, rel(root, p)))
+    # PDFium: a pinned prebuilt library fetched by scripts/fetch_pdfium.py, loaded at run time.
+    fetch = os.path.join(root, "scripts", "fetch_pdfium.py")
+    if os.path.exists(fetch):
+        v = re.search(r'^VERSION = "([^"]+)"', open(fetch).read(), re.M)
+        deps.append(("vendored", "pdfium", f"chromium/{v.group(1)}" if v else None, "scripts/fetch_pdfium.py"))
     cat = os.path.join(root, "catalogue", "models.v0.json")
     if os.path.exists(cat):
         for m in json.load(open(cat))["models"]:

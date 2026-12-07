@@ -598,6 +598,23 @@
       "match": {
         "vendored": "zlib"
       }
+    },
+    {
+      "id": "pdfium",
+      "name": "PDFium (pdfium-binaries build)",
+      "version": "chromium/8193",
+      "licence": "BSD-3-Clause",
+      "copyright": "Copyright 2014 The PDFium Authors; build by Benoit Blanchon (pdfium-binaries, MIT)",
+      "homepage": "https://github.com/bblanchon/pdfium-binaries",
+      "usedBy": "OpDocuments pdf.readText (text extraction), loaded at run time from the app bundle; fetched by scripts/fetch_pdfium.py with a pinned SHA-256. The build bundles abseil, highway, llvm-libc, dragonbox (Apache-2.0), FreeType (FTL), HarfBuzz, fast_float, simdutf, lcms (MIT), ICU (Unicode-3.0), libjpeg-turbo (IJG/BSD-3-Clause), OpenJPEG (BSD-2-Clause), libpng (libpng-2.0), zlib (Zlib), AGG 2.3 (permissive) and dragonbox (BSL-1.0); all texts are in the licence file.",
+      "shipsIn": [
+        "mac-app",
+        "windows-app"
+      ],
+      "licenceFile": "pdfium.txt",
+      "match": {
+        "vendored": "pdfium"
+      }
     }
   ]
 }
