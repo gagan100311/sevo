@@ -66,23 +66,26 @@ Before the switch:
 
 Flip it: Settings, General, Danger Zone, **Change visibility**, Public.
 
-Right after:
+Right after (status 7 December 2026; the repository went public that day):
 
-- [ ] Settings, Code security: turn on **Private vulnerability reporting** (SECURITY.md
-      relies on it), **Dependency graph**, **Dependabot alerts** and **security updates**,
-      **Secret scanning** and **Push protection**, and **CodeQL default setup**
-      (Swift, C/C++, C#, Python, Actions).
-- [ ] Settings, Rules, Rulesets: add a ruleset for `main`: require a pull request, require
-      the CI checks to pass (the `CI` workflow's jobs and the Windows shell build), block force pushes and
-      deletion. Add yourself to the bypass list so you can still merge alone.
+- [x] Settings, Code security: **Private vulnerability reporting**, **Dependabot alerts** and
+      **security updates**, **Secret scanning** and **Push protection**, and **CodeQL default
+      setup** are on.
+- [x] Settings, Rules, Rulesets: ruleset `main` (active, default branch): blocks force pushes
+      and deletion, requires the `lint-and-contracts`, `linux` and `macos` checks from the `CI`
+      workflow. Repository admins bypass it, so the owner can still merge alone. It does not
+      require a pull request. The Windows shell check (`opwin`) can be added once every pull
+      request runs it (it skips docs-only changes as a passing check).
 - [ ] Settings, Actions, General: **Require approval for all outside collaborators** on
-      fork pull request workflows, and keep the default workflow token read-only.
-- [ ] Settings, General: keep only **squash merging** if you like the current history style;
-      turn on **Discussions** if you want questions out of Issues.
+      fork pull request workflows, and keep the default workflow token read-only (not
+      checkable from cloud sessions).
+- [ ] Settings, General: turn on **Automatically delete head branches**; keep only **squash
+      merging** if you like the current history style; turn on **Discussions** if you want
+      questions out of Issues.
 - [ ] Add a description, website and topics (`macos`, `swift`, `local-first`, `ai-agent`,
       `llm`) on the repository page.
-- [ ] Before the first signed release: add the 7 release secrets and the Sparkle public key
-      (see `docs/release/mac-alpha.md`).
+- [ ] Before the first signed release: the 7 release secrets are added; the Sparkle public key
+      goes into `Apps/OpMac/Packaging/release.env` with PR 37 (see `docs/release/mac-alpha.md`).
 
 Done after going public: the third-party actions (`compnerd/gha-setup-swift` in the three
 Windows workflows, `signpath/github-action-submit-signing-request` in the release workflow) are
