@@ -10,6 +10,10 @@ swiftCore, swiftCRT, swiftWinSDK, swift_Concurrency, swift_StringProcessing,
 swift_RegexParser, swiftDispatch, dispatch, BlocksRuntime, Foundation,
 FoundationEssentials, FoundationInternationalization, _FoundationICU.
 
-_FoundationICU contains ICU (via swift-foundation-icu): Copyright (c) 2016 and later
-Unicode, Inc. and others. Unicode License v3 (https://www.unicode.org/license.txt).
-FoundationNetworking (libcurl, zlib) and FoundationXML (libxml2) are not shipped.
+_FoundationICU contains ICU 74.1 (via swift-foundation-icu): Copyright (C) 2016 and
+later Unicode, Inc. and others, under the Unicode License v3. Its full licence text is
+under "ICU (in the Swift runtime's _FoundationICU.dll)" in this file.
+
+FoundationNetworking (libcurl, zlib) and FoundationXML (libxml2) are not shipped, so
+libcurl and libxml2 are not distributed, and no zlib comes from the Swift toolchain
+(the zlib listed separately is the copy compiled into the PDF engine).
