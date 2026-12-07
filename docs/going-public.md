@@ -84,5 +84,7 @@ Right after:
 - [ ] Before the first signed release: add the 7 release secrets and the Sparkle public key
       (see `docs/release/mac-alpha.md`).
 
-Worth doing soon after: pin `compnerd/gha-setup-swift@main` in the two Windows workflows to
-a commit SHA, since a public repo's CI should not run an action's moving branch.
+Done after going public: the third-party actions (`compnerd/gha-setup-swift` in the three
+Windows workflows, `signpath/github-action-submit-signing-request` in the release workflow) are
+pinned to commit SHAs with the tag or branch in a comment. Dependabot's weekly Actions update
+proposes new SHAs. GitHub's own `actions/*` stay on major tags.
