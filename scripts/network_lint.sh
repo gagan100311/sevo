@@ -10,4 +10,11 @@ if [[ -n "$hits" ]]; then
   echo "$hits"
   exit 1
 fi
+# The Windows shell (C#) is UI only: networking goes through the Swift core's OpNetwork.
+cs_hits=$(grep -rEn 'HttpClient|WebClient|WebRequest|System\.Net\.Sockets|ClientWebSocket|TcpClient|UdpClient' Apps/OpWin --include='*.cs' --exclude-dir=bin --exclude-dir=obj 2>/dev/null || true)
+if [[ -n "$cs_hits" ]]; then
+  echo "Network access in the Windows shell is not allowed (use OpNetwork through the bridge):"
+  echo "$cs_hits"
+  exit 1
+fi
 echo "network lint: ok"

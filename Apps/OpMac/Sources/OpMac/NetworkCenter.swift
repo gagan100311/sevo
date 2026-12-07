@@ -60,7 +60,8 @@ final class NetworkCenter: ObservableObject {
         }
         Task {
             let savedOffline = (try? await store.setting("networkOffline")) == "true"
-            let policy = NetworkPolicy(offline: savedOffline, modelDownloadDomains: ModelCatalogue.downloadDomains)
+            let policy = NetworkPolicy(offline: savedOffline, modelDownloadDomains: ModelCatalogue.downloadDomains,
+                                       updaterDomains: UpdateController.updaterDomains)
             gate = NetworkGate.live(policy: policy, log: store)
             offline = savedOffline
             if let gate { await WebLookupCenter.shared.start(store: store, gate: gate) }
@@ -74,6 +75,14 @@ final class NetworkCenter: ObservableObject {
         Task {
             await gate?.setOffline(value)
             try? await store?.setSetting("networkOffline", value ? "true" : "false")
+        }
+    }
+
+    /// Logs traffic the gate could not carry itself (Sparkle's update checks, see UpdateController).
+    func record(_ entry: NetworkLogEntry) {
+        Task {
+            await store?.record(entry)
+            await refresh()
         }
     }
 

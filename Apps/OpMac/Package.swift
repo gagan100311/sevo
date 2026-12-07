@@ -7,7 +7,12 @@ import PackageDescription
 let package = Package(
     name: "OpMac",
     platforms: [.macOS("26.0")],
-    dependencies: [.package(path: "../..")],
+    dependencies: [
+        .package(path: "../.."),
+        // Auto-updates for the direct-download edition (Gagan, 2026-12-07). Gated by the app:
+        // see UpdateController.swift and docs/network-boundary.md. Pinned; recorded in third_party/.
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+    ],
     targets: [
         .executableTarget(
             name: "OpMac",
@@ -18,6 +23,7 @@ let package = Package(
                 .product(name: "OpCompute", package: "sevo"),
                 .product(name: "OpSafety", package: "sevo"),
                 .product(name: "OpWeb", package: "sevo"),
+                .product(name: "Sparkle", package: "Sparkle"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         )

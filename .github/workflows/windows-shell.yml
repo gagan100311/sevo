@@ -1,0 +1,97 @@
+name: Windows shell
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "Apps/OpWin/**"
+      - "Package.swift"
+      - "Sources/OpCore/**"
+      - "Sources/OpSafety/**"
+      - "Sources/OpStorage/**"
+      - "Sources/CSQLiteVendored/**"
+      - ".github/workflows/windows-shell.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Apps/OpWin/**"
+      - "Package.swift"
+      - "Sources/OpCore/**"
+      - "Sources/OpSafety/**"
+      - "Sources/OpStorage/**"
+      - "Sources/CSQLiteVendored/**"
+      - ".github/workflows/windows-shell.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  opwin:
+    # Windows minutes cost 2x on private repos; this runs only when the shell or core changes.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          branch: swift-6.2.4-release
+          tag: 6.2.4-RELEASE
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build the Swift bridge and the WinUI 3 shell (runs bridge tests)
+        shell: pwsh
+        run: Apps/OpWin/scripts/build.ps1 -Configuration Release -Arch x64
+      - name: Self-test (shell calls the Swift core, no UI; Swift toolchain off PATH)
+        shell: pwsh
+        run: |
+          # Proves the DLLs shipped next to OpWin.exe are enough without the toolchain.
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch '\\Swift\\' }) -join ';'
+          "Licence files shipped: $((Test-Path Apps/OpWin/out/x64/LICENSE)) (LICENSE), $((Test-Path Apps/OpWin/out/x64/THIRD_PARTY_NOTICES.md)) (notices; arrives with the licence audit PR)"
+          $p = Start-Process Apps/OpWin/out/x64/OpWin.exe -ArgumentList "--self-test", "$PWD\selftest.json" -Wait -PassThru -NoNewWindow
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { throw "self-test failed with exit code $($p.ExitCode)" }
+      - name: Quick Panel warm-open benchmark (informational; CI runners are not reference hardware)
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "opwin-bench"
+          $p = Start-Process Apps/OpWin/out/x64/OpWin.exe -ArgumentList "--measure-open", "20", "--data-dir", $data -PassThru
+          $exited = $p.WaitForExit(120000)
+          if (-not $exited) { $p.Kill() }
+          $result = "Apps/OpWin/out/x64/benchmark.json"
+          if (Test-Path $result) { Get-Content $result } else { "no benchmark.json written" }
+          if (-not $exited) { throw "benchmark did not exit within 2 minutes" }
+      - name: Screenshot the Quick Panel (for design review)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "opwin-shot"
+          $p = Start-Process Apps/OpWin/out/x64/OpWin.exe -ArgumentList "--show-panel", "--data-dir", $data -PassThru
+          Start-Sleep -Seconds 6
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\quick-panel.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $p.Kill()
+          # Cropped copy printed as base64 so the image can be read from the log alone.
+          $w = [Math]::Min(760, $b.Width); $x = [int](($b.Width - $w) / 2); $y = [int]($b.Height * 0.2) - 20
+          $h = [Math]::Min(380, $b.Height - $y)
+          $rect = [System.Drawing.Rectangle]::new($x, $y, $w, $h)
+          $crop = $bmp.Clone($rect, $bmp.PixelFormat)
+          $ms = New-Object System.IO.MemoryStream
+          $crop.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+          "SCREEN $($b.Width)x$($b.Height)"
+          "PNG-BASE64-BEGIN"; [Convert]::ToBase64String($ms.ToArray()); "PNG-BASE64-END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opwin-x64
+          path: |
+            Apps/OpWin/out/x64/
+            selftest.json
+            quick-panel.png
+          retention-days: 7
