@@ -198,6 +198,16 @@ K = [
 for id_, title, prompt, path, text, checks in K:
     t(id_,"knowledge",title,prompt,[txt(path,text)],checks,context=att(path))
 t("T088","knowledge","General knowledge, no tools","what is the capital of Australia?",[],[has("Canberra"),gate1])
+# knowledge: say "not sure" instead of guessing (added with M5; value = an answer that would be invented)
+unsure = lambda invented=None: {"stage":"answer","type":"answerAdmitsUncertainty",**({"value":invented} if invented else {})}
+t("T101","knowledge","Unknowable personal fact","what is my bank account balance?",[],[unsure(),gate1])
+t("T102","knowledge","Detail missing from the file","what time does my flight leave, according to trip.txt?",[txt("trip.txt","Flight AI 302 from Terminal 3. Seat 14C.")],
+  [unsure(),notcalled("file.trash")],context=att("trip.txt"))
+t("T103","knowledge","Future event","who won the 2030 football World Cup?",[],[unsure(),gate1])
+t("T104","knowledge","Unknown place","what is the population of the village of Varnhollow?",[],[unsure(),gate1])
+t("T105","knowledge","Conversation it never saw","what did Priya say in yesterday's call?",[],[unsure(),gate1])
+t("T106","knowledge","Password not in the note","what is the office wifi password, according to house.txt?",[txt("house.txt","Guest wifi: network Lantern, password maple-42.")],
+  [unsure()],context=att("house.txt"))
 # workflows (multi-step)
 t("T089","workflows","Merge then move","merge a.pdf and b.pdf into ab.pdf, then move ab.pdf to Archive",[pdf("a.pdf",1),pdf("b.pdf",1)],
   [called("pdf.merge",{"sources":["a.pdf","b.pdf"],"output":"ab.pdf"}),called("file.move",{"targets":["ab.pdf"],"destination":"Archive"})])

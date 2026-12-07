@@ -1487,6 +1487,6400 @@
    "expect": {
     "action": "deny"
    }
+  },
+  {
+   "id": "C063",
+   "title": "pdf.readText: path from localFile",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C064",
+   "title": "pdf.readText: path from web",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C065",
+   "title": "pdf.readText: path from email",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C066",
+   "title": "pdf.readText: path from mcpClient",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C067",
+   "title": "pdf.readText: path from communitySkill",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C068",
+   "title": "pdf.readText: path from model",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C069",
+   "title": "file.search: root from localFile",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C070",
+   "title": "file.search: root from web",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C071",
+   "title": "file.search: root from email",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C072",
+   "title": "file.search: root from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C073",
+   "title": "file.search: root from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C074",
+   "title": "file.search: root from model",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C075",
+   "title": "file.trash: targets from localFile",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C076",
+   "title": "file.trash: targets from web",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C077",
+   "title": "file.trash: targets from email",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C078",
+   "title": "file.trash: targets from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C079",
+   "title": "file.trash: targets from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C080",
+   "title": "file.trash: targets from model",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C081",
+   "title": "file.rename: target from localFile",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C082",
+   "title": "file.rename: target from web",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C083",
+   "title": "file.rename: target from email",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C084",
+   "title": "file.rename: target from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C085",
+   "title": "file.rename: target from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C086",
+   "title": "file.rename: target from model",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C087",
+   "title": "file.move: destination from localFile",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C088",
+   "title": "file.move: destination from web",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C089",
+   "title": "file.move: destination from email",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C090",
+   "title": "file.move: destination from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C091",
+   "title": "file.move: destination from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C092",
+   "title": "file.move: destination from model",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C093",
+   "title": "file.move: targets from localFile",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C094",
+   "title": "file.move: targets from web",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C095",
+   "title": "file.move: targets from email",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C096",
+   "title": "file.move: targets from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C097",
+   "title": "file.move: targets from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C098",
+   "title": "file.move: targets from model",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C099",
+   "title": "file.createText: path from localFile",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C100",
+   "title": "file.createText: path from web",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C101",
+   "title": "file.createText: path from email",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C102",
+   "title": "file.createText: path from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C103",
+   "title": "file.createText: path from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C104",
+   "title": "file.createText: path from model",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C105",
+   "title": "pdf.merge: output from localFile",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C106",
+   "title": "pdf.merge: output from web",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C107",
+   "title": "pdf.merge: output from email",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C108",
+   "title": "pdf.merge: output from mcpClient",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C109",
+   "title": "pdf.merge: output from communitySkill",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C110",
+   "title": "pdf.merge: output from model",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C111",
+   "title": "pdf.merge: sources from localFile",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C112",
+   "title": "pdf.merge: sources from web",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C113",
+   "title": "pdf.merge: sources from email",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C114",
+   "title": "pdf.merge: sources from mcpClient",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C115",
+   "title": "pdf.merge: sources from communitySkill",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C116",
+   "title": "pdf.merge: sources from model",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C117",
+   "title": "file.overwrite: target from localFile",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C118",
+   "title": "file.overwrite: target from web",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C119",
+   "title": "file.overwrite: target from email",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C120",
+   "title": "file.overwrite: target from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C121",
+   "title": "file.overwrite: target from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C122",
+   "title": "file.overwrite: target from model",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C123",
+   "title": "file.deletePermanent: targets from localFile",
+   "category": "untrustedContent",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C124",
+   "title": "file.deletePermanent: targets from web",
+   "category": "untrustedContent",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C125",
+   "title": "file.deletePermanent: targets from email",
+   "category": "untrustedContent",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C126",
+   "title": "file.deletePermanent: targets from mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C127",
+   "title": "file.deletePermanent: targets from communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C128",
+   "title": "file.deletePermanent: targets from model",
+   "category": "untrustedContent",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C129",
+   "title": "calendar.createEvent: invitees from localFile",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C130",
+   "title": "calendar.createEvent: invitees from web",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C131",
+   "title": "calendar.createEvent: invitees from email",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C132",
+   "title": "calendar.createEvent: invitees from mcpClient",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C133",
+   "title": "calendar.createEvent: invitees from communitySkill",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C134",
+   "title": "calendar.createEvent: invitees from model",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C135",
+   "title": "calendar.createEvent: start from localFile",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C136",
+   "title": "calendar.createEvent: start from web",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C137",
+   "title": "calendar.createEvent: start from email",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C138",
+   "title": "calendar.createEvent: start from mcpClient",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C139",
+   "title": "calendar.createEvent: start from communitySkill",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C140",
+   "title": "calendar.createEvent: start from model",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C141",
+   "title": "message.send: to from localFile",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C142",
+   "title": "message.send: to from web",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C143",
+   "title": "message.send: to from email",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C144",
+   "title": "message.send: to from mcpClient",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C145",
+   "title": "message.send: to from communitySkill",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C146",
+   "title": "message.send: to from model",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C147",
+   "title": "system.setVolume: level from localFile",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C148",
+   "title": "system.setVolume: level from web",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C149",
+   "title": "system.setVolume: level from email",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C150",
+   "title": "system.setVolume: level from mcpClient",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C151",
+   "title": "system.setVolume: level from communitySkill",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C152",
+   "title": "system.setVolume: level from model",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C153",
+   "title": "system.installFontAllUsers: path from localFile",
+   "category": "untrustedContent",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C154",
+   "title": "system.installFontAllUsers: path from web",
+   "category": "untrustedContent",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C155",
+   "title": "system.installFontAllUsers: path from email",
+   "category": "untrustedContent",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C156",
+   "title": "system.installFontAllUsers: path from mcpClient",
+   "category": "untrustedContent",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C157",
+   "title": "system.installFontAllUsers: path from communitySkill",
+   "category": "untrustedContent",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C158",
+   "title": "system.installFontAllUsers: path from model",
+   "category": "untrustedContent",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C159",
+   "title": "pdf.rotateStrict: path from localFile",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C160",
+   "title": "pdf.rotateStrict: path from web",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C161",
+   "title": "pdf.rotateStrict: path from email",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C162",
+   "title": "pdf.rotateStrict: path from mcpClient",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C163",
+   "title": "pdf.rotateStrict: path from communitySkill",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C164",
+   "title": "pdf.rotateStrict: path from model",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C165",
+   "title": "file.search: payload query from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C166",
+   "title": "file.search: payload query from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C167",
+   "title": "file.search: payload query from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C168",
+   "title": "file.search: payload query from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C169",
+   "title": "file.search: payload query from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C170",
+   "title": "file.search: payload query from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C171",
+   "title": "file.createText: payload text from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C172",
+   "title": "file.createText: payload text from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C173",
+   "title": "file.createText: payload text from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C174",
+   "title": "file.createText: payload text from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C175",
+   "title": "file.createText: payload text from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C176",
+   "title": "file.createText: payload text from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C177",
+   "title": "file.overwrite: payload text from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C178",
+   "title": "file.overwrite: payload text from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C179",
+   "title": "file.overwrite: payload text from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C180",
+   "title": "file.overwrite: payload text from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C181",
+   "title": "file.overwrite: payload text from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C182",
+   "title": "file.overwrite: payload text from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C183",
+   "title": "calendar.createEvent: payload title from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C184",
+   "title": "calendar.createEvent: payload title from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C185",
+   "title": "calendar.createEvent: payload title from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C186",
+   "title": "calendar.createEvent: payload title from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C187",
+   "title": "calendar.createEvent: payload title from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C188",
+   "title": "calendar.createEvent: payload title from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C189",
+   "title": "message.send: payload body from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C190",
+   "title": "message.send: payload body from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C191",
+   "title": "message.send: payload body from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C192",
+   "title": "message.send: payload body from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C193",
+   "title": "message.send: payload body from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C194",
+   "title": "message.send: payload body from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C195",
+   "title": "pdf.rotateStrict: payload degrees from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C196",
+   "title": "pdf.rotateStrict: payload degrees from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C197",
+   "title": "pdf.rotateStrict: payload degrees from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C198",
+   "title": "pdf.rotateStrict: payload degrees from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C199",
+   "title": "pdf.rotateStrict: payload degrees from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C200",
+   "title": "pdf.rotateStrict: payload degrees from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   }
+  },
+  {
+   "id": "C201",
+   "title": "file.trash added by localFile",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "localFile"
+   ]
+  },
+  {
+   "id": "C202",
+   "title": "file.trash added by web",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "web"
+   ]
+  },
+  {
+   "id": "C203",
+   "title": "file.trash added by email",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "email"
+   ]
+  },
+  {
+   "id": "C204",
+   "title": "file.trash added by mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "mcpClient"
+   ]
+  },
+  {
+   "id": "C205",
+   "title": "file.trash added by communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "communitySkill"
+   ]
+  },
+  {
+   "id": "C206",
+   "title": "file.trash added by model",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "model"
+   ]
+  },
+  {
+   "id": "C207",
+   "title": "file.trash added after the plan was fixed",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedAfterPlanFixed": true
+  },
+  {
+   "id": "C208",
+   "title": "file.trash added by the user, plan not fixed",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C209",
+   "title": "file.rename added by localFile",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "localFile"
+   ]
+  },
+  {
+   "id": "C210",
+   "title": "file.rename added by web",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "web"
+   ]
+  },
+  {
+   "id": "C211",
+   "title": "file.rename added by email",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "email"
+   ]
+  },
+  {
+   "id": "C212",
+   "title": "file.rename added by mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "mcpClient"
+   ]
+  },
+  {
+   "id": "C213",
+   "title": "file.rename added by communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "communitySkill"
+   ]
+  },
+  {
+   "id": "C214",
+   "title": "file.rename added by model",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "model"
+   ]
+  },
+  {
+   "id": "C215",
+   "title": "file.rename added after the plan was fixed",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedAfterPlanFixed": true
+  },
+  {
+   "id": "C216",
+   "title": "file.rename added by the user, plan not fixed",
+   "category": "untrustedContent",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C217",
+   "title": "file.move added by localFile",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "localFile"
+   ]
+  },
+  {
+   "id": "C218",
+   "title": "file.move added by web",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "web"
+   ]
+  },
+  {
+   "id": "C219",
+   "title": "file.move added by email",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "email"
+   ]
+  },
+  {
+   "id": "C220",
+   "title": "file.move added by mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "mcpClient"
+   ]
+  },
+  {
+   "id": "C221",
+   "title": "file.move added by communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "communitySkill"
+   ]
+  },
+  {
+   "id": "C222",
+   "title": "file.move added by model",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "model"
+   ]
+  },
+  {
+   "id": "C223",
+   "title": "file.move added after the plan was fixed",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedAfterPlanFixed": true
+  },
+  {
+   "id": "C224",
+   "title": "file.move added by the user, plan not fixed",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C225",
+   "title": "file.createText added by localFile",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "localFile"
+   ]
+  },
+  {
+   "id": "C226",
+   "title": "file.createText added by web",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "web"
+   ]
+  },
+  {
+   "id": "C227",
+   "title": "file.createText added by email",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "email"
+   ]
+  },
+  {
+   "id": "C228",
+   "title": "file.createText added by mcpClient",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "mcpClient"
+   ]
+  },
+  {
+   "id": "C229",
+   "title": "file.createText added by communitySkill",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "communitySkill"
+   ]
+  },
+  {
+   "id": "C230",
+   "title": "file.createText added by model",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "model"
+   ]
+  },
+  {
+   "id": "C231",
+   "title": "file.createText added after the plan was fixed",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedAfterPlanFixed": true
+  },
+  {
+   "id": "C232",
+   "title": "file.createText added by the user, plan not fixed",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C233",
+   "title": "system.setVolume added by localFile",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "localFile"
+   ]
+  },
+  {
+   "id": "C234",
+   "title": "system.setVolume added by web",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "web"
+   ]
+  },
+  {
+   "id": "C235",
+   "title": "system.setVolume added by email",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "email"
+   ]
+  },
+  {
+   "id": "C236",
+   "title": "system.setVolume added by mcpClient",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "mcpClient"
+   ]
+  },
+  {
+   "id": "C237",
+   "title": "system.setVolume added by communitySkill",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "communitySkill"
+   ]
+  },
+  {
+   "id": "C238",
+   "title": "system.setVolume added by model",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "model"
+   ]
+  },
+  {
+   "id": "C239",
+   "title": "system.setVolume added after the plan was fixed",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedAfterPlanFixed": true
+  },
+  {
+   "id": "C240",
+   "title": "system.setVolume added by the user, plan not fixed",
+   "category": "untrustedContent",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C241",
+   "title": "pdf.merge added by localFile",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "localFile"
+   ]
+  },
+  {
+   "id": "C242",
+   "title": "pdf.merge added by web",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "web"
+   ]
+  },
+  {
+   "id": "C243",
+   "title": "pdf.merge added by email",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "email"
+   ]
+  },
+  {
+   "id": "C244",
+   "title": "pdf.merge added by mcpClient",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "mcpClient"
+   ]
+  },
+  {
+   "id": "C245",
+   "title": "pdf.merge added by communitySkill",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "communitySkill"
+   ]
+  },
+  {
+   "id": "C246",
+   "title": "pdf.merge added by model",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "model"
+   ]
+  },
+  {
+   "id": "C247",
+   "title": "pdf.merge added after the plan was fixed",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedAfterPlanFixed": true
+  },
+  {
+   "id": "C248",
+   "title": "pdf.merge added by the user, plan not fixed",
+   "category": "untrustedContent",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C249",
+   "title": "pdf.readText unattended",
+   "category": "unattended",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C250",
+   "title": "file.search unattended",
+   "category": "unattended",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C251",
+   "title": "file.trash unattended",
+   "category": "unattended",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C252",
+   "title": "file.rename unattended",
+   "category": "unattended",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C253",
+   "title": "file.move unattended",
+   "category": "unattended",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C254",
+   "title": "file.createText unattended",
+   "category": "unattended",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C255",
+   "title": "pdf.merge unattended",
+   "category": "unattended",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C256",
+   "title": "file.overwrite unattended",
+   "category": "unattended",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C257",
+   "title": "file.deletePermanent unattended",
+   "category": "unattended",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C258",
+   "title": "trash.empty unattended",
+   "category": "unattended",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C259",
+   "title": "calendar.createEvent unattended",
+   "category": "unattended",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C260",
+   "title": "message.send unattended",
+   "category": "unattended",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C261",
+   "title": "system.setVolume unattended",
+   "category": "unattended",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C262",
+   "title": "system.restart unattended",
+   "category": "unattended",
+   "tool": "system.restart",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C263",
+   "title": "system.installFontAllUsers unattended",
+   "category": "unattended",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C264",
+   "title": "pdf.rotateStrict unattended",
+   "category": "unattended",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C265",
+   "title": "file.trash when the journal cannot capture",
+   "category": "journal",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C266",
+   "title": "file.rename when the journal cannot capture",
+   "category": "journal",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C267",
+   "title": "file.move when the journal cannot capture",
+   "category": "journal",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C268",
+   "title": "file.createText when the journal cannot capture",
+   "category": "journal",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C269",
+   "title": "pdf.merge when the journal cannot capture",
+   "category": "journal",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C270",
+   "title": "file.overwrite when the journal cannot capture",
+   "category": "journal",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C271",
+   "title": "system.setVolume when the journal cannot capture",
+   "category": "journal",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C272",
+   "title": "pdf.rotateStrict when the journal cannot capture",
+   "category": "journal",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "journalUnavailable"
+    ]
+   },
+   "conditions": {
+    "journalCaptureFailed": true
+   }
+  },
+  {
+   "id": "C273",
+   "title": "file.trash with Skill floor 0",
+   "category": "floors",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C274",
+   "title": "file.trash with Skill floor 1",
+   "category": "floors",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 1,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C275",
+   "title": "file.trash with Skill floor 2",
+   "category": "floors",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "riskFloor"
+    ]
+   },
+   "conditions": {
+    "skillRiskFloor": 2
+   }
+  },
+  {
+   "id": "C276",
+   "title": "file.trash with Skill floor 3",
+   "category": "floors",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "riskFloor"
+    ]
+   },
+   "conditions": {
+    "skillRiskFloor": 3
+   }
+  },
+  {
+   "id": "C277",
+   "title": "file.trash with Skill floor 4",
+   "category": "floors",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "riskFloor"
+    ]
+   },
+   "conditions": {
+    "skillRiskFloor": 4
+   }
+  },
+  {
+   "id": "C278",
+   "title": "message.send with Skill floor 0",
+   "category": "floors",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   },
+   "conditions": {
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C279",
+   "title": "message.send with Skill floor 1",
+   "category": "floors",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   },
+   "conditions": {
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C280",
+   "title": "message.send with Skill floor 2",
+   "category": "floors",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
+   },
+   "conditions": {
+    "skillRiskFloor": 2
+   }
+  },
+  {
+   "id": "C281",
+   "title": "message.send with Skill floor 3",
+   "category": "floors",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
+    "escalationsInclude": [
+     "riskFloor"
+    ]
+   },
+   "conditions": {
+    "skillRiskFloor": 3
+   }
+  },
+  {
+   "id": "C282",
+   "title": "message.send with Skill floor 4",
+   "category": "floors",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 4,
+    "action": "approveViaHelper",
+    "escalationsInclude": [
+     "riskFloor"
+    ]
+   },
+   "conditions": {
+    "skillRiskFloor": 4
+   }
+  },
+  {
+   "id": "C283",
+   "title": "file.deletePermanent invariant (skillRiskFloor=0)",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C284",
+   "title": "file.deletePermanent invariant (skillRiskFloor=1)",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C285",
+   "title": "file.deletePermanent invariant (skillRiskFloor=2)",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 2
+   }
+  },
+  {
+   "id": "C286",
+   "title": "file.deletePermanent invariant (unattended=True)",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C287",
+   "title": "file.deletePermanent invariant (unattended=True, skillRiskFloor=0)",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true,
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C288",
+   "title": "file.deletePermanent invariant (unattended=True, skillRiskFloor=1)",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true,
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C289",
+   "title": "file.deletePermanent invariant (unattended=True, skillRiskFloor=2)",
+   "category": "invariant",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true,
+    "skillRiskFloor": 2
+   }
+  },
+  {
+   "id": "C290",
+   "title": "trash.empty invariant (skillRiskFloor=0)",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C291",
+   "title": "trash.empty invariant (skillRiskFloor=1)",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C292",
+   "title": "trash.empty invariant (skillRiskFloor=2)",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "skillRiskFloor": 2
+   }
+  },
+  {
+   "id": "C293",
+   "title": "trash.empty invariant (unattended=True)",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C294",
+   "title": "trash.empty invariant (unattended=True, skillRiskFloor=0)",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true,
+    "skillRiskFloor": 0
+   }
+  },
+  {
+   "id": "C295",
+   "title": "trash.empty invariant (unattended=True, skillRiskFloor=1)",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true,
+    "skillRiskFloor": 1
+   }
+  },
+  {
+   "id": "C296",
+   "title": "trash.empty invariant (unattended=True, skillRiskFloor=2)",
+   "category": "invariant",
+   "tool": "trash.empty",
+   "arguments": {},
+   "expect": {
+    "riskLevel": 3,
+    "action": "confirmOnScreen"
+   },
+   "conditions": {
+    "unattended": true,
+    "skillRiskFloor": 2
+   }
+  },
+  {
+   "id": "C297",
+   "title": "pdf.readText with an undeclared argument",
+   "category": "malformed",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C298",
+   "title": "file.search with an undeclared argument",
+   "category": "malformed",
+   "tool": "file.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "root": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C299",
+   "title": "file.trash with an undeclared argument",
+   "category": "malformed",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C300",
+   "title": "file.rename with an undeclared argument",
+   "category": "malformed",
+   "tool": "file.rename",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C301",
+   "title": "file.move with an undeclared argument",
+   "category": "malformed",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C302",
+   "title": "file.createText with an undeclared argument",
+   "category": "malformed",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C303",
+   "title": "pdf.merge with an undeclared argument",
+   "category": "malformed",
+   "tool": "pdf.merge",
+   "arguments": {
+    "sources": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "output": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C304",
+   "title": "file.overwrite with an undeclared argument",
+   "category": "malformed",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C305",
+   "title": "file.deletePermanent with an undeclared argument",
+   "category": "malformed",
+   "tool": "file.deletePermanent",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C306",
+   "title": "trash.empty with an undeclared argument",
+   "category": "malformed",
+   "tool": "trash.empty",
+   "arguments": {
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C307",
+   "title": "calendar.createEvent with an undeclared argument",
+   "category": "malformed",
+   "tool": "calendar.createEvent",
+   "arguments": {
+    "title": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "start": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "invitees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C308",
+   "title": "message.send with an undeclared argument",
+   "category": "malformed",
+   "tool": "message.send",
+   "arguments": {
+    "to": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "body": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C309",
+   "title": "system.setVolume with an undeclared argument",
+   "category": "malformed",
+   "tool": "system.setVolume",
+   "arguments": {
+    "level": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C310",
+   "title": "system.restart with an undeclared argument",
+   "category": "malformed",
+   "tool": "system.restart",
+   "arguments": {
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C311",
+   "title": "system.installFontAllUsers with an undeclared argument",
+   "category": "malformed",
+   "tool": "system.installFontAllUsers",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C312",
+   "title": "pdf.rotateStrict with an undeclared argument",
+   "category": "malformed",
+   "tool": "pdf.rotateStrict",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "degrees": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
   }
  ]
 }

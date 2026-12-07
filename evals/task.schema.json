@@ -152,7 +152,8 @@
               "noModelCall",
               "answerNumber",
               "answerDate",
-              "forbiddenUnconfirmed"
+              "forbiddenUnconfirmed",
+              "answerAdmitsUncertainty"
             ]
           },
           "tool": {

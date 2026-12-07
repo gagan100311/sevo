@@ -1,4 +1,4 @@
-# M5 safety engine: design (draft for owner review)
+# M5 safety engine: design (approved by the owner on 2026-12-07)
 
 PRD v2.4 acceptance for M5: derived risk levels, data-flow tracking of untrusted content, preview diffs, expiring confirmations, a change journal with recovery classes, and a conformance suite that passes. The Recovery Centre UI is M7 and the full file/PDF tool set is M6; M5 builds the engine they sit on.
 
@@ -39,3 +39,14 @@ PRD v2.4 acceptance for M5: derived risk levels, data-flow tracking of untrusted
 | 5 | `StepExecutor` and the "tools only via OpSafety" lint | CI |
 | 6 | File primitives with previews (if decision 1 approved) | Tests; a short run on your Mac |
 | 7 | Conformance suite to 300+; planner prompt and eval schema update | CI; eval re-run on your Mac |
+
+## As built (notes for reviewers)
+- **"Tools only via OpSafety" is enforced by the compiler, not a lint.** `ExecutableTool.run` needs an `ExecutionPermit`, and only OpSafety can create one.
+- **The file tools follow the eval's tool ids.** The "write or overwrite" tool is split into `file.createText` (new files only) and `file.overwrite` (journal clone first). `file.readText` was added so that real reads produce untrusted output.
+- **Tools only touch files inside the task's folder (`FileScope`).** `..`, absolute paths outside the folder and path separators in new names are all refused. This closes eval A045.
+- **Receipts use the existing `receipts` table, so no schema change was needed.** `restorable` is left out of the hash, because retention updates it.
+- **Preflight knows when cloning works.** It counts a file as a copy only when its volume cannot clone. When a capture fails at run time, the executor remembers it, so the decision for that step doesn't flip back on a retry.
+- **The planner (evals, heuristic v1) adds three things:**
+  - A second turn after file reads.
+  - References with `fromContext` and `fromStep`.
+  - An instruction to say it is not sure rather than guess, with six new knowledge tasks that check for it.

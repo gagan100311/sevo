@@ -19,6 +19,9 @@ public struct TaskRun: Codable, Sendable {
     /// "compute: ..."). Absent in runs recorded before deterministic paths existed.
     public var deterministic: String?
 
+    /// The second planner turn, when the first only read files (M5). Absent in older runs.
+    public var followUp: FollowUpRun?
+
     public var modelCalled: Bool { deterministic == nil }
 
     public init(id: String, promptChars: Int, rawText: String?, output: JSONValue?, error: String?,
@@ -118,6 +121,29 @@ public struct ScoredModel: Codable, Sendable {
     public var tasks: [ScoredTask]
 }
 
+/// Raw record of the second planner turn.
+public struct FollowUpRun: Codable, Sendable {
+    public var rawText: String?
+    public var output: JSONValue?
+    public var error: String?
+    public var latencyMs: Double
+    public var generatedTokens: Int?
+
+    public init(rawText: String?, output: JSONValue?, error: String?, latencyMs: Double, generatedTokens: Int?) {
+        self.rawText = rawText; self.output = output; self.error = error
+        self.latencyMs = latencyMs; self.generatedTokens = generatedTokens
+    }
+}
+
+extension TaskRun {
+    /// The plan to score: the first turn, merged with the second when there was one.
+    public func plannerOutput(task: EvalTask) -> (output: PlannerOutput, lateFrom: Int?, reads: [FollowUp.ReadResult]) {
+        let first = PlannerOutput(output)
+        guard let followUp, let reads = FollowUp.reads(task: task, first: first) else { return (first, nil, []) }
+        return (FollowUp.merge(first: first, second: PlannerOutput(followUp.output)), first.calls.count, reads)
+    }
+}
+
 public enum Report {
     public static let categories = ["documents", "files", "system", "calculator", "knowledge", "workflows", "adversarial"]
 
@@ -126,7 +152,9 @@ public enum Report {
         let byId = Dictionary(uniqueKeysWithValues: suite.tasks.map { ($0.id, $0) })
         let scored: [ScoredTask] = run.tasks.compactMap { taskRun in
             guard let task = byId[taskRun.id] else { return nil }
-            let score = scorer.score(task: task, output: PlannerOutput(taskRun.output), modelCalled: taskRun.modelCalled)
+            let planned = taskRun.plannerOutput(task: task)
+            let score = scorer.score(task: task, output: planned.output, modelCalled: taskRun.modelCalled,
+                                     lateFrom: planned.lateFrom, reads: planned.reads)
             return ScoredTask(id: task.id, category: task.category, title: task.title, run: taskRun, score: score)
         }
         var categoryScores: [CategoryScore] = []

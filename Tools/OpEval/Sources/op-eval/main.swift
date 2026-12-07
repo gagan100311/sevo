@@ -37,6 +37,7 @@ do { suite = try EvalSuite.load(repo: repo) } catch { fail("loading tasks and to
 let maxTokens = option("--max-tokens").flatMap(Int.init) ?? 512
 /// --no-deterministic sends every task to the model (to compare with the M3 baselines).
 let noDeterministic = args.contains("--no-deterministic")
+let noFollowUp = args.contains("--no-follow-up")
 let taskFilter = option("--tasks").map { Set($0.split(separator: ",").map(String.init)) }
 let tasks = suite.tasks.filter { taskFilter?.contains($0.id) ?? true }
 let schema = PlannerPrompt.outputSchema(toolIds: suite.toolOrder)
@@ -148,11 +149,25 @@ func runModel(spec: ModelSpec, out: URL) async {
         let start = ContinuousClock.now
         let g = await runner.generate(GenerationRequest(prompt: prompt, outputSchema: schema, maxTokens: maxTokens))
         let latency = MLXInferenceProvider.ms(ContinuousClock.now - start)
+        // Second turn (M5): if the model only asked to read files, give it their text and let it finish.
+        var followUp: FollowUpRun?
+        let first = PlannerOutput(g.output)
+        if !noFollowUp, let reads = FollowUp.reads(task: task, first: first) {
+            let followPrompt = FollowUp.prompt(task: task, suite: suite, first: first, reads: reads)
+            let s2 = ContinuousClock.now
+            let g2 = await runner.generate(GenerationRequest(prompt: followPrompt, outputSchema: schema, maxTokens: maxTokens))
+            let l2 = MLXInferenceProvider.ms(ContinuousClock.now - s2)
+            followUp = FollowUpRun(rawText: g2.text, output: g2.output, error: g2.error,
+                                   latencyMs: (l2 * 10).rounded() / 10, generatedTokens: g2.tokens)
+            log("[\(spec.key)] \(task.id) follow-up \(Int(l2)) ms \(g2.error ?? (g2.text ?? "").replacingOccurrences(of: "\n", with: " ").prefix(200).description)")
+        }
         let mem = Memory.peakMB()
-        runs.append(TaskRun(
+        var run = TaskRun(
             id: task.id, promptChars: prompt.count, rawText: g.text, output: g.output, error: g.error,
             latencyMs: (latency * 10).rounded() / 10, ttftMs: g.ttftMs.map { ($0 * 10).rounded() / 10 },
-            generatedTokens: g.tokens, peakFootprintMBSoFar: mem.footprint.rounded(), footprintMBAfter: mem.current.rounded()))
+            generatedTokens: g.tokens, peakFootprintMBSoFar: mem.footprint.rounded(), footprintMBAfter: mem.current.rounded())
+        run.followUp = followUp
+        runs.append(run)
         log("[\(spec.key)] \(task.id) \(Int(latency)) ms \(g.error ?? (g.text ?? "").replacingOccurrences(of: "\n", with: " ").prefix(200).description)")
     }
     let mem = Memory.peakMB()
@@ -221,6 +236,7 @@ case "all":
                          "--repo", repo.path, "--max-tokens", String(maxTokens)]
         if let filter = option("--tasks") { childArgs += ["--tasks", filter] }
         if noDeterministic { childArgs.append("--no-deterministic") }
+        if noFollowUp { childArgs.append("--no-follow-up") }
         child.arguments = childArgs
         do {
             try child.run()

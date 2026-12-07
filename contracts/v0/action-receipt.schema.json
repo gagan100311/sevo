@@ -48,7 +48,7 @@
     },
     "redacted": { "type": "boolean", "default": false },
     "prevHash": { "description": "hash of receipt sequence-1; 64 zeros for the first", "$ref": "common.schema.json#/$defs/sha256" },
-    "hash": { "description": "SHA-256 of the canonical JSON of this receipt without the hash field", "$ref": "common.schema.json#/$defs/sha256" }
+    "hash": { "description": "SHA-256 of the canonical JSON (sorted keys, no slash escaping) of this receipt without the hash and restorable fields; restorable is status that retention updates", "$ref": "common.schema.json#/$defs/sha256" }
   },
   "allOf": [
     { "if": { "properties": { "riskLevel": { "minimum": 2 } } }, "then": { "anyOf": [ { "required": ["confirmationId"] }, { "properties": { "outcome": { "enum": ["skippedDeclined", "skippedExpired"] } } } ] } },

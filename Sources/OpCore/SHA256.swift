@@ -1,8 +1,7 @@
 import Foundation
-import OpCore
 
 /// SHA-256 (FIPS 180-4), self-contained so the portable core needs neither CryptoKit (Apple-only)
-/// nor an extra package. Used to verify downloaded model files against the bundled catalogue.
+/// nor an extra package. Verifies downloaded model files, hashes confirmation scopes and chains receipts.
 public struct SHA256: Sendable {
     private var h: [UInt32] = [
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
@@ -94,4 +93,9 @@ public struct SHA256: Sendable {
     }
 
     @inline(__always) private func rotr(_ x: UInt32, _ n: UInt32) -> UInt32 { (x >> n) | (x << (32 - n)) }
+}
+
+extension SHA256 {
+    /// Hex digest of a UTF-8 string.
+    public static func hex(_ string: String) -> String { hex(Data(string.utf8)) }
 }

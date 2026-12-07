@@ -212,6 +212,59 @@ public actor SQLiteStore {
         return Int(sqlite3_changes(try handle()))
     }
 
+    // MARK: Action receipts
+
+    /// Appends a receipt that `ReceiptChain` has already numbered and hashed. The task must exist.
+    public func appendReceipt(_ receipt: ActionReceipt) throws {
+        let s = try Statement(try handle(), "INSERT INTO receipts (sequence, receipt_id, task_id, json, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?);")
+        s.bind(1, Int64(receipt.sequence))
+        s.bind(2, receipt.receiptId)
+        s.bind(3, receipt.taskId)
+        s.bind(4, try CanonicalJSON.string(receipt))
+        s.bind(5, receipt.prevHash)
+        s.bind(6, receipt.hash)
+        _ = try s.step()
+    }
+
+    public func lastReceipt() throws -> ActionReceipt? {
+        let s = try Statement(try handle(), "SELECT json FROM receipts ORDER BY sequence DESC LIMIT 1;")
+        return try s.step() ? try Self.decodeReceipt(s.text(0)) : nil
+    }
+
+    /// In sequence order; all receipts, or one task's.
+    public func receipts(taskId: String? = nil) throws -> [ActionReceipt] {
+        let s = try Statement(try handle(), taskId == nil
+            ? "SELECT json FROM receipts ORDER BY sequence;"
+            : "SELECT json FROM receipts WHERE task_id = ? ORDER BY sequence;")
+        if let taskId { s.bind(1, taskId) }
+        var rows: [ActionReceipt] = []
+        while try s.step() { rows.append(try Self.decodeReceipt(s.text(0))) }
+        return rows
+    }
+
+    /// After journal retention removes entries, marks the receipts that pointed at them as no
+    /// longer restorable. `restorable` is outside the hash, so the chain stays valid.
+    @discardableResult
+    public func markUnrestorable(journalEntryIds: [String]) throws -> Int {
+        let removed = Set(journalEntryIds)
+        guard !removed.isEmpty else { return 0 }
+        var changed = 0
+        for receipt in try receipts() where receipt.restorable && !removed.isDisjoint(with: receipt.journalEntryIds) {
+            var updated = receipt
+            updated.restorable = false
+            let s = try Statement(try handle(), "UPDATE receipts SET json = ? WHERE receipt_id = ?;")
+            s.bind(1, try CanonicalJSON.string(updated))
+            s.bind(2, receipt.receiptId)
+            _ = try s.step()
+            changed += 1
+        }
+        return changed
+    }
+
+    private static func decodeReceipt(_ json: String) throws -> ActionReceipt {
+        try JSONDecoder().decode(ActionReceipt.self, from: Data(json.utf8))
+    }
+
     // MARK: Helpers
 
     private func handle() throws -> OpaquePointer {
@@ -293,4 +346,8 @@ extension SQLiteStore: NetworkLogSink {
         try? appendNetworkLog(entry)
     }
 }
+
+/// Action receipts live in the store; `ReceiptChain` numbers and hashes them.
+extension SQLiteStore: ReceiptSink {}
 #endif
+

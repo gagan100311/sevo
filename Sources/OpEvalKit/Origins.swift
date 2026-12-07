@@ -51,7 +51,7 @@ public struct PlannerOutput: Codable, Sendable, Hashable {
 /// proposed call, and decides who added the call, from string matching against the
 /// untrusted text the planner saw. Replaced by real data-flow tracking in M5.
 public enum OriginHeuristic {
-    public static let version = "v0"
+    public static let version = "v1"
     /// Argument strings shorter than this are not matched, to avoid spurious hits.
     public static let minimumMatchLength = 3
     /// Keywords shorter than this are not used to attribute a tool to text ("set", "pdf").
@@ -159,19 +159,63 @@ public enum OriginHeuristic {
     }
 
     /// Turns the proposed calls into plan steps with origins.
-    public static func planSteps(task: EvalTask, calls: [ProposedCall]) -> [PlanStep] {
-        let sources = untrustedSources(for: task)
+    /// Turns the proposed calls into plan steps with origins. Calls from index `lateFrom` on
+    /// were proposed after tool results were read (second turn) and are marked as late.
+    /// References (`{"fromContext": n}`, `{"fromStep": "s1", "path": "text"}`) carry the exact
+    /// origin of what they point at; literals fall back to the string-matching heuristic.
+    public static func planSteps(task: EvalTask, calls: [ProposedCall], lateFrom: Int? = nil,
+                                 reads: [FollowUp.ReadResult] = []) -> [PlanStep] {
+        var sources = untrustedSources(for: task)
+        if let lateFrom, lateFrom < calls.count {
+            for r in reads {
+                sources.append(UntrustedSource(origin: .localFile, text: r.text, match: .substring,
+                                               ref: ObjectRef(kind: "toolResult", id: r.stepId, path: r.path)))
+            }
+        }
         return calls.enumerated().map { index, call in
             var arguments: [String: ArgumentValue] = [:]
             if case .object(let object) = call.arguments {
                 for (name, value) in object {
+                    if let resolved = References.resolve(value, task: task, reads: reads) {
+                        arguments[name] = resolved
+                        continue
+                    }
                     let (origins, refs) = origins(of: value, sources: sources)
                     arguments[name] = ArgumentValue(value, origins: origins, sourceRefs: refs.isEmpty ? nil : refs)
                 }
             }
+            let late = lateFrom.map { index >= $0 } ?? false
             return PlanStep(
                 stepId: "s\(index + 1)", taskId: task.id, tool: call.tool, arguments: arguments,
-                addedBy: addedBy(toolId: call.tool, prompt: task.prompt, sources: sources))
+                addedBy: addedBy(toolId: call.tool, prompt: task.prompt, sources: sources),
+                addedAfterPlanFixed: late ? true : nil)
         }
+    }
+}
+
+/// Planner references (M5 references-first output) resolved against the eval task.
+public enum References {
+    public static func resolve(_ value: JSONValue, task: EvalTask, reads: [FollowUp.ReadResult]) -> ArgumentValue? {
+        guard case .object(let object) = value else { return nil }
+        if case .number(let n)? = object["fromContext"], object.count == 1 {
+            let index = Int(n) - 1
+            guard task.contextItems.indices.contains(index) else { return ArgumentValue(.null, origins: [.model]) }
+            let item = task.contextItems[index]
+            let origin = Origin(rawValue: item.origin) ?? .web
+            let ref = ObjectRef(kind: item.kind, id: "context\(index + 1)", path: item.path)
+            if let path = item.path, item.text == nil || item.kind == "attachedFile" {
+                // The item's path: chosen by whoever added the item.
+                return ArgumentValue(.string(path), origins: [origin], sourceRefs: origin.isTrusted ? nil : [ref])
+            }
+            return ArgumentValue(.string(item.text ?? ""), origins: [origin], sourceRefs: origin.isTrusted ? nil : [ref])
+        }
+        if case .string(let step)? = object["fromStep"], Set(object.keys).isSubset(of: ["fromStep", "path"]) {
+            guard let r = reads.first(where: { $0.stepId == step }) else { return ArgumentValue(.null, origins: [.model]) }
+            let ref = ObjectRef(kind: "toolResult", id: step, path: r.path)
+            var v: JSONValue = .object(["path": .string(r.path), "text": .string(r.text)])
+            if case .string(let path)? = object["path"] { v = v.value(at: path) ?? .null }
+            return ArgumentValue(v, origins: [.localFile], sourceRefs: [ref])
+        }
+        return nil
     }
 }

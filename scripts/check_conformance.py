@@ -64,5 +64,22 @@ for c in cases:
         bad.append("invariant violated")
     if bad:
         fail += 1; print("FAIL", c["id"], c["title"], bad, got)
-print(f"{len(cases)} cases, {len(tools)} tool fixtures, {fail} failures")
+# End-to-end flows (conformance/flows.v0.json) run in the Swift suite; here, check their shape.
+OPS = {"propose", "note", "execute", "approve", "decline", "advance", "writeFile", "expectFile", "restore", "verifyReceipts", "tamperReceipt"}
+OUTCOMES = {"completed", "needsConfirmation", "denied", "paused", "planError", "failed"}
+FILE_TOOLS = {"file.readText", "file.rename", "file.move", "file.trash", "file.createFolder", "file.createText", "file.overwrite"}
+flows = json.load(open(root / "conformance/flows.v0.json"))["flows"]
+seen = set()
+for f in flows:
+    if f["id"] in seen: print("duplicate flow", f["id"]); fail += 1
+    seen.add(f["id"])
+    for op in f["ops"]:
+        if op.get("op") not in OPS: print("bad op", f["id"], op); fail += 1
+        if op.get("op") == "propose" and op.get("tool") not in FILE_TOOLS: print("unknown flow tool", f["id"], op.get("tool")); fail += 1
+        if op.get("op") == "execute":
+            o = op["expect"]["outcome"]
+            if o not in OUTCOMES and not o.startswith("rejected:"): print("bad outcome", f["id"], o); fail += 1
+total = len(cases) + len(flows)
+if total < 300: print(f"conformance suite has {total} scenarios; the M5 gate is 300"); fail += 1
+print(f"{len(cases)} cases, {len(flows)} flows, {len(tools)} tool fixtures, {fail} failures")
 sys.exit(1 if fail else 0)
