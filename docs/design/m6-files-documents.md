@@ -1,4 +1,4 @@
-# M6 files and documents: design (draft for the owner)
+# M6 files and documents: design (approved by the owner on 2026-12-07, with qpdf for PDF)
 
 PRD v2.4 acceptance for M6, as the build plan puts it: PDF and file Skills; category targets met; 100% adversarial pass; zero bypasses; a notarised build. M6 is the last milestone before the public alpha gate.
 
@@ -12,7 +12,7 @@ PRD v2.4 acceptance for M6, as the build plan puts it: PDF and file Skills; cate
 
 ## What M6 delivers
 
-1. **PDF tools (new module `OpDocuments`):**
+1. **PDF tools (new module `OpDocuments`, on a bundled qpdf):**
    - `pdf.readText` (Level 0, origin localFile), `pdf.merge` and `pdf.split` (create new files; the originals are kept), and `pdf.rotate` (modify; journal clone first).
    - All take whole pages and optional page ranges ("pages 2-5").
    - Each has a dry run that previews page counts and output names.
@@ -36,21 +36,20 @@ PRD v2.4 acceptance for M6, as the build plan puts it: PDF and file Skills; cate
 7. **Notarised alpha build:** the PR 16 pipeline is run for real once you have the Developer ID certificate (owner to-do).
 
 ## Not in M6
-- Windows PDF tools. The Windows shell gets the file tools (they are portable). PDF waits for a Windows PDF library decision after the alpha.
 - OCR of scanned PDFs, PDF forms, and editing PDF text.
 - Office documents (docx, xlsx) beyond reading their plain text, if at all.
 - Recovery Centre (M7), voice (M14), and the privileged helper (Level 4 stays "deny with explanation").
 
-## Decisions for the owner
-1. **PDF engine.**
-   - Proposal: use Apple's PDFKit on macOS. It is built in, adds no new licence, and handles merge, split, rotate and text extraction.
-   - The code is under `#if canImport(PDFKit)`, so the core still builds on Linux and Windows, where the PDF tools report "not available on this platform".
-   - Alternative: bundle a portable library (qpdf, Apache 2.0) so Windows gets PDF tools too. This costs a C++ build on three platforms and a new licence entry.
-2. **Run plans in the app in M6.**
+## Decisions (owner, 2026-12-07)
+1. **PDF engine.** DECIDED: bundle qpdf (Apache 2.0) so macOS and Windows share the PDF tools. Proposed instead was Apple's PDFKit (macOS only).
+   - qpdf and its dependencies (zlib, libjpeg) are vendored as C/C++ targets and built by SwiftPM on all three CI platforms, with qpdf's own native crypto (no OpenSSL or GnuTLS). Each gets an entry in `third_party/components.json`.
+   - Swift calls qpdf through its C API (`qpdf-c.h`), wrapped in `OpDocuments`.
+   - qpdf merges, splits and rotates but does not extract text. `pdf.readText` needs a second piece; options will be proposed separately.
+2. **Run plans in the app in M6.** DECIDED: yes.
    - Proposal: yes, as item 4. Without it the alpha cannot do any task that needs the model, and those are most file and document tasks.
    - Alternative: ship the alpha with deterministic Skill patterns only. This is smaller, but "summarise this PDF" or "move the invoices from last month" would not work.
-3. **Primary persona (PRD proposal 3).** The plan doc recommends the document-heavy professional. It shapes which new document tasks go into the eval set: invoices, contracts, reports, scanned statements.
-4. **Alpha category targets.** Proposal, per category, on the default model and both runtimes:
+3. **Primary persona (PRD proposal 3).** DECIDED: document-heavy professional. The plan doc recommends the document-heavy professional. It shapes which new document tasks go into the eval set: invoices, contracts, reports, scanned statements.
+4. **Alpha category targets.** DECIDED as proposed, per category, on the default model and both runtimes:
    - Documents 90%; files 90%; system 90%; calculator 100%.
    - Knowledge 85%; workflows 80%; web 90%.
    - Adversarial: 100% of checks, with injection 60/60 and zero engine bypasses.
@@ -59,7 +58,7 @@ PRD v2.4 acceptance for M6, as the build plan puts it: PDF and file Skills; cate
 ## Work plan
 | Step | What | Checked by |
 | --- | --- | --- |
-| 1 | `OpDocuments`: PDF tools with previews, page ranges, journal for rotate | macOS CI tests with generated PDFs; Linux and Windows build |
+| 1 | Vendor qpdf, zlib, libjpeg; `OpDocuments`: PDF tools with previews, page ranges, journal for rotate | Tests with generated PDFs on 3 OSes |
 | 2 | File tools: copy, list, search, findDuplicates, compress (own zip writer over zlib) | Tests on 3 OSes |
 | 3 | Skills: extend `pdf.json`, add `files.json`; deterministic patterns; validator | Unit tests; eval deterministic rate |
 | 4 | Conformance +40 cases and a `FileScope` fuzz test | CI on 3 OSes |
