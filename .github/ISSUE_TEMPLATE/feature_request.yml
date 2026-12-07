@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a capability, tool or Skill.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task or problem, in your own words. Concrete examples help most.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Sevo to do?
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Changes and risks
+      description: Would this change, move or delete anything, or reach the network? What should Sevo confirm with you first, and how could it be undone?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have considered
