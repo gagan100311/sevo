@@ -1,0 +1,17 @@
+name: Runner probe
+# Temporary: checks which macOS runner labels GitHub hands out (2026-12-07 "job was not acquired").
+on:
+  push:
+    branches: [runner-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-latest, macos-15, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers; uname -m; sysctl -n hw.ncpu
