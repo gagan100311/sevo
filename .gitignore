@@ -4,3 +4,6 @@
 DerivedData/
 .DS_Store
 __pycache__/
+Apps/OpWin/out/
+Apps/OpWin/Shell/bin/
+Apps/OpWin/Shell/obj/
