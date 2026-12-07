@@ -41,7 +41,7 @@ jobs:
     env:
       HAS_SIGNING: ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 != '' && secrets.APPLE_NOTARY_KEY_P8_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # CFBundleVersion is the commit count
 
@@ -129,7 +129,7 @@ jobs:
           rm -f "$RUNNER_TEMP/sparkle-ed-key"
 
       - name: Keep the files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mac-${{ env.OP_VERSION }}-${{ steps.mode.outputs.signed == 'true' && 'signed' || 'dry-run' }}
           path: |

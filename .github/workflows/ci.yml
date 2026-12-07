@@ -12,7 +12,7 @@ jobs:
   lint-and-contracts:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Network lint
         run: scripts/network_lint.sh
       - name: Core portability lint
@@ -23,7 +23,7 @@ jobs:
         run: scripts/check_vendored_sqlite.sh
       - name: Vendored PDF engine (qpdf, libjpeg-turbo, zlib) matches the upstream releases
         run: python3 -I scripts/check_vendored_pdf.py
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Validate JSON Schema contracts
@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     container: swift:6.2-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev pkg-config python3
       - run: swift build
       - name: Fetch the pinned PDFium build (pdf.readText tests load it)
@@ -57,7 +57,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: swift build
       - name: Fetch the pinned PDFium build (pdf.readText tests load it)
         run: python3 -I scripts/fetch_pdfium.py
