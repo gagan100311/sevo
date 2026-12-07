@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "app": paste into the SignPath project with slug "app".
+     Signs only the binaries we build. Microsoft's files are already signed by Microsoft,
+     and the Swift runtime DLLs ship as the toolchain provides them. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="OpWin.exe"><authenticode-sign /></pe-file>
+    <pe-file path="OpWin.dll"><authenticode-sign /></pe-file>
+    <pe-file path="OpWinBridge.dll"><authenticode-sign /></pe-file>
+  </zip-file>
+</artifact-configuration>

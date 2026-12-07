@@ -3,7 +3,8 @@ using Microsoft.UI.Xaml;
 namespace OpWin;
 
 /// Licence notices for everything shipped with the app (THIRD_PARTY_NOTICES.md and
-/// LICENSE, copied next to OpWin.exe by scripts/build.ps1). Mirrors the Mac app's window.
+/// LICENSE, copied next to OpWin.exe by scripts/build.ps1), led by the end-user terms
+/// (TERMS.txt, which scripts/package.ps1 adds to release builds). Mirrors the Mac app's window.
 public sealed partial class AboutWindow : Window
 {
     public AboutWindow()
@@ -15,7 +16,10 @@ public sealed partial class AboutWindow : Window
         VersionText.Text = info.Ok
             ? $"Core bridge {info["info"].GetProperty("bridge").GetString()} · licensed under the Mozilla Public License 2.0"
             : "Licensed under the Mozilla Public License 2.0";
-        NoticesText.Text = Load("THIRD_PARTY_NOTICES.md", "Third-party notices file is missing from this build.")
+        var terms = File.Exists(Path.Combine(AppContext.BaseDirectory, "TERMS.txt"))
+            ? Load("TERMS.txt", "") + "\n\n"
+            : "";
+        NoticesText.Text = terms + Load("THIRD_PARTY_NOTICES.md", "Third-party notices file is missing from this build.")
             + "\n\n" + Load("LICENSE", "LICENSE file is missing from this build.");
     }
 

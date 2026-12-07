@@ -1,0 +1,230 @@
+name: Windows release
+
+# Windows edition installer (Inno Setup, per-user, end-user terms shown before install).
+# - Tag push "win-vX.Y.Z": installer uploaded as a DRAFT GitHub release for the owner to
+#   check and publish. Unsigned until signing is set up (the release notes say so).
+# - Manual run: same build, files kept as an artifact, signed if signing is set up.
+# - Pull requests touching packaging: unsigned dry run (secrets are never used on PRs).
+# Every run installs the result silently, runs the self-test from the installed copy with
+# no .NET or Swift on PATH, then uninstalls and checks what is left.
+# Signing (none yet; options in docs/release/windows-alpha.md):
+#   SignPath:  secret SIGNPATH_API_TOKEN, variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG
+#   PFX file:  secrets WINDOWS_SIGN_PFX_BASE64, WINDOWS_SIGN_PFX_PASSWORD
+# Windows minutes cost 2x on private repos.
+
+on:
+  push:
+    tags: ["win-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 0.1.0"
+        required: true
+        default: "0.1.0"
+  pull_request:
+    paths:
+      - "Apps/OpWin/Packaging/**"
+      - "Apps/OpWin/scripts/package.ps1"
+      - "Apps/OpWin/scripts/sign.ps1"
+      - "Apps/OpWin/scripts/build.ps1"
+      - ".github/workflows/release-windows.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 75
+    permissions:
+      contents: write # draft release on tag pushes
+      actions: read   # SignPath reads the uploaded artifact
+    env:
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      HAS_PFX: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 != '' }}
+      SIGNPATH_POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY || (github.ref_type == 'tag' && 'release-signing' || 'test-signing') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide version and signing
+        id: mode
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") { $version = $env:GITHUB_REF_NAME -replace '^win-v', '' }
+          elseif ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") { $version = "${{ inputs.version }}" }
+          else { $version = "0.1.0" }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must be X.Y.Z, got $version" }
+          $signing = "none"
+          if ($env:GITHUB_EVENT_NAME -ne "pull_request") {
+            if ($env:HAS_SIGNPATH -eq "true") { $signing = "signpath" }
+            elseif ($env:HAS_PFX -eq "true") { $signing = "pfx" }
+          }
+          "OP_VERSION=$version" >> $env:GITHUB_ENV
+          "signing=$signing" >> $env:GITHUB_OUTPUT
+          "Version $version, signing: $signing"
+
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          branch: swift-6.2.4-release
+          tag: 6.2.4-RELEASE
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 7\ISCC.exe") |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = Get-ChildItem "$env:ProgramFiles", "${env:ProgramFiles(x86)}" -Filter ISCC.exe -Recurse -Depth 2 -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $iscc) { throw "Inno Setup not available" }
+          "OP_ISCC=$iscc" >> $env:GITHUB_ENV
+          "Using $iscc"
+
+      - name: Signing certificate (PFX)
+        if: steps.mode.outputs.signing == 'pfx'
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          "OP_SIGN_MODE=pfx" >> $env:GITHUB_ENV
+          "OP_SIGN_PFX_PATH=$pfx" >> $env:GITHUB_ENV
+
+      - name: Build the app payload (self-contained, terms and notices included)
+        shell: pwsh
+        env:
+          OP_SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
+        run: Apps/OpWin/scripts/package.ps1 -Version $env:OP_VERSION -Arch x64 -Step payload
+
+      # SignPath signs our own binaries (OpWin.exe, OpWin.dll, OpWinBridge.dll, as set in its
+      # "app" artifact configuration) and hands the folder back.
+      - name: Upload payload for SignPath
+        id: payload-artifact
+        if: steps.mode.outputs.signing == 'signpath'
+        uses: actions/upload-artifact@v4
+        with:
+          name: payload-unsigned
+          path: Apps/OpWin/out/package-x64/app/
+          retention-days: 1
+      - name: SignPath signs the app
+        if: steps.mode.outputs.signing == 'signpath'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.payload-artifact.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: Apps/OpWin/out/package-x64/app
+
+      - name: Build the installer
+        shell: pwsh
+        env:
+          OP_SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
+        run: Apps/OpWin/scripts/package.ps1 -Version $env:OP_VERSION -Arch x64 -Step installer
+
+      - name: Upload installer for SignPath
+        id: installer-artifact
+        if: steps.mode.outputs.signing == 'signpath'
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-unsigned
+          path: Apps/OpWin/out/release/*.exe
+          retention-days: 1
+      - name: SignPath signs the installer
+        if: steps.mode.outputs.signing == 'signpath'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.installer-artifact.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: Apps/OpWin/out/release
+      - name: Checksums after SignPath
+        if: steps.mode.outputs.signing == 'signpath'
+        shell: pwsh
+        run: |
+          Set-Location Apps/OpWin/out/release
+          Get-ChildItem *.exe | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - name: Install, self-test from the installed copy, uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem Apps/OpWin/out/release/*.exe | Select-Object -First 1
+          $sig = Get-AuthenticodeSignature $setup.FullName
+          "Installer signature: $($sig.Status) $($sig.SignerCertificate.Subject)"
+          $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
+          $appDir = Join-Path $env:LOCALAPPDATA "Programs\$($config.AppName)"
+          $log = Join-Path $env:RUNNER_TEMP "install.log"
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=`"$log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installer exited with $($p.ExitCode)" }
+          foreach ($f in "OpWin.exe", "OpWinBridge.dll", "TERMS.txt", "LICENSE", "THIRD_PARTY_NOTICES.md") {
+            if (-not (Test-Path (Join-Path $appDir $f))) { throw "$f missing from $appDir" }
+          }
+          $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$($config.AppId)}_is1"
+          if (-not (Test-Path $uninstallKey)) { throw "no per-user uninstall entry at $uninstallKey" }
+          "Installed apps entry: $((Get-ItemProperty $uninstallKey).DisplayName) $((Get-ItemProperty $uninstallKey).DisplayVersion)"
+
+          # Run as a user would: no Swift toolchain and no .NET SDK on PATH.
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch '\\Swift\\|\\dotnet' }) -join ';'
+          Remove-Item Env:DOTNET_ROOT -ErrorAction SilentlyContinue
+          $report = Join-Path $env:RUNNER_TEMP "installed-selftest.json"
+          $t = Start-Process (Join-Path $appDir "OpWin.exe") -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru -NoNewWindow
+          Get-Content $report
+          if ($t.ExitCode -ne 0) { throw "installed self-test failed with exit code $($t.ExitCode)" }
+
+          $u = Start-Process (Join-Path $appDir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "uninstaller exited with $($u.ExitCode)" }
+          # The uninstaller finishes by deleting itself from a temporary copy; give it a moment.
+          for ($i = 0; $i -lt 20 -and (Test-Path (Join-Path $appDir "OpWin.exe")); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path (Join-Path $appDir "OpWin.exe")) { throw "OpWin.exe still present after uninstall" }
+          if (Test-Path $uninstallKey) { throw "uninstall entry still present" }
+          "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Op is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Op'))"
+
+      - name: Keep the files
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ env.OP_VERSION }}-${{ steps.mode.outputs.signing != 'none' && 'signed' || 'unsigned' }}
+          path: |
+            Apps/OpWin/out/release/
+            Apps/OpWin/out/package-x64/files.txt
+            Apps/OpWin/out/package-x64/TERMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Draft GitHub release (owner publishes)
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING: ${{ steps.mode.outputs.signing }}
+        run: |
+          $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
+          $files = @(Get-ChildItem Apps/OpWin/out/release/* | ForEach-Object FullName)
+          $notes = "Alpha installer for Windows 10 (2004) and later, x64. Installs for the current user, no administrator rights needed. You accept the end-user terms during setup."
+          if ($env:SIGNING -eq "none") {
+            $notes += " This build is NOT code-signed: Windows SmartScreen will warn about an unknown publisher. For private testing only."
+          }
+          gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --draft `
+            --title "$($config.AppName) $env:OP_VERSION for Windows (alpha)" --notes $notes
+
+      - name: Remove signing material
+        if: always()
+        shell: pwsh
+        run: Remove-Item (Join-Path $env:RUNNER_TEMP "signing.pfx") -Force -ErrorAction SilentlyContinue

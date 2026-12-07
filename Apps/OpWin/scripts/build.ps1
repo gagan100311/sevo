@@ -1,11 +1,14 @@
 # Builds the Windows shell: the Swift core DLL (Bridge) and the C# WinUI 3 app (Shell).
 # Output: Apps/OpWin/out/<arch>/ with OpWin.exe, OpWinBridge.dll and the Swift runtime DLLs.
-#   pwsh Apps/OpWin/scripts/build.ps1 [-Configuration Release] [-Arch x64|ARM64] [-SkipTests]
+#   pwsh Apps/OpWin/scripts/build.ps1 [-Configuration Release] [-Arch x64|ARM64] [-SkipTests] [-SelfContained]
+# -SelfContained publishes with the .NET runtime included (what the installer ships, so users
+# don't need the .NET 10 Desktop Runtime); without it the build needs that runtime installed.
 # Needs the Swift for Windows toolchain (6.2+) and the .NET 10 SDK.
 param(
     [string]$Configuration = "Release",
     [ValidateSet("x64", "ARM64")][string]$Arch = "x64",
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$SelfContained
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -89,13 +92,19 @@ if ($core) {
 }
 
 $rid = if ($Arch -eq "ARM64") { "win-arm64" } else { "win-x64" }
-dotnet build (Join-Path $root "Shell\OpWin.csproj") -c $Configuration -r $rid -p:Platform=$Arch "-p:OpBridgeDir=$stage" -o $out
+$project = Join-Path $root "Shell\OpWin.csproj"
+if ($SelfContained) {
+    Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
+    dotnet publish $project -c $Configuration -r $rid --self-contained true -p:Platform=$Arch "-p:OpBridgeDir=$stage" -o $out
+} else {
+    dotnet build $project -c $Configuration -r $rid -p:Platform=$Arch "-p:OpBridgeDir=$stage" -o $out
+}
 if ($LASTEXITCODE -ne 0) {
     # The XAML compiler sometimes reports only "WMC9999" (its message resources fail to load);
     # its own output.json holds the real error.
     Get-ChildItem (Join-Path $root "Shell\obj") -Recurse -Filter output.json -ErrorAction SilentlyContinue |
         ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName }
-    throw "dotnet build failed"
+    throw "dotnet build/publish failed"
 }
 # Licence texts ship next to the exe; the About and Acknowledgements window reads them.
 $repo = Split-Path -Parent (Split-Path -Parent $root)
