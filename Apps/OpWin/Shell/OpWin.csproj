@@ -18,7 +18,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <!-- Program.cs owns Main so --self-test can run without starting XAML. -->
+    <!-- Program.cs owns Main so the self-test flag can run without starting XAML. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <!-- Folder holding OpWinBridge.dll and the Swift runtime DLLs (see scripts/build.ps1). -->
     <OpBridgeDir Condition="'$(OpBridgeDir)' == ''">$(MSBuildThisFileDirectory)..\Bridge\.build\release</OpBridgeDir>
