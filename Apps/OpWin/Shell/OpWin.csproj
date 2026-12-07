@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- OpWin: the Windows shell (C# WinUI 3). UI only: requests, tasks and safety
+       decisions go through OpWinBridge.dll, the shared Swift core. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>OpWin</RootNamespace>
+    <AssemblyName>OpWin</AssemblyName>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Unpackaged, with the Windows App SDK runtime copied next to the exe. MSIX comes with packaging. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- Program.cs owns Main so the self-test flag can run without starting XAML. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- Folder holding OpWinBridge.dll and the Swift runtime DLLs (see scripts/build.ps1). -->
+    <OpBridgeDir Condition="'$(OpBridgeDir)' == ''">$(MSBuildThisFileDirectory)..\Bridge\.build\release</OpBridgeDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the Windows App SDK parts the shell uses (owner's call, 7 Dec 2026): not the
+         metapackage, which also bundles AI, ML (ONNX Runtime), Widgets and Search runtimes.
+         WinUI brings InteractiveExperiences (AppWindow, DisplayArea) and WebView2 with it. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Base" Version="2.7.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(OpBridgeDir)\*.dll" Condition="Exists('$(OpBridgeDir)')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>%(Filename)%(Extension)</Link>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+</Project>

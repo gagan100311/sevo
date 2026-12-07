@@ -40,6 +40,9 @@ jobs:
       - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev pkg-config
       - run: swift build
       - run: swift test --parallel
+      - name: Windows shell bridge (portable Swift, tested here too)
+        working-directory: Apps/OpWin/Bridge
+        run: swift test
 
   macos:
     # Private repos pay for macOS minutes (10x multiplier); keep this job lean.

@@ -1,0 +1,106 @@
+# Builds the Windows shell: the Swift core DLL (Bridge) and the C# WinUI 3 app (Shell).
+# Output: Apps/OpWin/out/<arch>/ with OpWin.exe, OpWinBridge.dll and the Swift runtime DLLs.
+#   pwsh Apps/OpWin/scripts/build.ps1 [-Configuration Release] [-Arch x64|ARM64] [-SkipTests]
+# Needs the Swift for Windows toolchain (6.2+) and the .NET 10 SDK.
+param(
+    [string]$Configuration = "Release",
+    [ValidateSet("x64", "ARM64")][string]$Arch = "x64",
+    [switch]$SkipTests
+)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$bridge = Join-Path $root "Bridge"
+$out = Join-Path $root "out\$Arch"
+$stage = Join-Path $root "out\bridge-$Arch"
+$swiftConfig = $Configuration.ToLower()
+
+Push-Location $bridge
+try {
+    swift build -c $swiftConfig
+    if ($LASTEXITCODE -ne 0) { throw "swift build failed" }
+    if (-not $SkipTests) {
+        swift test
+        if ($LASTEXITCODE -ne 0) { throw "swift test failed" }
+    }
+    $bin = (swift build -c $swiftConfig --show-bin-path).Trim()
+} finally {
+    Pop-Location
+}
+
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item (Join-Path $bin "OpWinBridge.dll") $stage -Force
+
+# Ship only the Swift runtime DLLs OpWinBridge.dll actually loads (directly or
+# transitively), found next to swiftCore.dll on PATH. Not XCTest, Testing etc.
+function Get-PeImports([string]$Path) {
+    $b = [IO.File]::ReadAllBytes($Path)
+    $pe = [BitConverter]::ToInt32($b, 0x3C)
+    $sections = [BitConverter]::ToUInt16($b, $pe + 6)
+    $optSize = [BitConverter]::ToUInt16($b, $pe + 20)
+    $opt = $pe + 24
+    $dirs = if ([BitConverter]::ToUInt16($b, $opt) -eq 0x20B) { $opt + 112 } else { $opt + 96 }
+    $table = $opt + $optSize
+    function ToOffset([uint32]$rva) {
+        for ($i = 0; $i -lt $sections; $i++) {
+            $s = $table + 40 * $i
+            $va = [BitConverter]::ToUInt32($b, $s + 12)
+            $size = [Math]::Max([BitConverter]::ToUInt32($b, $s + 8), [BitConverter]::ToUInt32($b, $s + 16))
+            if ($rva -ge $va -and $rva -lt $va + $size) { return $rva - $va + [BitConverter]::ToUInt32($b, $s + 20) }
+        }
+        return -1
+    }
+    function ReadName([int64]$o) { $e = $o; while ($b[$e] -ne 0) { $e++ }; [Text.Encoding]::ASCII.GetString($b, $o, $e - $o) }
+    $names = @()
+    # Import table (directory 1, descriptor 20 bytes, name at +12) and delay imports (directory 13, 32 bytes, name at +4).
+    foreach ($spec in @(@(1, 20, 12), @(13, 32, 4))) {
+        $rva = [BitConverter]::ToUInt32($b, $dirs + 8 * $spec[0])
+        if ($rva -eq 0) { continue }
+        $o = ToOffset $rva
+        while ($o -ge 0) {
+            $nameRva = [BitConverter]::ToUInt32($b, $o + $spec[2])
+            if ($nameRva -eq 0) { break }
+            $names += ReadName (ToOffset $nameRva)
+            $o += $spec[1]
+        }
+    }
+    $names
+}
+
+$core = Get-Command swiftCore.dll -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($core) {
+    $runtime = Split-Path $core.Source
+    $queue = [Collections.Generic.Queue[string]]::new()
+    $queue.Enqueue((Join-Path $stage "OpWinBridge.dll"))
+    $seen = @{}
+    while ($queue.Count -gt 0) {
+        foreach ($dll in Get-PeImports $queue.Dequeue()) {
+            $candidate = Join-Path $runtime $dll
+            if (-not $seen.ContainsKey($dll.ToLower()) -and (Test-Path $candidate)) {
+                $seen[$dll.ToLower()] = $true
+                Copy-Item $candidate $stage -Force
+                $queue.Enqueue($candidate)
+            }
+        }
+    }
+    Write-Host "Swift runtime DLLs shipped: $(($seen.Keys | Sort-Object) -join ', ')"
+} else {
+    Write-Warning "swiftCore.dll not found on PATH; the app will need the Swift runtime installed."
+}
+
+$rid = if ($Arch -eq "ARM64") { "win-arm64" } else { "win-x64" }
+dotnet build (Join-Path $root "Shell\OpWin.csproj") -c $Configuration -r $rid -p:Platform=$Arch "-p:OpBridgeDir=$stage" -o $out
+if ($LASTEXITCODE -ne 0) {
+    # The XAML compiler sometimes reports only "WMC9999" (its message resources fail to load);
+    # its own output.json holds the real error.
+    Get-ChildItem (Join-Path $root "Shell\obj") -Recurse -Filter output.json -ErrorAction SilentlyContinue |
+        ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName }
+    throw "dotnet build failed"
+}
+# Licence texts ship next to the exe; the About and Acknowledgements window reads them.
+$repo = Split-Path -Parent (Split-Path -Parent $root)
+foreach ($name in "THIRD_PARTY_NOTICES.md", "LICENSE") {
+    $file = Join-Path $repo $name
+    if (Test-Path $file) { Copy-Item $file $out -Force } else { Write-Warning "$name not found at the repo root" }
+}
+Write-Host "Built $out\OpWin.exe"
