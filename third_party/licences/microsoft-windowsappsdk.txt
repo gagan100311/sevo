@@ -1,0 +1,10 @@
+Microsoft Windows App SDK is licensed under the Microsoft Software License Terms
+for the Windows App SDK, not under an open-source licence. The terms ship inside
+the Microsoft.WindowsAppSDK NuGet package (license.txt) and are published at
+https://www.nuget.org/packages/Microsoft.WindowsAppSDK/2.7.0/License
+
+Files that the WindowsAppSDK NuGet package places next to the application are
+"distributable code" under section 3 of those terms. Sevo redistributes them
+unmodified, inside its own application, and its end-user terms protect them as
+those terms require. Microsoft and Windows are trademarks of the Microsoft group
+of companies; Sevo is not made or endorsed by Microsoft.

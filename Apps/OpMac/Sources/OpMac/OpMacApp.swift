@@ -17,6 +17,10 @@ struct OpMacApp: App {
             NetworkActivityView(center: NetworkCenter.shared)
         }
         .defaultSize(width: 960, height: 480)
+        Window("About Op", id: "acknowledgements") {
+            AcknowledgementsView()
+        }
+        .defaultSize(width: 640, height: 560)
         Settings {
             SettingsView(model: AppModel.shared)
         }
@@ -60,6 +64,10 @@ struct MenuContent: View {
         }
         Toggle("Offline", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
         SettingsLink { Text("Settings…") }
+        Button("About and Acknowledgements") {
+            openWindow(id: "acknowledgements")
+            NSApp.activate()
+        }
         Divider()
         if let ms = model.lastOpenLatencyMs {
             Text(String(format: "Last panel open: %.0f ms", ms))
