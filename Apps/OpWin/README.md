@@ -22,6 +22,9 @@ stopped linking after Swift 6.1) and plain Win32.
   prints warm-open latency as JSON, same shape as `OpMac --measure-open`.
 
 ## Build
+The shell references only the Windows App SDK WinUI, Foundation and Base packages
+(not the metapackage with its AI, ML and Widgets runtimes).
+
 Needs the Swift 6.2+ toolchain for Windows and the .NET 10 SDK. Clone the repo
 into a folder named `sevo` (SwiftPM path dependencies use the folder name).
 

@@ -25,7 +25,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <!-- Only the Windows App SDK parts the shell uses (owner's call, 7 Dec 2026): not the
+         metapackage, which also bundles AI, ML (ONNX Runtime), Widgets and Search runtimes.
+         WinUI brings InteractiveExperiences (AppWindow, DisplayArea) and WebView2 with it. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Base" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
   </ItemGroup>
 
