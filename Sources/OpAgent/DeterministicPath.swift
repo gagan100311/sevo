@@ -32,7 +32,7 @@ public struct DeterministicPath: Sendable {
                        output: .object(["calls": .array(calls)]))
         }
         if let a = compute.answer(prompt) {
-            let reply: JSONValue = .object(["tool": .string(PlannerPrompt.replyTool),
+            let reply: JSONValue = .object(["tool": .string(PlannerContract.replyTool),
                                             "arguments": .object(["text": .string(a.text)])])
             return Hit(source: .compute, detail: a.kind.rawValue, output: .object(["calls": .array([reply])]))
         }
