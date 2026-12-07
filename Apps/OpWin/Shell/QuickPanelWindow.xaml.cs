@@ -9,7 +9,6 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using OpWin.Native;
 using Windows.System;
-using Windows.UI.Core;
 using WinRT.Interop;
 
 namespace OpWin;
@@ -202,7 +201,7 @@ public sealed partial class QuickPanelWindow : Window
     }
 
     private static bool IsDown(VirtualKey key) =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     /// Enter submits, Shift+Enter adds a line, Esc closes, Ctrl+1..4 picks a scope.
     private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
