@@ -1,0 +1,504 @@
+{
+  "$comment": "Every third-party component Sevo uses or ships. scripts/third_party.py checks this against Package.resolved, Package.swift, *.csproj and catalogue/models.v0.json, and generates THIRD_PARTY_NOTICES.md from it. Add an entry before adding a dependency. 'match' ties an entry to what the check finds; entries without one are vendored inside another component or recorded by hand. shipsIn: mac-app, windows-app, model-download (fetched by the app from Hugging Face, not shipped), build-only (never shipped).",
+  "allowedLicences": [
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "Apache-2.0 WITH Swift-exception",
+    "MPL-2.0",
+    "Zlib",
+    "curl",
+    "Unicode-3.0",
+    "ISC",
+    "Unlicense"
+  ],
+  "reviewedProprietary": {
+    "LicenseRef-Microsoft-WindowsAppSDK": "Redistributable under section 3 of Microsoft's terms (unmodified, inside our app, end-user terms must protect it). See docs/licensing-review.md.",
+    "LicenseRef-Microsoft-SDK-BuildTools": "Build-time only; nothing from it is redistributed."
+  },
+  "components": [
+    {
+      "id": "mlx-swift-lm",
+      "name": "MLX Swift LM",
+      "version": "3.33.0",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2024 ml-explore",
+      "homepage": "https://github.com/ml-explore/mlx-swift-lm",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "mlx-swift-lm.txt",
+      "match": {
+        "spm": "mlx-swift-lm"
+      }
+    },
+    {
+      "id": "xgrammar",
+      "name": "XGrammar (vendored in MLX Swift LM)",
+      "version": "0.1.30",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright (c) 2024 by XGrammar Contributors",
+      "homepage": "https://github.com/mlc-ai/xgrammar",
+      "usedBy": "Providers/OpInferenceMLX (MLXGuidedGeneration)",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "noticeFile": "xgrammar-NOTICE.txt",
+      "vendoredIn": "mlx-swift-lm"
+    },
+    {
+      "id": "dlpack",
+      "name": "DLPack (vendored in XGrammar)",
+      "version": "see XGrammar 0.1.30",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright (c) 2017 by Contributors",
+      "homepage": "https://github.com/dmlc/dlpack",
+      "usedBy": "Providers/OpInferenceMLX (headers only)",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "vendoredIn": "xgrammar"
+    },
+    {
+      "id": "picojson",
+      "name": "PicoJSON (vendored in XGrammar)",
+      "version": "see XGrammar 0.1.30",
+      "licence": "BSD-2-Clause",
+      "copyright": "Copyright 2009-2010 Cybozu Labs, Inc.; Copyright 2011-2014 Kazuho Oku",
+      "homepage": "https://github.com/kazuho/picojson",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "picojson.txt",
+      "vendoredIn": "xgrammar"
+    },
+    {
+      "id": "mlx-swift",
+      "name": "MLX Swift",
+      "version": "0.33.0",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2023 ml-explore",
+      "homepage": "https://github.com/ml-explore/mlx-swift",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "mlx-swift.txt",
+      "match": {
+        "spm": "mlx-swift"
+      }
+    },
+    {
+      "id": "mlx",
+      "name": "MLX (C++, submodule of MLX Swift)",
+      "version": "36969c0 (pinned by MLX Swift 0.33.0)",
+      "licence": "MIT",
+      "copyright": "Copyright © 2023 Apple Inc.",
+      "homepage": "https://github.com/ml-explore/mlx",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "mlx.txt",
+      "vendoredIn": "mlx-swift"
+    },
+    {
+      "id": "mlx-c",
+      "name": "MLX C (submodule of MLX Swift)",
+      "version": "a26f2d5 (pinned by MLX Swift 0.33.0)",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2023 ml-explore",
+      "homepage": "https://github.com/ml-explore/mlx-c",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "mlx-c.txt",
+      "vendoredIn": "mlx-swift"
+    },
+    {
+      "id": "pocketfft",
+      "name": "PocketFFT (in MLX)",
+      "version": "see MLX",
+      "licence": "BSD-3-Clause",
+      "copyright": "Copyright (C) 2010-2018 Max-Planck-Society",
+      "homepage": "https://gitlab.mpcdf.mpg.de/mtr/pocketfft",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "pocketfft.txt",
+      "vendoredIn": "mlx"
+    },
+    {
+      "id": "metal-cpp",
+      "name": "metal-cpp (vendored in MLX Swift)",
+      "version": "macOS15_iOS18-beta (patched by MLX Swift)",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright © 2023 Apple Inc.",
+      "homepage": "https://developer.apple.com/metal/cpp/",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "vendoredIn": "mlx-swift"
+    },
+    {
+      "id": "fmt",
+      "name": "{fmt} (vendored in MLX Swift)",
+      "version": "12.1.0",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors",
+      "homepage": "https://github.com/fmtlib/fmt",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "fmt.txt",
+      "vendoredIn": "mlx-swift"
+    },
+    {
+      "id": "nlohmann-json",
+      "name": "JSON for Modern C++ (vendored in MLX Swift)",
+      "version": "3.11.3",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2013-2022 Niels Lohmann",
+      "homepage": "https://github.com/nlohmann/json",
+      "usedBy": "Providers/OpInferenceMLX",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "nlohmann-json.txt",
+      "vendoredIn": "mlx-swift"
+    },
+    {
+      "id": "swift-transformers",
+      "name": "swift-transformers",
+      "version": "1.4.0",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright Hugging Face",
+      "homepage": "https://github.com/huggingface/swift-transformers",
+      "usedBy": "Providers/OpInferenceMLX (Tokenizers)",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "match": {
+        "spm": "swift-transformers"
+      }
+    },
+    {
+      "id": "swift-jinja",
+      "name": "swift-jinja",
+      "version": "3.3.0",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright Hugging Face",
+      "homepage": "https://github.com/huggingface/swift-jinja",
+      "usedBy": "swift-transformers (chat templates)",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "match": {
+        "spm": "swift-jinja"
+      }
+    },
+    {
+      "id": "swift-huggingface",
+      "name": "swift-huggingface",
+      "version": "1.0.1",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright Hugging Face",
+      "homepage": "https://github.com/huggingface/swift-huggingface",
+      "usedBy": "swift-transformers (linked; Sevo does not use its downloader)",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "match": {
+        "spm": "swift-huggingface"
+      }
+    },
+    {
+      "id": "eventsource",
+      "name": "EventSource",
+      "version": "1.6.1",
+      "licence": "MIT",
+      "copyright": "Copyright 2025 Mattt (https://mat.tt)",
+      "homepage": "https://github.com/mattt/EventSource",
+      "usedBy": "swift-huggingface",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "eventsource.txt",
+      "match": {
+        "spm": "eventsource"
+      }
+    },
+    {
+      "id": "yyjson",
+      "name": "yyjson",
+      "version": "0.13.0",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2020 YaoYuan <ibireme@gmail.com>",
+      "homepage": "https://github.com/ibireme/yyjson",
+      "usedBy": "swift-transformers",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "yyjson.txt",
+      "match": {
+        "spm": "yyjson"
+      }
+    },
+    {
+      "id": "swift-collections",
+      "name": "Swift Collections",
+      "version": "1.7.7",
+      "licence": "Apache-2.0 WITH Swift-exception",
+      "copyright": "Copyright (c) Apple Inc. and the Swift project authors",
+      "homepage": "https://github.com/apple/swift-collections",
+      "usedBy": "swift-transformers",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "match": {
+        "spm": "swift-collections"
+      }
+    },
+    {
+      "id": "swift-numerics",
+      "name": "Swift Numerics",
+      "version": "1.1.1",
+      "licence": "Apache-2.0 WITH Swift-exception",
+      "copyright": "Copyright (c) Apple Inc. and the Swift Numerics project authors",
+      "homepage": "https://github.com/apple/swift-numerics",
+      "usedBy": "mlx-swift",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "match": {
+        "spm": "swift-numerics"
+      }
+    },
+    {
+      "id": "swift-crypto",
+      "name": "Swift Crypto",
+      "version": "4.5.2",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright 2019 The SwiftCrypto Project",
+      "homepage": "https://github.com/apple/swift-crypto",
+      "usedBy": "swift-transformers, swift-huggingface (on macOS it wraps CryptoKit; BoringSSL is not compiled)",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "noticeFile": "swift-crypto-NOTICE.txt",
+      "match": {
+        "spm": "swift-crypto"
+      }
+    },
+    {
+      "id": "swift-asn1",
+      "name": "Swift ASN.1",
+      "version": "1.7.6",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright (c) Apple Inc. and the SwiftASN1 project authors",
+      "homepage": "https://github.com/apple/swift-asn1",
+      "usedBy": "swift-crypto",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "noticeFile": "swift-asn1-NOTICE.txt",
+      "match": {
+        "spm": "swift-asn1"
+      }
+    },
+    {
+      "id": "swift-syntax",
+      "name": "SwiftSyntax",
+      "version": "603.0.2",
+      "licence": "Apache-2.0 WITH Swift-exception",
+      "copyright": "Copyright (c) Apple Inc. and the Swift project authors",
+      "homepage": "https://github.com/swiftlang/swift-syntax",
+      "usedBy": "Macros in mlx-swift-lm, run by the compiler only",
+      "shipsIn": [
+        "build-only"
+      ],
+      "match": {
+        "spm": "swift-syntax"
+      }
+    },
+    {
+      "id": "llama-cpp",
+      "name": "llama.cpp and ggml (llama.xcframework)",
+      "version": "b13024",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2023-2026 The ggml authors",
+      "homepage": "https://github.com/ggml-org/llama.cpp",
+      "usedBy": "Providers/OpInferenceLlama (official prebuilt xcframework: libllama, ggml, mtmd)",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "llama-cpp.txt",
+      "match": {
+        "binary": "ggml-org/llama.cpp"
+      }
+    },
+    {
+      "id": "llamafile-sgemm",
+      "name": "llamafile sgemm (in ggml)",
+      "version": "see llama.cpp b13024",
+      "licence": "MIT",
+      "copyright": "Copyright 2024 Mozilla Foundation",
+      "homepage": "https://github.com/Mozilla-Ocho/llamafile",
+      "usedBy": "ggml CPU backend",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "llamafile-sgemm.txt",
+      "vendoredIn": "llama-cpp"
+    },
+    {
+      "id": "stb-image",
+      "name": "stb_image (in llama.cpp mtmd)",
+      "version": "see llama.cpp b13024",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2017 Sean Barrett",
+      "homepage": "https://github.com/nothings/stb",
+      "usedBy": "llama.cpp mtmd helper",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "stb-image.txt",
+      "vendoredIn": "llama-cpp"
+    },
+    {
+      "id": "miniaudio",
+      "name": "miniaudio (in llama.cpp mtmd)",
+      "version": "see llama.cpp b13024",
+      "licence": "MIT-0",
+      "copyright": "Copyright 2026 David Reid",
+      "homepage": "https://github.com/mackron/miniaudio",
+      "usedBy": "llama.cpp mtmd helper",
+      "shipsIn": [
+        "mac-app"
+      ],
+      "licenceFile": "miniaudio.txt",
+      "vendoredIn": "llama-cpp"
+    },
+    {
+      "id": "microsoft-windowsappsdk",
+      "name": "Microsoft Windows App SDK (WinUI, Foundation, Base, InteractiveExperiences)",
+      "version": "2.7.0",
+      "licence": "LicenseRef-Microsoft-WindowsAppSDK",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "homepage": "https://github.com/microsoft/WindowsAppSDK",
+      "usedBy": "Apps/OpWin/Shell (WinUI 3, self-contained runtime; sub-packages, not the metapackage)",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "microsoft-windowsappsdk.txt",
+      "match": {
+        "nuget": [
+          "Microsoft.WindowsAppSDK",
+          "Microsoft.WindowsAppSDK.WinUI",
+          "Microsoft.WindowsAppSDK.Foundation",
+          "Microsoft.WindowsAppSDK.Base"
+        ]
+      }
+    },
+    {
+      "id": "microsoft-webview2",
+      "name": "Microsoft Edge WebView2 SDK (via Windows App SDK WinUI)",
+      "version": "1.0.3719.77",
+      "licence": "BSD-3-Clause",
+      "copyright": "Copyright (C) Microsoft Corporation. All rights reserved.",
+      "homepage": "https://www.nuget.org/packages/Microsoft.Web.WebView2",
+      "usedBy": "Transitive dependency of Microsoft.WindowsAppSDK.WinUI; loader DLL copied into the app",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "microsoft-webview2.txt",
+      "vendoredIn": "microsoft-windowsappsdk"
+    },
+    {
+      "id": "microsoft-windows-sdk-buildtools",
+      "name": "Microsoft Windows SDK Build Tools",
+      "version": "10.0.28000.3231",
+      "licence": "LicenseRef-Microsoft-SDK-BuildTools",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "homepage": "https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools",
+      "usedBy": "Apps/OpWin/Shell build",
+      "shipsIn": [
+        "build-only"
+      ],
+      "match": {
+        "nuget": "Microsoft.Windows.SDK.BuildTools"
+      }
+    },
+    {
+      "id": "microsoft-windows-sdk-buildtools-msix",
+      "name": "Microsoft Windows SDK Build Tools MSIX (via Windows App SDK Base)",
+      "version": "1.7.251221100",
+      "licence": "LicenseRef-Microsoft-SDK-BuildTools",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "homepage": "https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools.MSIX",
+      "usedBy": "Transitive build-time dependency of Microsoft.WindowsAppSDK.Base",
+      "shipsIn": [
+        "build-only"
+      ],
+      "vendoredIn": "microsoft-windowsappsdk"
+    },
+    {
+      "id": "swift-windows-runtime",
+      "name": "Swift runtime and Foundation for Windows (with ICU, libcurl, libxml2, zlib)",
+      "version": "Swift 6.2.4 toolchain",
+      "licence": "Apache-2.0 WITH Swift-exception",
+      "copyright": "Copyright (c) 2014 - 2025 Apple Inc. and the Swift project authors",
+      "homepage": "https://www.swift.org",
+      "usedBy": "Apps/OpWin (DLLs copied by scripts/build.ps1)",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "swift-windows-runtime.txt",
+      "manual": "Copied from the toolchain, not declared in a manifest; versions to be confirmed at packaging."
+    },
+    {
+      "id": "model-qwen3.5-4b",
+      "name": "Qwen3.5-4B (Qwen team, Alibaba Cloud)",
+      "version": "MLX 4-bit (mlx-community) and GGUF Q4_K_M (unsloth), revisions pinned in catalogue/models.v0.json",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright Alibaba Cloud (Qwen team); quantised by mlx-community and Unsloth",
+      "homepage": "https://huggingface.co/Qwen/Qwen3.5-4B",
+      "usedBy": "Default model, downloaded by the user from Hugging Face after accepting its licence",
+      "shipsIn": [
+        "model-download"
+      ],
+      "match": {
+        "model": [
+          "qwen3.5-4b-mlx-4bit",
+          "qwen3.5-4b-q4km"
+        ]
+      }
+    },
+    {
+      "id": "model-smollm3-3b",
+      "name": "SmolLM3-3B (Hugging Face)",
+      "version": "MLX 4-bit (mlx-community) and GGUF Q4_K_M (ggml-org), revisions pinned in catalogue/models.v0.json",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright Hugging Face; quantised by mlx-community and ggml-org",
+      "homepage": "https://huggingface.co/HuggingFaceTB/SmolLM3-3B",
+      "usedBy": "Challenger model, downloaded by the user from Hugging Face after accepting its licence",
+      "shipsIn": [
+        "model-download"
+      ],
+      "match": {
+        "model": [
+          "smollm3-3b-mlx-4bit",
+          "smollm3-3b-q4km"
+        ]
+      }
+    }
+  ]
+}

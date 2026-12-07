@@ -36,4 +36,5 @@ python3 -I scripts/check_conformance.py .
 
 ## Licence
 
-[MPL 2.0](LICENSE).
+[MPL 2.0](LICENSE). Third-party software and models are listed, with their licences, in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the apps show the same list under About and Acknowledgements.

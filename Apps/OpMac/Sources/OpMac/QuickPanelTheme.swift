@@ -1,7 +1,7 @@
 import AppKit
 
-/// Colours for the Quick Panel. Taken from LTM.com's public site (black-led
-/// surfaces with a coral accent); colours only, no LTM logo or wordmark.
+/// Colours for the Quick Panel: the "Coral" palette (black-led surfaces with a
+/// coral accent).
 enum QuickPanelTheme {
     /// Pill and list surfaces, laid over the glass.
     static let ink = NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)               // #000000

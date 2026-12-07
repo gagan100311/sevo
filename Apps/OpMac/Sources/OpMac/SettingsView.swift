@@ -32,6 +32,10 @@ struct SettingsView: View {
                 LabeledContent("Telemetry", value: "None")
                 LabeledContent("Local store", value: AppModel.storeURL.path)
             }
+            Section("About") {
+                LabeledContent("Licence", value: "Mozilla Public License 2.0")
+                Button("Acknowledgements") { openWindow(id: "acknowledgements") }
+            }
         }
         .formStyle(.grouped)
         .frame(width: 520)
