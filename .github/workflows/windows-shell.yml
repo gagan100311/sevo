@@ -56,8 +56,11 @@ jobs:
         run: |
           $data = Join-Path $env:RUNNER_TEMP "opwin-bench"
           $p = Start-Process Apps/OpWin/out/x64/OpWin.exe -ArgumentList "--measure-open", "20", "--data-dir", $data -PassThru
-          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "benchmark timed out" }
-          Get-Content Apps/OpWin/out/x64/benchmark.json
+          $exited = $p.WaitForExit(120000)
+          if (-not $exited) { $p.Kill() }
+          $result = "Apps/OpWin/out/x64/benchmark.json"
+          if (Test-Path $result) { Get-Content $result } else { "no benchmark.json written" }
+          if (-not $exited) { throw "benchmark did not exit within 2 minutes" }
       - name: Screenshot the Quick Panel (for design review)
         shell: pwsh
         continue-on-error: true

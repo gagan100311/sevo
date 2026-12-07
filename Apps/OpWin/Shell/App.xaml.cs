@@ -47,7 +47,12 @@ public partial class App : Application
 
         if (_args.Contains("--measure-open"))
         {
-            LatencyBenchmark.Run(_panel, int.TryParse(Program.Option(_args, "--measure-open"), out var n) ? n : 20, Quit);
+            // A headless run must end even if XAML shutdown stalls, so exit the process outright.
+            LatencyBenchmark.Run(_panel, int.TryParse(Program.Option(_args, "--measure-open"), out var n) ? n : 20, () =>
+            {
+                _tray?.Dispose();
+                Environment.Exit(0);
+            });
         }
     }
 
