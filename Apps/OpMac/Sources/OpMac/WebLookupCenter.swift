@@ -52,6 +52,13 @@ final class WebLookupCenter: ObservableObject {
 
     var isEnabled: Bool { !enabled.isEmpty }
 
+    /// web.search and web.read for in-app tasks, with the ConfirmationManager the gate's disclosure
+    /// check reads (a task must use it for its confirmations). Nil while web lookup is off.
+    func taskTools() -> (tools: [any ExecutableTool], confirmations: ConfirmationManager)? {
+        guard isEnabled, let service else { return nil }
+        return (WebTools.all(service: service), confirmations)
+    }
+
     func start(store: SQLiteStore, gate: NetworkGate) async {
         self.store = store
         let service = WebLookupService(gate: gate, providers: [WikipediaProvider(), BraveProvider(keys: keys), KagiProvider(keys: keys)])

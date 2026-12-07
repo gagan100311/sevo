@@ -1,0 +1,366 @@
+import AppKit
+import Foundation
+import OpAgent
+import OpCompute
+import OpCore
+import OpDocuments
+import OpJournal
+import OpSafety
+import OpSkills
+import OpStorage
+import OpTools
+import SwiftUI
+
+/// Runs requests in the app (M6): plans with OpAgent.TaskSession inside the task folder the user
+/// chose, shows a confirmation card for any step the engine wants approved, then a result card
+/// with Undo. Steps run only through StepExecutor; receipts go to the local store.
+@MainActor
+final class TaskCenter: ObservableObject {
+    static let shared = TaskCenter()
+    static let folderKey = "taskFolder"
+
+    enum Phase: Equatable { case loadingModel, planning, confirming, done, undone }
+
+    struct Run: Identifiable {
+        let id: String
+        let request: String
+        let folder: URL
+        var phase: Phase
+        var card: ConfirmationCard?
+        var outcome: TaskOutcome?
+        var undoText: String?
+        var undoing = false
+    }
+
+    @Published private(set) var current: Run?
+    @Published private(set) var folder: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+
+    private var continuation: CheckedContinuation<ConfirmationAnswer, Never>?
+    private var session: TaskSession?
+    private var journal: Journal?
+    private var window: NSWindow?
+
+    /// The planner can run: a model is installed.
+    var canPlan: Bool { ModelHost.shared.installedModel() != nil }
+    var isBusy: Bool { current.map { $0.phase != .done && $0.phase != .undone } ?? false }
+
+    func start(store: SQLiteStore) {
+        Task {
+            if let path = try? await store.setting(Self.folderKey), !path.isEmpty,
+               FileManager.default.fileExists(atPath: path) {
+                folder = URL(fileURLWithPath: path, isDirectory: true)
+            }
+        }
+    }
+
+    func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = folder
+        panel.prompt = "Use This Folder"
+        panel.message = "Op plans and changes files only inside this folder."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        folder = url
+        if let store = AppModel.shared.store { Task { try? await store.setSetting(Self.folderKey, url.path) } }
+    }
+
+    /// Plans and runs `request` in the task folder; shows the task window.
+    func run(_ request: String) {
+        guard !isBusy, let store = AppModel.shared.store else { showWindow(); return }
+        let taskId = UUID().uuidString.lowercased()
+        let folder = self.folder
+        current = Run(id: taskId, request: request, folder: folder, phase: ModelHost.shared.isLoaded ? .planning : .loadingModel)
+        showWindow()
+        Task {
+            let now = Date().timeIntervalSince1970
+            // Receipts reference tasks(id): the row must exist before any step runs.
+            try? await store.insert(TaskRecord(id: taskId, createdAt: now, input: request, inputMode: "text", status: .running))
+            await AppModel.shared.reload()
+            let outcome = await plan(request, taskId: taskId, folder: folder, store: store)
+            current?.outcome = outcome
+            current?.phase = .done
+            current?.card = nil
+            let failed = outcome.error != nil || outcome.steps.contains { if case .failed = $0.status { return true }; return false }
+            try? await store.updateStatus(taskId: taskId, to: failed ? .failed : .succeeded, at: Date().timeIntervalSince1970)
+            await AppModel.shared.reload()
+            ModelHost.shared.keepAlive()
+        }
+    }
+
+    private func plan(_ request: String, taskId: String, folder: URL, store: SQLiteStore) async -> TaskOutcome {
+        var provider: (any InferenceProvider)?
+        if ComputeRouter(today: .today()).answer(request) == nil {
+            do { provider = try await ModelHost.shared.provider() } catch {
+                return TaskOutcome(answer: nil, steps: [], deterministic: nil, modelTurns: 0, error: "\(error)")
+            }
+        }
+        current?.phase = .planning
+        do {
+            let scope = FileScope(root: folder.path)
+            var tools: [any ExecutableTool] = FileTools.all(scope: scope) + PDFTools.all(scope: scope)
+            var confirmations = ConfirmationManager()
+            if let web = WebLookupCenter.shared.taskTools() {
+                tools += web.tools
+                confirmations = web.confirmations  // the gate's disclosure check reads these
+            }
+            let skills = Self.loadSkills(for: tools.map(\.definition))
+            let files = await Task.detached { Self.listing(folder) }.value
+            let session = TaskSession(taskId: taskId, tools: tools, journal: try journalInstance(),
+                                      receipts: ReceiptChain(sink: store), skills: skills, today: .today(),
+                                      provider: provider, files: files, confirmations: confirmations)
+            self.session = session
+            return await session.run(request) { card in await TaskCenter.shared.ask(card) }
+        } catch {
+            return TaskOutcome(answer: nil, steps: [], deterministic: nil, modelTurns: 0, error: "Could not start the task: \(error)")
+        }
+    }
+
+    /// Shows the card and waits for Confirm or Cancel.
+    func ask(_ card: ConfirmationCard) async -> ConfirmationAnswer {
+        current?.card = card
+        current?.phase = .confirming
+        showWindow()
+        let answer = await withCheckedContinuation { continuation = $0 }
+        current?.card = nil
+        current?.phase = .planning
+        return answer
+    }
+
+    func answer(_ answer: ConfirmationAnswer) {
+        continuation?.resume(returning: answer)
+        continuation = nil
+    }
+
+    func undo(force: Bool = false) {
+        guard let session, current?.outcome?.canUndo == true else { return }
+        current?.undoing = true
+        Task {
+            do {
+                let report = try await session.undo(force: force)
+                let put = report.restored.count
+                var text = put == 0 ? "Nothing needed putting back." : "Put back \(put) change\(put == 1 ? "" : "s")."
+                if !report.conflicts.isEmpty {
+                    text += " \(report.conflicts.count) file\(report.conflicts.count == 1 ? " was" : "s were") changed since, so left as they are: "
+                        + report.conflicts.map(\.path).joined(separator: ", ")
+                }
+                current?.undoText = text
+                current?.phase = .undone
+            } catch {
+                current?.undoText = "Couldn't undo: \(error)"
+            }
+            current?.undoing = false
+        }
+    }
+
+    func showWindow() {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: TaskRunView(center: self)))
+            w.title = "Task"
+            w.styleMask = [.titled, .closable, .resizable]
+            w.setContentSize(NSSize(width: 560, height: 420))
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+        }
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    private func journalInstance() throws -> Journal {
+        if let journal { return journal }
+        let root = AppModel.storeURL.deletingLastPathComponent().appendingPathComponent("Journal", isDirectory: true)
+        let j = try Journal(root: root.path)
+        journal = j
+        return j
+    }
+
+    /// Built-in skills whose tools are all available here; others are left out.
+    nonisolated static func loadSkills(for tools: [ToolDefinition]) -> [SkillManifest] {
+        guard let registry = try? ToolRegistry(tools) else { return [] }
+        let validator = ManifestValidator(registry: registry)
+        let dir = Bundle.main.url(forResource: "skills", withExtension: nil)
+            ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("skills/builtin")
+        let files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return files.compactMap { file in (try? Data(contentsOf: file)).flatMap { validator.validate($0).manifest } }
+    }
+
+    /// The workspace lines the planner sees: up to 200 visible files, two levels deep, with ages.
+    nonisolated static func listing(_ folder: URL) -> [String] {
+        let fm = FileManager.default
+        guard let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey],
+                                         options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
+        var lines: [String] = []
+        let base = folder.standardizedFileURL.path
+        for case let url as URL in walker {
+            if walker.level > 2 { walker.skipDescendants(); continue }
+            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isDirectoryKey])
+            if values?.isDirectory == true { continue }
+            var rel = url.standardizedFileURL.path
+            if rel.hasPrefix(base + "/") { rel.removeFirst(base.count + 1) }
+            if let date = values?.contentModificationDate {
+                let days = max(0, Int(Date().timeIntervalSince(date) / 86_400))
+                lines.append("- \(rel) (last modified \(days) days ago)")
+            } else {
+                lines.append("- \(rel)")
+            }
+            if lines.count >= 200 { lines.append("- … more files not listed"); break }
+        }
+        return lines
+    }
+}
+
+struct TaskRunView: View {
+    @ObservedObject var center: TaskCenter
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let run = center.current {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(run.request).font(.title3).textSelection(.enabled)
+                    Text("In \(run.folder.path)").font(.caption).foregroundStyle(.secondary)
+                }
+                Divider()
+                switch run.phase {
+                case .loadingModel: progress("Loading the model…")
+                case .planning: progress("Working on it…")
+                case .confirming:
+                    if let card = run.card { ConfirmationCardView(card: card, center: center) }
+                case .done, .undone:
+                    if let outcome = run.outcome { ResultCardView(run: run, outcome: outcome, center: center) }
+                }
+            } else {
+                Text("No task yet. Press Option+Space and type a request.").foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            HStack {
+                Text("Task folder: \(center.folder.lastPathComponent)").font(.footnote).foregroundStyle(.secondary)
+                Button("Change…") { center.chooseFolder() }.disabled(center.isBusy).controlSize(.small)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 520, minHeight: 360)
+    }
+
+    func progress(_ text: String) -> some View {
+        HStack(spacing: 10) { ProgressView().controlSize(.small); Text(text).foregroundStyle(.secondary) }
+    }
+}
+
+struct ConfirmationCardView: View {
+    let card: ConfirmationCard
+    @ObservedObject var center: TaskCenter
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("\(card.toolTitle)?").font(.headline)
+            ForEach(Array(card.record.objects.groups.enumerated()), id: \.offset) { _, group in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(group.label) (\(group.count))").font(.subheadline.weight(.medium))
+                    ForEach(Array(group.samples.prefix(5).enumerated()), id: \.offset) { _, sample in
+                        Text(sample.path ?? sample.label ?? sample.id).font(.callout.monospaced()).foregroundStyle(.secondary)
+                    }
+                    if group.count > 5 { Text("and \(group.count - 5) more").font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            ForEach(card.record.consequences, id: \.self) { Text("• \($0)").font(.callout) }
+            if let sources = card.record.untrustedSources, !sources.isEmpty {
+                Label("Part of this came from content Op read (\(sources.compactMap { $0.path ?? $0.label }.joined(separator: ", "))), not from you. Check it before you confirm.",
+                      systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
+            Text(card.record.recoveryClass == .irreversible ? Voice.irreversibleNotice : "You can undo this from the result.")
+                .font(.callout).foregroundStyle(card.record.recoveryClass == .irreversible ? .red : .secondary)
+            HStack {
+                Spacer()
+                Button("Cancel") { center.answer(.decline) }.keyboardShortcut(.cancelAction)
+                if card.needsClickOnCard {
+                    // Level 3: a click on the card itself, never a key.
+                    Button("Confirm") { center.answer(.approve(.click)) }.tint(.red)
+                } else {
+                    Button("Confirm") { center.answer(.approve(.click)) }.keyboardShortcut(.defaultAction)
+                }
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
+    }
+}
+
+struct ResultCardView: View {
+    let run: TaskCenter.Run
+    let outcome: TaskOutcome
+    @ObservedObject var center: TaskCenter
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let error = outcome.error { Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            if let answer = outcome.answer { Text(answer).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+            ForEach(outcome.steps, id: \.stepId) { step in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: Self.symbol(step.status)).foregroundStyle(Self.color(step.status))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(step.tool).font(.callout.monospaced())
+                        if let detail = Self.detail(step.status) { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                    }
+                }
+            }
+            if outcome.deterministic != nil { Text("Done on your Mac without the model.").font(.caption).foregroundStyle(.secondary) }
+            if let text = run.undoText { Text(text).font(.callout) }
+            HStack {
+                Spacer()
+                if outcome.canUndo && run.phase != .undone {
+                    Button(run.undoing ? "Undoing…" : "Undo") { center.undo() }.disabled(run.undoing)
+                }
+            }
+        }
+    }
+
+    static func symbol(_ s: StepReport.Status) -> String {
+        switch s {
+        case .ran: "checkmark.circle.fill"
+        case .declined: "xmark.circle"
+        case .denied, .failed: "exclamationmark.octagon"
+        case .notRun: "pause.circle"
+        }
+    }
+
+    static func color(_ s: StepReport.Status) -> Color {
+        switch s {
+        case .ran: .green
+        case .declined, .notRun: .secondary
+        case .denied, .failed: .red
+        }
+    }
+
+    static func detail(_ s: StepReport.Status) -> String? {
+        switch s {
+        case .ran: nil
+        case .declined: "Cancelled"
+        case .denied(let r): "Not allowed: \(r)"
+        case .failed(let r): "Failed: \(r)"
+        case .notRun(let r): "Did not run: \(r)"
+        }
+    }
+}
+
+struct TaskFolderSection: View {
+    @ObservedObject var tasks: TaskCenter
+
+    var body: some View {
+        Section("Tasks") {
+            LabeledContent("Task folder") {
+                HStack {
+                    Text(tasks.folder.path).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                    Button("Change…") { tasks.chooseFolder() }.disabled(tasks.isBusy)
+                }
+            }
+            Text("Op plans and changes files only inside this folder. Changes go through the safety engine, and most can be undone from the result.")
+                .font(.caption).foregroundStyle(.secondary)
+            LabeledContent("Planner", value: ModelHost.shared.installedModel()?.name ?? "No model installed")
+        }
+    }
+}

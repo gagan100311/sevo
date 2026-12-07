@@ -53,6 +53,10 @@ public struct TaskOutcome: Sendable {
     /// Something ran that the journal can put back (the result card's Undo).
     public var canUndo: Bool { steps.contains { $0.status == .ran && $0.restorable } }
     public var error: String?
+
+    public init(answer: String? = nil, steps: [StepReport] = [], deterministic: String? = nil, modelTurns: Int = 0, error: String? = nil) {
+        self.answer = answer; self.steps = steps; self.deterministic = deterministic; self.modelTurns = modelTurns; self.error = error
+    }
 }
 
 /// Plans and runs one request in the app (M6): the deterministic path first (skill patterns,

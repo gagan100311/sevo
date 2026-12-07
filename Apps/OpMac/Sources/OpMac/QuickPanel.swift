@@ -1,6 +1,7 @@
 import AppKit
 import QuartzCore
 import SwiftUI
+import OpCompute
 import OpWeb
 
 /// The Quick Panel: a floating "Search or Ask" pill with a scope list below it.
@@ -279,6 +280,15 @@ final class QuickPanelController {
             textView?.string = ""
             scope = nil
             hide()
+            return
+        }
+        // With a model installed, anything the deterministic router can't answer is planned and
+        // run in the task window (M6). The router's answers stay in the panel.
+        if TaskCenter.shared.canPlan, ComputeRouter(today: .today()).answer(value) == nil {
+            textView?.string = ""
+            scope = nil
+            hide()
+            TaskCenter.shared.run(value)
             return
         }
         if let answer = model?.submit(value) {

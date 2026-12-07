@@ -66,6 +66,12 @@ fi
 
 cp Packaging/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp ../../catalogue/models.v0.json "$app/Contents/Resources/models.v0.json"
+# Built-in skills (deterministic patterns for the in-app planner).
+mkdir -p "$app/Contents/Resources/skills"
+cp ../../skills/builtin/*.json "$app/Contents/Resources/skills/"
+# PDFium for pdf.readText (pinned build, SHA-256 checked by the fetch script); signed below with the other dylibs.
+if [[ ! -f ../../vendor/pdfium/mac-arm64/libpdfium.dylib ]]; then python3 -I ../../scripts/fetch_pdfium.py mac-arm64; fi
+cp ../../vendor/pdfium/mac-arm64/libpdfium.dylib "$app/Contents/Frameworks/libpdfium.dylib"
 # Licences: Sevo's own and the third-party notices shown in About and Acknowledgements.
 cp ../../LICENSE "$app/Contents/Resources/LICENSE.txt"
 cp ../../THIRD_PARTY_NOTICES.md "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
