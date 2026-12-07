@@ -64,6 +64,7 @@ struct MenuContent: View {
     @ObservedObject var network = NetworkCenter.shared
     @ObservedObject var updates = UpdateController.shared
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Button("Open Quick Panel  ⌥Space") { QuickPanelController.shared.toggle(trigger: .menu) }
@@ -77,7 +78,11 @@ struct MenuContent: View {
             NSApp.activate()
         }
         Toggle("Offline", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
-        SettingsLink { Text("Settings…") }
+        // SettingsLink does nothing from a menu bar extra in an accessory app: the app is
+        // never activated, so the Settings scene doesn't come forward. Activate, open, and
+        // bring the window to the front once it exists.
+        Button("Settings…") { SettingsOpener.open(openSettings) }
+            .keyboardShortcut(",")
         if updates.isAvailable {
             Button("Check for Updates…") { updates.checkForUpdates() }
         }
@@ -91,5 +96,24 @@ struct MenuContent: View {
         }
         Button("Quit") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+}
+
+@MainActor
+enum SettingsOpener {
+    static func open(_ openSettings: OpenSettingsAction) {
+        NSApp.activate()
+        openSettings()
+        DispatchQueue.main.async { bringForward(attempt: 0) }
+    }
+
+    private static func bringForward(attempt: Int) {
+        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("Settings") == true || $0.title.hasSuffix("Settings") }) {
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
+        } else if attempt < 10 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { bringForward(attempt: attempt + 1) }
+        }
     }
 }
