@@ -62,7 +62,7 @@ Nothing here can be done from the cloud: it needs your Apple ID, payment and Key
    | `APPLE_TEAM_ID` | Team ID (the release check compares it) |
    | `SPARKLE_ED_PRIVATE_KEY` | contents of `sparkle-private-key.txt` (then delete the file) |
 
-6. **Decide the bundle identifier** (now `dev.op.mac`) before the first signed build. Changing it later resets permission grants, the login item and settings, and Sparkle cannot update across it. A name-neutral one you control is safest, for example `io.github.gagan100311.sevo`.
+6. **Bundle identifier**: `in.co.gagan.sevo` (decided 2026-12-07, from the owner's domain gagan.co.in). Don't change it after the first signed release: that resets permission grants, the login item and settings, and Sparkle cannot update across it.
 7. **Make the repository public before the first update ships** (already planned before alpha). Sparkle cannot log in to read a private repo's release files. Alternative if the code must stay private: a separate public repo only for releases.
 8. **Smoke test each release** on your Mac, ideally in a second user account: open the DMG, drag to Applications, open it (no Gatekeeper warning), grant Accessibility / System & App Protection Override, turn on Open at login and log out and in, then install the previous version and check that Sparkle offers and installs the new one. Offline on: "Check for Updates…" must say it's blocked, and Network Activity must show the blocked entry.
 
