@@ -116,6 +116,26 @@ public struct IntentMatcher: Sendable {
         return !ext.isEmpty && ext.count <= 5 && ext.allSatisfy { $0.isLetter || $0.isNumber }
     }
 
+    /// For file slots, `options` lists the allowed extensions ("pdf"); nil allows any.
+    static func hasAllowedExtension(_ name: String, _ options: [String]?) -> Bool {
+        guard let options else { return true }
+        return options.contains((name as NSString).pathExtension.lowercased())
+    }
+
+    /// Page ranges as the PDF tools take them: "2-5", "1,3", "4-z". Spoken forms are
+    /// normalised: "2 to 5", "1 and 3", "4 to the end", "3 through 6".
+    static func pageRange(_ text: String) -> String? {
+        var t = " " + text.lowercased() + " "
+        for (spoken, written) in [(" to the end ", "-z "), (" to end ", "-z "), (" to the last ", "-z "), (" to last ", "-z "),
+                                  (" onwards ", "-z "), (" through ", "-"), (" to ", "-"), (" and ", ",")] {
+            t = t.replacingOccurrences(of: spoken, with: written)
+        }
+        let compact = t.filter { !$0.isWhitespace }
+        let part = #"[0-9]+(-([0-9]+|z))?"#
+        guard compact.range(of: "^\(part)(,\(part))*$", options: .regularExpression) != nil else { return nil }
+        return compact
+    }
+
     static func convert(_ text: String, type: String, options: [String]?) -> JSONValue? {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
@@ -130,7 +150,7 @@ public struct IntentMatcher: Sendable {
             guard let n = Double(trimmed.hasSuffix("%") ? String(trimmed.dropLast()) : trimmed), n.isFinite else { return nil }
             return .number(n)
         case "file":
-            return isFileName(trimmed) ? .string(trimmed) : nil
+            return isFileName(trimmed) && hasAllowedExtension(trimmed, options) ? .string(trimmed) : nil
         case "folder":
             guard !trimmed.contains(" "), !deictic.contains(trimmed.lowercased()) else { return nil }
             return .string(trimmed)
@@ -141,13 +161,15 @@ public struct IntentMatcher: Sendable {
             guard let first = parts.first, let last = parts.last, !isSeparator(first), !isSeparator(last) else { return nil }
             var items: [String] = []
             for p in parts where !isSeparator(p) {
-                guard isFileName(p) else { return nil }
+                guard isFileName(p), hasAllowedExtension(p, options) else { return nil }
                 items.append(p)
             }
             return items.isEmpty ? nil : .array(items.map(JSONValue.string))
         case "enum":
             guard let match = options?.first(where: { $0.lowercased() == trimmed.lowercased() }) else { return nil }
             return .string(match)
+        case "pageRange":
+            return pageRange(trimmed).map(JSONValue.string)
         case "url":
             let lower = trimmed.lowercased()
             guard !trimmed.contains(" "), lower.hasPrefix("https://") || lower.hasPrefix("http://") else { return nil }
