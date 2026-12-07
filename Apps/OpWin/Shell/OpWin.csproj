@@ -40,6 +40,7 @@
   <ItemGroup>
     <!-- Also next to the exe: the tray icon and window title bars load it from there. -->
     <Content Include="Assets\AppIcon.ico">
+      <Link>AppIcon.ico</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
