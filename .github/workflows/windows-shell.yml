@@ -55,6 +55,20 @@ jobs:
           $p = Start-Process Apps/OpWin/out/x64/OpWin.exe -ArgumentList "--measure-open", "20", "--data-dir", $data -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "benchmark timed out" }
           Get-Content Apps/OpWin/out/x64/benchmark.json
+      - name: Screenshot the Quick Panel (for design review)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "opwin-shot"
+          $p = Start-Process Apps/OpWin/out/x64/OpWin.exe -ArgumentList "--show-panel", "--data-dir", $data -PassThru
+          Start-Sleep -Seconds 6
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\quick-panel.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $p.Kill()
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,4 +76,5 @@ jobs:
           path: |
             Apps/OpWin/out/x64/
             selftest.json
+            quick-panel.png
           retention-days: 7

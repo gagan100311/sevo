@@ -8,6 +8,7 @@ public static class Program
     /// Flags:
     ///   --self-test [report.json]  calls the Swift core without starting any UI, then exits 0 or 1.
     ///   --measure-open [N]         opens and closes the warm Quick Panel N times, prints JSON, exits.
+    ///   --show-panel               opens the Quick Panel at launch (screenshots).
     ///   --data-dir PATH            uses PATH instead of %LOCALAPPDATA%\Op (tests, CI).
     [STAThread]
     public static int Main(string[] args)

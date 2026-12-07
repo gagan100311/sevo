@@ -38,6 +38,11 @@ public partial class App : Application
         _tray.LastOpenMs = () => _panel.LastOpenMs;
         _tray.Start();
 
+        if (_args.Contains("--show-panel"))
+        {
+            _panel.Show(QuickPanelWindow.Trigger.Menu); // For screenshots.
+        }
+
         if (_args.Contains("--measure-open"))
         {
             LatencyBenchmark.Run(_panel, int.TryParse(Program.Option(_args, "--measure-open"), out var n) ? n : 20, Quit);
