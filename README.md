@@ -36,6 +36,8 @@ The rules every change must follow are in [AGENTS.md](AGENTS.md).
 | Windows x64 | Early shell: WinUI 3 app over the same Swift core (Ctrl+Alt+Space). See [Apps/OpWin](Apps/OpWin/README.md). |
 | Linux | The portable core (contracts, safety engine, storage, Skills) builds and is tested in CI. No app. |
 
+Testing the alpha? Start with the [tester guide](docs/testers/README.md).
+
 ## Repository layout
 
 | Path | What |

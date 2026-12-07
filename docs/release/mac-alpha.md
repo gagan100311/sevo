@@ -28,6 +28,8 @@ Sparkle makes its own connections, so its bytes do not pass through NetworkGate.
 - The XPC services in Sparkle.framework are removed, because the app is not sandboxed.
 - A build with no Sparkle public key in `Packaging/release.env` has no updater at all (local builds, CI dry runs).
 
+Tester-facing install, uninstall, privacy and known-limitations pages: [docs/testers](../testers/README.md).
+
 ## Release flow
 1. Merge to `main`. Bump nothing by hand: `CFBundleVersion` is the commit count, the marketing version comes from the tag.
 2. `git tag mac-v0.1.0 && git push origin mac-v0.1.0`.
@@ -92,6 +94,5 @@ Each `--infer` prints one JSON line with load and generation times. The same che
 - **Runtimes in the UI**: the bundle carries and loads both runtimes, but the Quick Panel does not call a model yet (planner wiring is a later milestone).
 - **x86_64 slice in llama.framework**: the prebuilt framework is universal; thinning it to arm64 would save a few MB.
 - **macOS 27.3 permissions**: if Apple publishes an entitlement for app-control apps, add it to `OpMac.entitlements` (request it from Apple first) and update onboarding copy.
-- **Uninstall** notes for testers (app, `~/Library/Application Support/Op`, login item).
 - **Login item and background scheduler test** on a signed build in /Applications (open item in docs/feasibility).
 - Product name, trademark search and final bundle name.

@@ -81,6 +81,8 @@ downloads build it up.
   pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0
   ```
 
+Tester-facing install (including the SmartScreen steps) and uninstall: [docs/testers/windows.md](../testers/windows.md).
+
 ## Release flow
 1. Merge to `main`.
 2. `git tag win-v0.1.0 && git push origin win-v0.1.0`.
