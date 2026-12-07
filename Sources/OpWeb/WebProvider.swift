@@ -38,6 +38,8 @@ public enum WebLookupError: Error, Sendable, Hashable, CustomStringConvertible {
     case badStatus(Int)
     case unreadableResponse
     case rateLimited
+    case missingKey(String)
+    case keyRejected
 
     public var description: String {
         switch self {
@@ -50,6 +52,8 @@ public enum WebLookupError: Error, Sendable, Hashable, CustomStringConvertible {
         case .badStatus(let s): "The search provider answered with HTTP \(s)."
         case .unreadableResponse: "The search provider's answer could not be read."
         case .rateLimited: "Too many web requests in a short time. Try again in a minute."
+        case .missingKey(let p): "Add your \(p) API key in Settings to use it."
+        case .keyRejected: "The search provider did not accept the API key."
         }
     }
 }
@@ -66,9 +70,12 @@ public protocol WebSearchProvider: Sendable {
     func read(_ url: URL, gate: NetworkGate, initiator: Initiator) async throws -> WebPage
     /// True when `url` is a page this provider can read (right host, right shape).
     func canRead(_ url: URL) -> Bool
+    /// False while a provider that needs the user's own key has none.
+    var hasCredentials: Bool { get }
 }
 
 extension WebSearchProvider {
+    public var hasCredentials: Bool { true }
     public var initiator: Initiator { .app(feature: WebLookupService.feature(for: id)) }
 }
 
@@ -130,7 +137,8 @@ public actor WebLookupService {
     /// Turns a provider on or off and updates the gate's allowlist to match, so a disabled
     /// provider cannot be reached even by mistake.
     public func setEnabled(_ providerId: String, _ on: Bool) async throws {
-        guard providers[providerId] != nil else { throw WebLookupError.unknownProvider(providerId) }
+        guard let p = providers[providerId] else { throw WebLookupError.unknownProvider(providerId) }
+        if on && !p.hasCredentials { throw WebLookupError.missingKey(providerId) }
         if on { enabled.insert(providerId) } else { enabled.remove(providerId) }
         await syncPolicy()
     }
