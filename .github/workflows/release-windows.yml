@@ -49,7 +49,7 @@ jobs:
       HAS_PFX: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 != '' }}
       SIGNPATH_POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY || (github.ref_type == 'tag' && 'release-signing' || 'test-signing') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Decide version and signing
         id: mode
@@ -72,7 +72,7 @@ jobs:
         with:
           branch: swift-6.2.4-release
           tag: 6.2.4-RELEASE
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
 
@@ -112,7 +112,7 @@ jobs:
       - name: Upload payload for SignPath
         id: payload-artifact
         if: steps.mode.outputs.signing == 'signpath'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: payload-unsigned
           path: Apps/OpWin/out/package-x64/app/
@@ -139,7 +139,7 @@ jobs:
       - name: Upload installer for SignPath
         id: installer-artifact
         if: steps.mode.outputs.signing == 'signpath'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installer-unsigned
           path: Apps/OpWin/out/release/*.exe
@@ -213,7 +213,7 @@ jobs:
           "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Op is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Op'))"
 
       - name: Keep the files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-${{ env.OP_VERSION }}-${{ steps.mode.outputs.signing != 'none' && 'signed' || 'unsigned' }}
           path: |

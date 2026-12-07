@@ -74,7 +74,7 @@ jobs:
           if (( count >= 3000 )); then code=true; mac_core=true; mac_app=true; fi
           echo "$count files changed"
           printf 'code=%s\nmac_core=%s\nmac_app=%s\n' "$code" "$mac_core" "$mac_app" | tee -a "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Network lint
         run: scripts/network_lint.sh
       - name: Core portability lint
@@ -85,7 +85,7 @@ jobs:
         run: scripts/check_vendored_sqlite.sh
       - name: Vendored PDF engine (qpdf, libjpeg-turbo, zlib) matches the upstream releases
         run: python3 -I scripts/check_vendored_pdf.py
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Validate JSON Schema contracts
@@ -105,12 +105,12 @@ jobs:
     timeout-minutes: 30
     container: swift:6.2-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev pkg-config python3
       - run: swift build
       - name: Cached PDFium build
         id: pdfium
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/pdfium
           key: pdfium-linux-x64-${{ hashFiles('scripts/fetch_pdfium.py') }}
@@ -133,11 +133,11 @@ jobs:
     env:
       MAC_APP: ${{ needs.lint-and-contracts.outputs.mac_app }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: swift build
       - name: Cached PDFium build
         id: pdfium
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/pdfium
           key: pdfium-mac-arm64-${{ hashFiles('scripts/fetch_pdfium.py') }}
@@ -157,7 +157,7 @@ jobs:
       - name: Restore the Xcode build cache
         if: env.MAC_APP == 'true'
         id: xcode-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: Apps/OpMac/build/xcode
           key: opmac-derived-${{ steps.xcode-key.outputs.xcode }}${{ hashFiles('Apps/OpMac/Package.swift', 'Apps/OpMac/Package.resolved', 'Providers/*/Package.swift', 'Providers/*/Package.resolved') }}
@@ -174,7 +174,7 @@ jobs:
         run: Apps/OpMac/scripts/verify.sh
       - name: Save the Xcode build cache (main only)
         if: env.MAC_APP == 'true' && github.event_name == 'push' && steps.xcode-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: Apps/OpMac/build/xcode
           key: ${{ steps.xcode-cache.outputs.cache-primary-key }}

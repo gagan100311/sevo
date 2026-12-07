@@ -36,16 +36,16 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
         with:
           branch: swift-6.2.4-release
           tag: 6.2.4-RELEASE
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
       - name: Cached NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Apps/OpWin/**/*.csproj', 'Apps/OpWin/**/packages.lock.json') }}
@@ -97,7 +97,7 @@ jobs:
           $crop.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
           "SCREEN $($b.Width)x$($b.Height)"
           "PNG-BASE64-BEGIN"; [Convert]::ToBase64String($ms.ToArray()); "PNG-BASE64-END"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: opwin-x64
