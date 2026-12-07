@@ -43,6 +43,8 @@ final class TaskCenter: ObservableObject {
 
     /// The planner can run: a model is installed.
     var canPlan: Bool { ModelHost.shared.installedModel() != nil }
+    /// A task has run since launch: the menu offers "Last Task" to reopen its window.
+    var hasRun: Bool { current != nil }
     var isBusy: Bool { current.map { $0.phase != .done && $0.phase != .undone } ?? false }
 
     func start(store: SQLiteStore) {
@@ -165,8 +167,7 @@ final class TaskCenter: ObservableObject {
             w.center()
             window = w
         }
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        if let window { Foreground.show(window) }
     }
 
     private func journalInstance() throws -> Journal {
