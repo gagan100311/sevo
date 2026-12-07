@@ -27,6 +27,7 @@ on:
       - "Apps/OpWin/scripts/package.ps1"
       - "Apps/OpWin/scripts/sign.ps1"
       - "Apps/OpWin/scripts/build.ps1"
+      - "Apps/OpWin/Shell/Assets/**"
       - ".github/workflows/release-windows.yml"
 
 permissions:
@@ -174,12 +175,17 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "install.log"
           $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=`"$log`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installer exited with $($p.ExitCode)" }
-          foreach ($f in "OpWin.exe", "OpWinBridge.dll", "TERMS.txt", "LICENSE", "THIRD_PARTY_NOTICES.md") {
+          foreach ($f in "OpWin.exe", "OpWinBridge.dll", "AppIcon.ico", "TERMS.txt", "LICENSE", "THIRD_PARTY_NOTICES.md") {
             if (-not (Test-Path (Join-Path $appDir $f))) { throw "$f missing from $appDir" }
           }
           $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$($config.AppId)}_is1"
           if (-not (Test-Path $uninstallKey)) { throw "no per-user uninstall entry at $uninstallKey" }
           "Installed apps entry: $((Get-ItemProperty $uninstallKey).DisplayName) $((Get-ItemProperty $uninstallKey).DisplayVersion)"
+          # The exe must carry the app icon as a Win32 resource (Explorer, taskbar, Installed apps).
+          Add-Type -AssemblyName System.Drawing
+          $exeIcon = [System.Drawing.Icon]::ExtractAssociatedIcon((Join-Path $appDir "OpWin.exe")).ToBitmap()
+          $center = $exeIcon.GetPixel([int]($exeIcon.Width / 2), [int]($exeIcon.Height * 0.3))
+          "OpWin.exe icon: $($exeIcon.Width)x$($exeIcon.Height), sample pixel $center"
 
           # Run as a user would: no Swift toolchain and no .NET SDK on PATH.
           $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch '\\Swift\\|\\dotnet' }) -join ';'
@@ -188,6 +194,15 @@ jobs:
           $t = Start-Process (Join-Path $appDir "OpWin.exe") -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru -NoNewWindow
           Get-Content $report
           if ($t.ExitCode -ne 0) { throw "installed self-test failed with exit code $($t.ExitCode)" }
+
+          # The installed build is trimmed, so also start the real UI: open the Quick Panel
+          # a few times and check it wrote its timings (proves XAML survived trimming).
+          $bench = Join-Path $appDir "benchmark.json"
+          $m = Start-Process (Join-Path $appDir "OpWin.exe") -ArgumentList "--measure-open", "5", "--data-dir", "`"$(Join-Path $env:RUNNER_TEMP 'opwin-installed-ui')`"" -PassThru
+          if (-not $m.WaitForExit(120000)) { $m.Kill(); throw "installed app did not finish --measure-open within 2 minutes" }
+          if (-not (Test-Path $bench)) { throw "installed app wrote no benchmark.json (exit code $($m.ExitCode))" }
+          Get-Content $bench
+          Remove-Item $bench
 
           $u = Start-Process (Join-Path $appDir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "uninstaller exited with $($u.ExitCode)" }
