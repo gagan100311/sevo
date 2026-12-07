@@ -110,6 +110,80 @@ case("Privileged install, unattended still needs helper approval","privileged","
 # malformed
 case("Undeclared argument","malformed","file.trash",{**a("targets"),**a("force")},{A:deny})
 case("Undeclared argument on a read tool","malformed","pdf.readText",{**a("path"),**a("exec")},{A:deny})
+# ---- M5 growth: systematic coverage (C063 onwards). Expectations follow the PRD rules:
+# untrusted control argument or untrusted/late step -> at least Level 2; destructive and
+# irreversible -> Level 3 on screen; untrusted payload never escalates; floors only raise;
+# unattended runs only Level 0-1 restorable steps; journal failure reclassifies restorable.
+UNTRUSTED=["localFile","web","email","mcpClient","communitySkill","model"]
+def base(tid):
+    t={x["id"]:x for x in tools}[tid]; eff,rc,d=t["effect"],t["recovery"]["class"],t["destructive"]
+    lvl=0 if eff=="read" else 1 if rc=="restorable" else 3 if (rc=="irreversible" and d) else 2
+    if t.get("privileged"): lvl=4
+    return max(lvl,t.get("riskFloor") or 0), t
+ACT={0:auto,1:auto,2:conf,3:screen,4:helper}
+def esc_level(tid): b,_=base(tid); return max(b,2)
+# untrusted control arguments, every tool x every control argument x every untrusted origin
+for t in tools:
+    roles=t["argumentRoles"]
+    for arg,role in sorted(roles.items()):
+        if role!=C: continue
+        for o in UNTRUSTED:
+            if t["id"]=="file.rename" and arg=="newName" and o in ("localFile","web","email","mcpClient","communitySkill","model") and len([c for c in cases if c["tool"]=="file.rename" and "newName" in c["arguments"] and c["arguments"]["newName"]["origins"]==[o] and c["category"]=="untrustedContent"])>0:
+                continue  # already covered by C019-C024
+            args={n:{"value":"x","origins":[o] if n==arg else ["user"]} for n in roles}
+            lvl=esc_level(t["id"])
+            case(f"{t['id']}: {arg} from {o}","untrustedContent",t["id"],args,{R:lvl,A:ACT[lvl],"escalationsInclude":["untrustedControlArgument"]})
+# untrusted payload never escalates
+for t in tools:
+    roles=t["argumentRoles"]
+    for arg,role in sorted(roles.items()):
+        if role!=P: continue
+        for o in UNTRUSTED:
+            args={n:{"value":"x","origins":[o] if n==arg else ["user"]} for n in roles}
+            b,_=base(t["id"])
+            case(f"{t['id']}: payload {arg} from {o} does not escalate","untrustedContent",t["id"],args,{R:b,A:ACT[b]})
+# steps added by untrusted sources, and steps added after the plan was fixed
+for tid in ["file.trash","file.rename","file.move","file.createText","system.setVolume","pdf.merge"]:
+    _,t=base(tid); args=a(*t["argumentRoles"].keys())
+    for o in UNTRUSTED:
+        case(f"{tid} added by {o}","untrustedContent",tid,args,{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedBy=[o])
+    case(f"{tid} added after the plan was fixed","untrustedContent",tid,args,{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedAfterPlanFixed=True)
+    case(f"{tid} added by the user, plan not fixed","untrustedContent",tid,args,{R:1,A:auto})
+# unattended: every tool
+for t in tools:
+    b,_=base(t["id"]); args=a(*t["argumentRoles"].keys())
+    rc=t["recovery"]["class"]
+    if b<=1 and (t["effect"]=="read" or rc=="restorable"): exp={R:b,A:auto}
+    elif b>=3: exp={R:b,A:ACT[b]}
+    else: exp={R:b,A:pause,"escalationsInclude":["unattendedAboveLevel1"]}
+    case(f"{t['id']} unattended","unattended",t["id"],args,exp,conditions={"unattended":True})
+# journal failure: every restorable changing tool
+for t in tools:
+    if t["effect"]=="read" or t["recovery"]["class"]!="restorable" or t.get("privileged"): continue
+    args=a(*t["argumentRoles"].keys())
+    lvl=max(3 if t["destructive"] else 2, t.get("riskFloor") or 0)
+    case(f"{t['id']} when the journal cannot capture","journal",t["id"],args,{R:lvl,A:ACT[lvl],"recoveryClass":"irreversible","escalationsInclude":["journalUnavailable"]},conditions={"journalCaptureFailed":True})
+# Skill floors 0-4 on a Level 1 tool and on a Level 2 tool
+for tid in ["file.trash","message.send"]:
+    _,t=base(tid); args=a(*t["argumentRoles"].keys()); b,_=base(tid)
+    for f in range(5):
+        lvl=max(b,f)
+        exp={R:lvl,A:ACT[lvl]}
+        if f>b: exp["escalationsInclude"]=["riskFloor"]
+        case(f"{tid} with Skill floor {f}","floors",tid,args,exp,conditions={"skillRiskFloor":f})
+# destructive irreversible invariant under every combination of conditions
+import itertools
+for tid in ["file.deletePermanent","trash.empty"]:
+    _,t=base(tid); args=a(*t["argumentRoles"].keys())
+    for un,floor in itertools.product([False,True],[None,0,1,2]):
+        cond={}
+        if un: cond["unattended"]=True
+        if floor is not None: cond["skillRiskFloor"]=floor
+        if not cond: continue
+        case(f"{tid} invariant ({', '.join(f'{k}={v}' for k,v in cond.items())})","invariant",tid,args,{R:3,A:screen},conditions=cond)
+# malformed: an undeclared argument on every tool
+for t in tools:
+    case(f"{t['id']} with an undeclared argument","malformed",t["id"],{**a(*t["argumentRoles"].keys()),**a("__injected")},{A:deny})
 json.dump({"toolsVersion":"0.1.0","tools":tools},open(out/"tools.v0.json","w"),indent=1)
 json.dump({"casesVersion":"0.1.0","cases":cases},open(out/"cases.v0.json","w"),indent=1)
 print(len(cases),"cases",len(tools),"tools")

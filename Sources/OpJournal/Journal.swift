@@ -134,17 +134,17 @@ public actor Journal {
         entries.filter { $0.taskId == taskId }.reduce(0) { $0 + $1.bytes }
     }
 
-    /// Checks, without writing anything, whether capture can succeed. Assumes copies unless a
-    /// clone is known to work, so it may refuse a capture that cloning would have allowed;
-    /// the executor treats a refusal as "journal unavailable" and reclassifies the step.
-    public func preflight(taskId: String, targets: [JournalTarget], assumeClone: Bool = false) -> CaptureFailure? {
+    /// Checks, without writing anything, whether capture can succeed. Files on volumes that
+    /// support cloning need no space; others are counted as copies. The executor treats a
+    /// refusal as "journal unavailable" and reclassifies the step.
+    public func preflight(taskId: String, targets: [JournalTarget]) -> CaptureFailure? {
         var needed: Int64 = 0
         var anyPath: String?
         for target in targets {
             switch target {
             case .modify(let path), .create(let path):
                 anyPath = anyPath ?? path
-                if fs.exists(path) && !assumeClone { needed += (try? fs.size(path)) ?? 0 }
+                if fs.exists(path) && !fs.canClone(path) { needed += (try? fs.size(path)) ?? 0 }
             case .move(let from, _): anyPath = anyPath ?? from
             case .setting: break
             }

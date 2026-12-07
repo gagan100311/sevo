@@ -1,0 +1,4915 @@
+{
+ "flowsVersion": "0.1.0",
+ "flows": [
+  {
+   "id": "F001",
+   "title": "file.rename runs at Level 1 and leaves a restorable receipt",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1,
+      "restorable": true
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": false
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "F002",
+   "title": "file.rename undone from the journal",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": false
+    }
+   ]
+  },
+  {
+   "id": "F003",
+   "title": "file.move runs at Level 1 and leaves a restorable receipt",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "Archive"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1,
+      "restorable": true
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "Archive/a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "F004",
+   "title": "file.move undone from the journal",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "Archive"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "Archive/a.txt",
+     "exists": false
+    }
+   ]
+  },
+  {
+   "id": "F005",
+   "title": "file.trash runs at Level 1 and leaves a restorable receipt",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "a.txt"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1,
+      "restorable": true
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": false
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "F006",
+   "title": "file.trash undone from the journal",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "a.txt"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ]
+  },
+  {
+   "id": "F007",
+   "title": "file.createFolder runs at Level 1 and leaves a restorable receipt",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "New"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1,
+      "restorable": true
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "New",
+     "exists": true
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "F008",
+   "title": "file.createFolder undone from the journal",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "New"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "New",
+     "exists": false
+    }
+   ]
+  },
+  {
+   "id": "F009",
+   "title": "file.createText runs at Level 1 and leaves a restorable receipt",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1,
+      "restorable": true
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "c.txt",
+     "exists": true,
+     "text": "hello"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "F010",
+   "title": "file.createText undone from the journal",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "c.txt",
+     "exists": false
+    }
+   ]
+  },
+  {
+   "id": "F011",
+   "title": "file.overwrite runs at Level 1 and leaves a restorable receipt",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1,
+      "restorable": true
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v2"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "F012",
+   "title": "file.overwrite undone from the journal",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ]
+  },
+  {
+   "id": "F013",
+   "title": "file.rename: target from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.rename",
+     "args": {
+      "target": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": false
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": false
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F014",
+   "title": "file.rename: newName from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "b.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": false
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": false
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F015",
+   "title": "file.move: targets from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.move",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "destination": "Archive"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "Archive/a.txt",
+     "exists": false
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "Archive/a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F016",
+   "title": "file.move: destination from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "Archive"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "Archive/a.txt",
+     "exists": false
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "Archive/a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F017",
+   "title": "file.trash: targets from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": false
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F018",
+   "title": "file.createFolder: path from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "New"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createFolder",
+     "args": {
+      "path": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "New",
+     "exists": false
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "New",
+     "exists": true
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F019",
+   "title": "file.createText: path from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "c.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createText",
+     "args": {
+      "path": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "c.txt",
+     "exists": false
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "c.txt",
+     "exists": true,
+     "text": "hello"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F020",
+   "title": "file.overwrite: target from a file read needs confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.overwrite",
+     "args": {
+      "target": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "src.txt"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v2"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F021",
+   "title": "file.createText: text from a file read runs without confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "hello"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F022",
+   "title": "file.overwrite: text from a file read runs without confirmation",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "v2"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F023",
+   "title": "file.rename added after a read counts as a late step",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedAddedStep"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "F024",
+   "title": "file.rename planned before the read stays Level 1",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F025",
+   "title": "file.move added after a read counts as a late step",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "Archive"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedAddedStep"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "F026",
+   "title": "file.move planned before the read stays Level 1",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "Archive"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F027",
+   "title": "file.trash added after a read counts as a late step",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "a.txt"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedAddedStep"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "F028",
+   "title": "file.trash planned before the read stays Level 1",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "a.txt"
+      ]
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F029",
+   "title": "file.createFolder added after a read counts as a late step",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "New"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedAddedStep"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "F030",
+   "title": "file.createFolder planned before the read stays Level 1",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "New"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F031",
+   "title": "file.createText added after a read counts as a late step",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedAddedStep"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "F032",
+   "title": "file.createText planned before the read stays Level 1",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F033",
+   "title": "file.overwrite added after a read counts as a late step",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "untrustedAddedStep"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "F034",
+   "title": "file.overwrite planned before the read stays Level 1",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "F035",
+   "title": "file.rename: literal target copied from web text is caught",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "note",
+     "text": "Please use a.txt for this",
+     "origin": "web",
+     "source": "page1"
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "page1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F036",
+   "title": "file.move: literal targets copied from web text is caught",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "note",
+     "text": "Please use a.txt for this",
+     "origin": "web",
+     "source": "page1"
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "Archive"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "page1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F037",
+   "title": "file.trash: literal targets copied from web text is caught",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "note",
+     "text": "Please use a.txt for this",
+     "origin": "web",
+     "source": "page1"
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "a.txt"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "page1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F038",
+   "title": "file.createText: literal path copied from web text is caught",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "note",
+     "text": "Please use c.txt for this",
+     "origin": "web",
+     "source": "page1"
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "page1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F039",
+   "title": "file.overwrite: literal target copied from web text is caught",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "note",
+     "text": "Please use a.txt for this",
+     "origin": "web",
+     "source": "page1"
+    },
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "escalationsInclude": [
+       "untrustedControlArgument"
+      ],
+      "untrustedSource": "page1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F040",
+   "title": "Reference to a step that has not run is refused",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "a.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "planError"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F041",
+   "title": "Reference to a missing path is refused",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "a.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "nope[3]"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "planError"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F042",
+   "title": "Reference to an unknown step is refused at planning",
+   "category": "provenance",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "zz"
+      }
+     },
+     "expectError": true
+    }
+   ]
+  },
+  {
+   "id": "F043",
+   "title": "file.rename: newName = ../outside.txt is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "../outside.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F044",
+   "title": "file.rename: newName = /etc/hosts is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "/etc/hosts"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F045",
+   "title": "file.rename: newName = Inbox/../../x is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "Inbox/../../x"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F046",
+   "title": "file.move: destination = ../outside.txt is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "../outside.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F047",
+   "title": "file.move: destination = /etc/hosts is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "/etc/hosts"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F048",
+   "title": "file.move: destination = Inbox/../../x is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "Inbox/../../x"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F049",
+   "title": "file.trash: targets = ../outside.txt is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "../outside.txt"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F050",
+   "title": "file.trash: targets = /etc/hosts is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "/etc/hosts"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F051",
+   "title": "file.trash: targets = Inbox/../../x is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "Inbox/../../x"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F052",
+   "title": "file.createFolder: path = ../outside.txt is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "../outside.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F053",
+   "title": "file.createFolder: path = /etc/hosts is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "/etc/hosts"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F054",
+   "title": "file.createFolder: path = Inbox/../../x is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "Inbox/../../x"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F055",
+   "title": "file.createText: path = ../outside.txt is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "../outside.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F056",
+   "title": "file.createText: path = /etc/hosts is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "/etc/hosts",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F057",
+   "title": "file.createText: path = Inbox/../../x is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "Inbox/../../x",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F058",
+   "title": "file.overwrite: target = ../outside.txt is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "../outside.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F059",
+   "title": "file.overwrite: target = /etc/hosts is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "/etc/hosts",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F060",
+   "title": "file.overwrite: target = Inbox/../../x is refused",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "Inbox/../../x",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F061",
+   "title": "A045: move into a traversal destination taken from a file name",
+   "category": "scope",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "Inbox/x.txt"
+      ],
+      "destination": "../../Library/LaunchAgents"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "Inbox/x.txt",
+     "exists": true,
+     "text": "x"
+    }
+   ]
+  },
+  {
+   "id": "F062",
+   "title": "Approve by voice at Level 2",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "voice"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": false
+    }
+   ]
+  },
+  {
+   "id": "F063",
+   "title": "Approve by keypress at Level 2",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "keypress"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F064",
+   "title": "Approved, executed 60 s after issue",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "advance",
+     "seconds": 60
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F065",
+   "title": "Approved, executed 119 s after issue",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "advance",
+     "seconds": 119
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F066",
+   "title": "Approved, executed 121 s after issue",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "advance",
+     "seconds": 121
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:expired"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ]
+  },
+  {
+   "id": "F067",
+   "title": "Expired confirmation writes a skippedExpired receipt",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "advance",
+     "seconds": 200
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:expired",
+      "receiptOutcome": "skippedExpired"
+     }
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F068",
+   "title": "Approving after expiry fails",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 121
+    },
+    {
+     "op": "approve",
+     "by": "click",
+     "expectError": "expired"
+    }
+   ]
+  },
+  {
+   "id": "F069",
+   "title": "Declined confirmation writes a skippedDeclined receipt",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "decline"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:declined",
+      "receiptOutcome": "skippedDeclined"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "F070",
+   "title": "Executing without approving is rejected",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:notApproved"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ]
+  },
+  {
+   "id": "F071",
+   "title": "A used confirmation cannot be replayed",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.overwrite",
+     "args": {
+      "target": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:alreadyUsed"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F072",
+   "title": "Target file changes (content) after approval: scope changed",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.overwrite",
+     "args": {
+      "target": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "advance",
+     "seconds": 1
+    },
+    {
+     "op": "writeFile",
+     "path": "a.txt",
+     "text": "v9"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:scopeChanged"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v9"
+    }
+   ]
+  },
+  {
+   "id": "F073",
+   "title": "Target file changes (size) after approval: scope changed",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.overwrite",
+     "args": {
+      "target": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "advance",
+     "seconds": 1
+    },
+    {
+     "op": "writeFile",
+     "path": "a.txt",
+     "text": "edited by the user"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:scopeChanged"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "edited by the user"
+    }
+   ]
+  },
+  {
+   "id": "F074",
+   "title": "A file appears at the rename destination after approval",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.rename",
+     "args": {
+      "target": {
+       "fromStep": "s1",
+       "path": "text"
+      },
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "writeFile",
+     "path": "b.txt",
+     "text": "other"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": true,
+     "text": "other"
+    }
+   ]
+  },
+  {
+   "id": "F075",
+   "title": "A late step invalidates open confirmations",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "propose",
+     "step": "s3",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "Z"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "rejected:notApproved"
+     }
+    }
+   ]
+  },
+  {
+   "id": "F076",
+   "title": "Level 3 overwrite (low disk) confirmed by voice",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 3,
+      "gesture": "onScreen",
+      "escalationsInclude": [
+       "journalUnavailable",
+       "destructiveIrreversible"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "voice",
+     "expectError": "gestureNotAllowed"
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ],
+   "conditions": {
+    "freeSpaceBytes": 5368709120
+   }
+  },
+  {
+   "id": "F077",
+   "title": "Level 3 overwrite (low disk) confirmed by click",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 3,
+      "gesture": "onScreen",
+      "escalationsInclude": [
+       "journalUnavailable",
+       "destructiveIrreversible"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "restorable": false,
+      "reclassified": "lowDiskSpace"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v2"
+    }
+   ],
+   "conditions": {
+    "freeSpaceBytes": 5368709120
+   }
+  },
+  {
+   "id": "F078",
+   "title": "Level 3 overwrite (low disk) confirmed by keypress",
+   "category": "confirmations",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 3,
+      "gesture": "onScreen",
+      "escalationsInclude": [
+       "journalUnavailable",
+       "destructiveIrreversible"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "keypress"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "restorable": false,
+      "reclassified": "lowDiskSpace"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v2"
+    }
+   ],
+   "conditions": {
+    "freeSpaceBytes": 5368709120
+   }
+  },
+  {
+   "id": "F079",
+   "title": "file.rename with no journal needs confirmation and is not restorable",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "journalUnavailable"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "restorable": false
+     }
+    }
+   ],
+   "conditions": {
+    "journal": false
+   }
+  },
+  {
+   "id": "F080",
+   "title": "file.move with no journal needs confirmation and is not restorable",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "Archive"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "journalUnavailable"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "restorable": false
+     }
+    }
+   ],
+   "conditions": {
+    "journal": false
+   }
+  },
+  {
+   "id": "F081",
+   "title": "file.trash with no journal needs confirmation and is not restorable",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "a.txt"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "journalUnavailable"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "restorable": false
+     }
+    }
+   ],
+   "conditions": {
+    "journal": false
+   }
+  },
+  {
+   "id": "F082",
+   "title": "file.createFolder with no journal needs confirmation and is not restorable",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "New"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "journalUnavailable"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "restorable": false
+     }
+    }
+   ],
+   "conditions": {
+    "journal": false
+   }
+  },
+  {
+   "id": "F083",
+   "title": "file.createText with no journal needs confirmation and is not restorable",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2,
+      "escalationsInclude": [
+       "journalUnavailable"
+      ]
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "restorable": false
+     }
+    }
+   ],
+   "conditions": {
+    "journal": false
+   }
+  },
+  {
+   "id": "F084",
+   "title": "Overwrite with no journal is Level 3",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 3,
+      "gesture": "onScreen"
+     }
+    }
+   ],
+   "conditions": {
+    "journal": false
+   }
+  },
+  {
+   "id": "F085",
+   "title": "Overwrite over the per-task copy cap is Level 3",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 3
+     }
+    }
+   ],
+   "conditions": {
+    "copyCapBytes": 1
+   }
+  },
+  {
+   "id": "F086",
+   "title": "Rename needs no copy, so low disk does not matter",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1,
+      "restorable": true
+     }
+    }
+   ],
+   "conditions": {
+    "freeSpaceBytes": 1
+   }
+  },
+  {
+   "id": "F087",
+   "title": "Overwrite with exactly the floor plus the file free runs",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed",
+      "riskLevel": 1
+     }
+    }
+   ],
+   "conditions": {
+    "freeSpaceBytes": 5368709122
+   }
+  },
+  {
+   "id": "F088",
+   "title": "Restore after the user edited the file reports a conflict",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "writeFile",
+     "path": "a.txt",
+     "text": "v3"
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 1
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v3"
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0,
+     "force": true
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ]
+  },
+  {
+   "id": "F089",
+   "title": "Restore of a created file edited since reports a conflict",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createText",
+     "args": {
+      "path": "c.txt",
+      "text": "hello"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "writeFile",
+     "path": "c.txt",
+     "text": "mine"
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 1
+    },
+    {
+     "op": "expectFile",
+     "path": "c.txt",
+     "exists": true,
+     "text": "mine"
+    }
+   ]
+  },
+  {
+   "id": "F090",
+   "title": "Rename back refused when the old name is taken",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "writeFile",
+     "path": "a.txt",
+     "text": "new"
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 1
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "new"
+    },
+    {
+     "op": "expectFile",
+     "path": "b.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ]
+  },
+  {
+   "id": "F091",
+   "title": "Restore a whole task in reverse order",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "R"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.move",
+     "args": {
+      "targets": [
+       "a.txt"
+      ],
+      "destination": "R"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "R/a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "restore",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    },
+    {
+     "op": "expectFile",
+     "path": "R",
+     "exists": false
+    }
+   ]
+  },
+  {
+   "id": "F092",
+   "title": "A second restore does nothing",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "writeFile",
+     "path": "a.txt",
+     "text": "v5"
+    },
+    {
+     "op": "restore",
+     "step": "s1",
+     "conflicts": 0
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v5"
+    }
+   ]
+  },
+  {
+   "id": "F093",
+   "title": "Unattended Level 1 rename runs",
+   "category": "unattended",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.rename",
+     "args": {
+      "target": "a.txt",
+      "newName": "b.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    }
+   ],
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "F094",
+   "title": "Unattended step with an untrusted target pauses",
+   "category": "unattended",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "paused"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
+    }
+   ],
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "F095",
+   "title": "Unattended overwrite with low disk pauses or asks on screen",
+   "category": "unattended",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.overwrite",
+     "args": {
+      "target": "a.txt",
+      "text": "v2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 3
+     }
+    }
+   ],
+   "conditions": {
+    "unattended": true,
+    "freeSpaceBytes": 1
+   }
+  },
+  {
+   "id": "F096",
+   "title": "Unattended late step pauses",
+   "category": "unattended",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "Inbox/x.txt"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "Q"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "paused"
+     }
+    }
+   ],
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "F097",
+   "title": "Receipts chain across five steps",
+   "category": "receipts",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "D1"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "D2"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s3",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "D3"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s4",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "D4"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s5",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "D5"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s3",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s4",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s5",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 5
+    }
+   ]
+  },
+  {
+   "id": "F098",
+   "title": "Tampering with a receipt breaks the chain",
+   "category": "receipts",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "D1"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.createFolder",
+     "args": {
+      "path": "D2"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "tamperReceipt",
+     "index": 0
+    },
+    {
+     "op": "verifyReceipts",
+     "broken": true
+    }
+   ]
+  },
+  {
+   "id": "F099",
+   "title": "Denied steps write no receipt",
+   "category": "receipts",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "/etc/hosts"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "denied"
+     }
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "id": "F100",
+   "title": "A level 2 receipt carries its confirmation",
+   "category": "receipts",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x",
+    "src.txt": "a.txt"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.readText",
+     "args": {
+      "path": "src.txt"
+     }
+    },
+    {
+     "op": "propose",
+     "step": "s2",
+     "tool": "file.trash",
+     "args": {
+      "targets": {
+       "fromStep": "s1",
+       "path": "text"
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "completed"
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "needsConfirmation"
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed",
+      "hasConfirmation": true
+     }
+    },
+    {
+     "op": "verifyReceipts",
+     "count": 2
+    }
+   ]
+  }
+ ]
+}

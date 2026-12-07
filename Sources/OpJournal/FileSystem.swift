@@ -23,6 +23,8 @@ public protocol JournalFileSystem: Sendable {
     func freeSpace(at path: String) throws -> Int64
     /// Clones if the volume supports it, otherwise throws `JournalFileSystemError.cloneUnsupported`.
     func clone(_ source: String, to destination: String) throws
+    /// Whether `clone` is expected to work for `path` (the volume supports cloning).
+    func canClone(_ path: String) -> Bool
     func copy(_ source: String, to destination: String) throws
     func move(_ source: String, to destination: String) throws
     func remove(_ path: String) throws
@@ -80,6 +82,15 @@ public struct LocalFileSystem: JournalFileSystem {
         throw JournalFileSystemError.cloneUnsupported
         #else
         throw JournalFileSystemError.cloneUnsupported
+        #endif
+    }
+
+    public func canClone(_ path: String) -> Bool {
+        #if canImport(Darwin)
+        let values = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.volumeSupportsFileCloningKey])
+        return values?.volumeSupportsFileCloning ?? false
+        #else
+        return false
         #endif
     }
 

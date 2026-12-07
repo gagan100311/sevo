@@ -13,6 +13,7 @@ struct TestFS: JournalFileSystem {
     func size(_ p: String) throws -> Int64 { try base.size(p) }
     func freeSpace(at p: String) throws -> Int64 { free }
     func clone(_ s: String, to d: String) throws { if clones { try base.copy(s, to: d) } else { throw JournalFileSystemError.cloneUnsupported } }
+    func canClone(_ p: String) -> Bool { clones }
     func copy(_ s: String, to d: String) throws { try base.copy(s, to: d) }
     func move(_ s: String, to d: String) throws { try base.move(s, to: d) }
     func remove(_ p: String) throws { try base.remove(p) }

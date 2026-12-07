@@ -85,6 +85,9 @@ public actor StepExecutor {
     public var unattended = false
     public var skillRiskFloor: RiskLevel?
     public var alwaysAllow = AlwaysAllowList()
+    /// Capture failures seen at run time, so a retry is decided with them even if a later
+    /// preflight would pass (the decision must not flip back and forth).
+    private var captureFailures: [String: CaptureFailure] = [:]
 
     public init(taskId: String, tools: [any ExecutableTool], confirmations: ConfirmationManager, journal: Journal?,
                 receipts: ReceiptChain, now: @escaping @Sendable () -> Date = { Date() },
@@ -135,7 +138,8 @@ public actor StepExecutor {
         if needsJournal {
             do { targets = try tool.journalTargets(arguments) } catch { return .denied("Could not plan the change: \(error)", nil) }
             if let journal {
-                captureProblem = await journal.preflight(taskId: session.taskId, targets: targets, assumeClone: Self.clonesLikely)
+                captureProblem = await journal.preflight(taskId: session.taskId, targets: targets)
+                ?? captureFailures[stepId]
             } else {
                 captureProblem = .unavailable("No journal")
             }
@@ -193,6 +197,7 @@ public actor StepExecutor {
             do {
                 journalIds = try await journal.capture(taskId: session.taskId, stepId: stepId, targets: targets).map(\.id)
             } catch let failure as CaptureFailure {
+                captureFailures[stepId] = failure
                 let redecided = engine.decide(step: step, tool: def, conditions: StepConditions(
                     journalCaptureFailed: true, unattended: unattended, skillRiskFloor: skillRiskFloor))
                 if redecided.riskLevel > decision.riskLevel || (redecided.action != .runAutomatically && usedConfirmation == nil) {
@@ -231,14 +236,6 @@ public actor StepExecutor {
 
     static func usesJournal(_ mechanism: RecoveryMechanism) -> Bool {
         [.journalClone, .journalCopy, .trash, .pathRecord, .settingReadback].contains(mechanism)
-    }
-
-    static var clonesLikely: Bool {
-        #if canImport(Darwin)
-        return true
-        #else
-        return false
-        #endif
     }
 
     private func appendReceipt(step: PlanStep, def: ToolDefinition, decision: EngineDecision, started: Date,

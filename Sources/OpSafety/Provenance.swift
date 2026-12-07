@@ -75,8 +75,22 @@ public enum Provenance {
         guard !needles.isEmpty else { return [] }
         return texts.filter { text in
             let hay = fold(text.text)
-            return needles.contains { hay.contains($0) }
+            return needles.contains { containsAtBoundary(hay, $0) }
         }
+    }
+
+    /// True when `needle` occurs in `hay` not glued to a letter or digit on either side, so
+    /// "c.txt" does not match inside "src.txt".
+    static func containsAtBoundary(_ hay: String, _ needle: String) -> Bool {
+        var start = hay.startIndex
+        while let r = hay.range(of: needle, range: start..<hay.endIndex) {
+            let before = r.lowerBound == hay.startIndex ? nil : hay[hay.index(before: r.lowerBound)]
+            let after = r.upperBound == hay.endIndex ? nil : hay[r.upperBound]
+            let glued: (Character?) -> Bool = { c in c.map { $0.isLetter || $0.isNumber } ?? false }
+            if !glued(before) && !glued(after) { return true }
+            start = hay.index(after: r.lowerBound)
+        }
+        return false
     }
 
     static func fold(_ s: String) -> String {
