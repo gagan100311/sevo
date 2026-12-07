@@ -40,8 +40,7 @@ final class FirstRunController: NSObject, NSWindowDelegate {
             w.center()
             window = w
         }
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        if let window { Foreground.show(window) }
     }
 
     /// Done or Skip: never shown again at launch. A running download carries on (Settings > Models shows it).
