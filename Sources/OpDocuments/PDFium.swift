@@ -137,7 +137,7 @@ public final class PDFium: @unchecked Sendable {
     /// `limit` characters are collected. Returns the page count too.
     public func text(of file: String, pages: [Int]? = nil, limit: Int = 200_000) throws -> (pageCount: Int, pages: [(number: Int, text: String)], truncated: Bool) {
         try lock.withLock {
-            guard let doc = loadDocument(file, nil) else {
+            guard let doc = loadDocument(QPDF.nativePath(file), nil) else {
                 if getLastError() == Self.passwordError { throw PDFToolError.passwordProtected(file) }
                 throw PDFToolError.unreadable(file, "PDFium error \(getLastError())")
             }
