@@ -47,12 +47,7 @@ public partial class App : Application
 
         if (_args.Contains("--measure-open"))
         {
-            // A headless run must end even if XAML shutdown stalls, so exit the process outright.
-            LatencyBenchmark.Run(_panel, int.TryParse(Program.Option(_args, "--measure-open"), out var n) ? n : 20, () =>
-            {
-                _tray?.Dispose();
-                Environment.Exit(0);
-            });
+            LatencyBenchmark.Run(_panel, int.TryParse(Program.Option(_args, "--measure-open"), out var n) ? n : 20, Quit);
         }
     }
 
@@ -83,6 +78,8 @@ public partial class App : Application
         _panel?.CloseForQuit();
         _workspace?.Close();
         _about?.Close();
-        Exit();
+        // Application.Exit() stalled in headless CI runs with the trimmed Windows App SDK
+        // packages; nothing is left to save (the core writes each task as it is submitted).
+        Environment.Exit(0);
     }
 }
