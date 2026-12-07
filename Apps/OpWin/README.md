@@ -13,8 +13,8 @@ stopped linking after Swift 6.1) and plain Win32.
   Acknowledgements (THIRD_PARTY_NOTICES.md and LICENSE, shipped next to the exe), Quit.
 - Global shortcut **Ctrl+Alt+Space** opens the Quick Panel (Alt+Space is the
   Windows system menu; the Mac uses Option+Space).
-- Quick Panel in the LTM colours (black and #1A1A1A, coral #EC6957, #FF5E4F,
-  #DC3535, no logo): "Search or Ask" pill, accent line, scope list with Ctrl+1 to
+- Quick Panel in the Coral palette, black-led surfaces with a coral accent (black and #1A1A1A, coral #EC6957, #FF5E4F,
+  #DC3535): "Search or Ask" pill, accent line, scope list with Ctrl+1 to
   Ctrl+4, Enter submits, Shift+Enter adds a line, Esc closes. It is built once at
   launch and kept hidden, so opening it is a show.
 - Task Workspace window listing recent requests.

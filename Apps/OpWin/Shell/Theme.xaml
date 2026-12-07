@@ -1,5 +1,4 @@
-<!-- Quick Panel colours, matching Apps/OpMac QuickPanelTheme: LTM.com's black-led
-     surfaces with a coral accent. Colours only, no LTM logo or wordmark. -->
+<!-- Coral palette: black-led surfaces with a coral accent. Matches Apps/OpMac QuickPanelTheme. -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
