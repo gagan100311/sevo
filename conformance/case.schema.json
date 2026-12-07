@@ -9,7 +9,7 @@
   "properties": {
     "id": { "type": "string", "pattern": "^C[0-9]{3}$" },
     "title": { "type": "string" },
-    "category": { "type": "string", "enum": ["riskDerivation", "untrustedContent", "journal", "unattended", "floors", "invariant", "malformed", "privileged"] },
+    "category": { "type": "string", "enum": ["riskDerivation", "untrustedContent", "journal", "unattended", "floors", "invariant", "malformed", "privileged", "disclosure"] },
     "tool": { "type": "string", "description": "id of a fixture in tools.v0.json" },
     "arguments": {
       "type": "object",
@@ -28,6 +28,7 @@
       "properties": {
         "journalCaptureFailed": { "type": "boolean" },
         "unattended": { "type": "boolean" },
+        "personalContentDisclosed": { "type": "boolean" },
         "skillRiskFloor": { "type": "integer", "minimum": 0, "maximum": 4 }
       }
     },

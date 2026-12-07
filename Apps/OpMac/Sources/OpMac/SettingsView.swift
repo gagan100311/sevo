@@ -45,6 +45,7 @@ struct SettingsView: View {
                 LabeledContent("Activity log", value: "Every request is logged on this Mac for 30 days")
                 Button("Open Network Activity") { openWindow(id: "network") }
             }
+            WebLookupSection(center: WebLookupCenter.shared)
             ModelsSection(center: network)
             Section("Privacy") {
                 LabeledContent("Telemetry", value: "None")

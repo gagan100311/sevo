@@ -21,6 +21,8 @@ let package = Package(
                 .product(name: "OpStorage", package: "sevo"),
                 .product(name: "OpNetwork", package: "sevo"),
                 .product(name: "OpCompute", package: "sevo"),
+                .product(name: "OpSafety", package: "sevo"),
+                .product(name: "OpWeb", package: "sevo"),
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]

@@ -1,6 +1,7 @@
 import AppKit
 import QuartzCore
 import SwiftUI
+import OpWeb
 
 /// The Quick Panel: a floating "Search or Ask" pill with a scope list below it.
 /// Created once at launch and kept warm, so opening it is a show, not a build.
@@ -45,6 +46,8 @@ final class QuickPanelController {
     private var textView: SubmitTextView?
     private var rows: [ScopeRowView] = []
     private var answerView: AnswerView?
+    private var sourcesView: SourcesView?
+    private var lookupTask: Task<Void, Never>?
     private var hintLabel: NSTextField?
     private static let defaultHint = "Return to submit \u{00B7} Shift+Return for a new line \u{00B7} Esc to close \u{00B7} requests are saved to the Task Workspace"
     private weak var model: AppModel?
@@ -158,6 +161,17 @@ final class QuickPanelController {
             answer.trailingAnchor.constraint(equalTo: listContent.trailingAnchor, constant: -30),
             answer.centerYAnchor.constraint(equalTo: listContent.centerYAnchor),
         ])
+        // Sources card: web lookup results with where each came from.
+        let sources = SourcesView()
+        sources.isHidden = true
+        sources.translatesAutoresizingMaskIntoConstraints = false
+        listContent.addSubview(sources)
+        NSLayoutConstraint.activate([
+            sources.leadingAnchor.constraint(equalTo: listContent.leadingAnchor, constant: 30),
+            sources.trailingAnchor.constraint(equalTo: listContent.trailingAnchor, constant: -30),
+            sources.centerYAnchor.constraint(equalTo: listContent.centerYAnchor),
+            sources.heightAnchor.constraint(lessThanOrEqualTo: listContent.heightAnchor, constant: -24),
+        ])
         let list = Self.glass(content: listContent, cornerRadius: theme.listCornerRadius, tint: theme.listTint)
 
         let hint = NSTextField(labelWithString: Self.defaultHint)
@@ -207,6 +221,7 @@ final class QuickPanelController {
         self.textView = text
         self.rows = rows
         self.answerView = answer
+        self.sourcesView = sources
         self.hintLabel = hint
     }
 
@@ -260,7 +275,7 @@ final class QuickPanelController {
 
     private func submit(_ value: String) {
         // Return on an answer already showing closes the panel.
-        if let answerView, !answerView.isHidden {
+        if let answerView, let sourcesView, !answerView.isHidden || !sourcesView.isHidden {
             textView?.string = ""
             scope = nil
             hide()
@@ -268,6 +283,10 @@ final class QuickPanelController {
         }
         if let answer = model?.submit(value) {
             show(answer: answer.text)
+            return
+        }
+        if WebLookupCenter.looksLikeQuestion(value) {
+            lookUp(value)
             return
         }
         textView?.string = ""
@@ -289,7 +308,49 @@ final class QuickPanelController {
         }
     }
 
+    private func lookUp(_ question: String) {
+        guard let sourcesView else { return }
+        let web = WebLookupCenter.shared
+        showSources()
+        guard web.isEnabled else {
+            sourcesView.showMessage("Web lookup is off", detail: "Turn it on in Settings > Web lookup to look questions up on Wikipedia or with your own search key. Your request was saved to the Task Workspace.")
+            hintLabel?.stringValue = "Return or Esc to close \u{00B7} keep typing for a new request"
+            return
+        }
+        sourcesView.showMessage("Looking up \u{201C}\(WebLookupCenter.searchQuery(from: question))\u{201D}\u{2026}", detail: "")
+        hintLabel?.stringValue = "Searching through the network gate \u{00B7} Esc to close"
+        lookupTask?.cancel()
+        lookupTask = Task { [weak self] in
+            let lookup = await web.lookup(question)
+            guard let self, !Task.isCancelled, let view = self.sourcesView, !view.isHidden else { return }
+            if let error = lookup.error {
+                view.showMessage("Couldn\u{2019}t look that up", detail: error)
+            } else if lookup.results.isEmpty {
+                view.showMessage("Not sure", detail: "No results for \u{201C}\(lookup.query)\u{201D}. Try other words.")
+            } else {
+                view.show(results: lookup.results, provider: lookup.provider)
+                NSAccessibility.post(element: view, notification: .announcementRequested,
+                                     userInfo: [.announcement: lookup.results[0].title + ". " + lookup.results[0].snippet,
+                                                .priority: NSAccessibilityPriorityLevel.high.rawValue])
+            }
+            self.hintLabel?.stringValue = "From the web, not checked by Op \u{00B7} click a source to open it \u{00B7} Return or Esc to close"
+        }
+        textView?.selectAll(nil)
+    }
+
+    private func showSources() {
+        answerView?.isHidden = true
+        sourcesView?.isHidden = false
+        for row in rows { row.isHidden = true }
+    }
+
     private func clearAnswer() {
+        lookupTask?.cancel()
+        if let sourcesView, !sourcesView.isHidden {
+            sourcesView.isHidden = true
+            for row in rows { row.isHidden = false }
+            hintLabel?.stringValue = Self.defaultHint
+        }
         guard let answerView, !answerView.isHidden else { return }
         answerView.isHidden = true
         for row in rows { row.isHidden = false }
@@ -545,5 +606,98 @@ final class AnswerView: NSView {
         result.stringValue = value
         detail.stringValue = line
         setAccessibilityLabel(line)
+    }
+}
+
+/// Web lookup results: the top result's snippet, then up to three sources (title and site),
+/// each opening in the browser. Everything shown came from the web and is labelled as such.
+final class SourcesView: NSView {
+    private let heading = NSTextField(labelWithString: "")
+    private let title = NSTextField(labelWithString: "")
+    private let snippet = NSTextField(wrappingLabelWithString: "")
+    private let links = NSStackView()
+    private var urls: [URL] = []
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        heading.font = .systemFont(ofSize: 12, weight: .medium)
+        heading.textColor = QuickPanelTheme.grey
+        title.font = .systemFont(ofSize: 18, weight: .semibold)
+        title.textColor = QuickPanelTheme.text
+        title.lineBreakMode = .byTruncatingTail
+        snippet.font = .systemFont(ofSize: 14)
+        snippet.textColor = QuickPanelTheme.text.withAlphaComponent(0.9)
+        snippet.maximumNumberOfLines = 4
+        snippet.lineBreakMode = .byTruncatingTail
+        snippet.isSelectable = true
+        links.orientation = .vertical
+        links.alignment = .leading
+        links.spacing = 2
+        let stack = NSStackView(views: [heading, title, snippet, links])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+        stack.setCustomSpacing(10, after: snippet)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+            snippet.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func showMessage(_ text: String, detail: String) {
+        heading.stringValue = ""
+        heading.isHidden = true
+        title.stringValue = text
+        snippet.stringValue = detail
+        snippet.isHidden = detail.isEmpty
+        setLinks([])
+    }
+
+    func show(results: [WebResult], provider: String) {
+        guard let top = results.first else { return }
+        let name = WebLookupCenter.providers.first { $0.id == provider }?.name ?? provider
+        heading.stringValue = "FROM \(name.uppercased()) \u{00B7} \(results.count) RESULT\(results.count == 1 ? "" : "S")"
+        heading.isHidden = false
+        title.stringValue = top.title
+        snippet.stringValue = top.snippet
+        snippet.isHidden = top.snippet.isEmpty
+        setLinks(Array(results.prefix(3)))
+    }
+
+    private func setLinks(_ results: [WebResult]) {
+        for view in links.arrangedSubviews { links.removeArrangedSubview(view); view.removeFromSuperview() }
+        urls = []
+        for (index, r) in results.enumerated() {
+            guard let url = URL(string: r.url), url.scheme == "https" || url.scheme == "http" else { continue }
+            urls.append(url)
+            let button = NSButton(title: "", target: self, action: #selector(open(_:)))
+            button.isBordered = false
+            button.tag = urls.count - 1
+            let text = NSMutableAttributedString(string: "\(index + 1)  ", attributes: [
+                .foregroundColor: QuickPanelTheme.coral, .font: NSFont.systemFont(ofSize: 13, weight: .semibold)])
+            text.append(NSAttributedString(string: r.title, attributes: [
+                .foregroundColor: QuickPanelTheme.text, .font: NSFont.systemFont(ofSize: 13, weight: .medium)]))
+            text.append(NSAttributedString(string: "  \(r.source)", attributes: [
+                .foregroundColor: QuickPanelTheme.grey, .font: NSFont.systemFont(ofSize: 12)]))
+            button.attributedTitle = text
+            button.toolTip = r.url
+            button.setAccessibilityLabel("Source \(index + 1): \(r.title), \(r.source)")
+            links.addArrangedSubview(button)
+        }
+        links.isHidden = urls.isEmpty
+    }
+
+    @objc private func open(_ sender: NSButton) {
+        guard urls.indices.contains(sender.tag) else { return }
+        NSWorkspace.shared.open(urls[sender.tag])
     }
 }

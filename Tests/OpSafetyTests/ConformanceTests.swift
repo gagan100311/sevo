@@ -10,7 +10,7 @@ final class ConformanceTests: XCTestCase {
     struct CaseFile: Decodable { let cases: [Case] }
     struct Case: Decodable {
         struct Arg: Decodable { let value: JSONValue?; let origins: [Origin] }
-        struct Conditions: Decodable { let journalCaptureFailed: Bool?; let unattended: Bool?; let skillRiskFloor: RiskLevel? }
+        struct Conditions: Decodable { let journalCaptureFailed: Bool?; let unattended: Bool?; let skillRiskFloor: RiskLevel?; let personalContentDisclosed: Bool? }
         struct Expect: Decodable {
             let riskLevel: RiskLevel?
             let recoveryClass: RecoveryClass?
@@ -49,7 +49,8 @@ final class ConformanceTests: XCTestCase {
             let conditions = StepConditions(
                 journalCaptureFailed: c.conditions?.journalCaptureFailed ?? false,
                 unattended: c.conditions?.unattended ?? false,
-                skillRiskFloor: c.conditions?.skillRiskFloor
+                skillRiskFloor: c.conditions?.skillRiskFloor,
+                disclosesPersonalContent: c.conditions?.personalContentDisclosed ?? false
             )
             let d = engine.decide(step: step, tool: tool, conditions: conditions)
             let label = "\(c.id) \(c.title)"

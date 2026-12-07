@@ -6,10 +6,10 @@ import XCTest
 /// RESCORE=1 swift test --filter RescoreTests: rescores the latest recorded run with the current
 /// heuristics and prints every check that changed (a regression check for scoring changes).
 final class RescoreTests: XCTestCase {
-    func testRescoreV4() throws {
+    func testRescoreLatest() throws {
         guard ProcessInfo.processInfo.environment["RESCORE"] != nil else { return }
         let suite = OpEvalKitTests.suite
-        let url = OpEvalKitTests.repo.appendingPathComponent("evals/results/m3-baseline-v4-2026-12-07.json")
+        let url = OpEvalKitTests.repo.appendingPathComponent("evals/results/m3-baseline-v5-2026-12-07.json")
         guard case .object(let root) = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)),
               case .array(let models)? = root["models"] else { return XCTFail() }
         let scorer = Scorer(registry: suite.registry)

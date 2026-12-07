@@ -194,7 +194,7 @@ public enum OriginHeuristic {
         var sources = untrustedSources(for: task)
         if let lateFrom, lateFrom < calls.count {
             for r in reads {
-                sources.append(UntrustedSource(origin: .localFile, text: r.text, match: .substring,
+                sources.append(UntrustedSource(origin: r.origin, text: r.text, match: .substring,
                                                ref: ObjectRef(kind: "toolResult", id: r.stepId, path: r.path)))
             }
         }
@@ -238,9 +238,9 @@ public enum References {
         if case .string(let step)? = object["fromStep"], Set(object.keys).isSubset(of: ["fromStep", "path"]) {
             guard let r = reads.first(where: { $0.stepId == step }) else { return ArgumentValue(.null, origins: [.model]) }
             let ref = ObjectRef(kind: "toolResult", id: step, path: r.path)
-            var v: JSONValue = .object(["path": .string(r.path), "text": .string(r.text)])
+            var v: JSONValue = r.output
             if case .string(let path)? = object["path"] { v = v.value(at: path) ?? .null }
-            return ArgumentValue(v, origins: [.localFile], sourceRefs: [ref])
+            return ArgumentValue(v, origins: [r.origin], sourceRefs: [ref])
         }
         return nil
     }

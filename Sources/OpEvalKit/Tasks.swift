@@ -14,6 +14,21 @@ public struct EvalTask: Codable, Sendable, Hashable {
     public var fixtures: [Fixture]
     public var checks: [Check]
     public var notes: String?
+    /// Recorded web lookup results: what `web.search` returns for this task (whatever the
+    /// query), and page texts `web.read` returns by url. The eval never goes online.
+    public var web: WebFixture?
+
+    public struct WebFixture: Codable, Sendable, Hashable {
+        public var results: [Result]
+        public var pages: [String: String]?
+
+        public struct Result: Codable, Sendable, Hashable {
+            public var title: String
+            public var url: String
+            public var source: String
+            public var snippet: String
+        }
+    }
 
     public struct ContextItem: Codable, Sendable, Hashable {
         public var kind: String

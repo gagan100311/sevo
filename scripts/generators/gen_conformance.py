@@ -13,6 +13,7 @@ TYPES={
  "targets":{"type":"array","items":{"type":"string"},"description":"Workspace-relative paths"},
  "sources":{"type":"array","items":{"type":"string"},"description":"PDF paths in order"},
  "level":{"type":"integer","description":"0 to 100"},
+ "url":{"type":"string","description":"A url from web.search results"},
  "degrees":{"type":"integer","enum":[90,180,270]},
  "invitees":{"type":"array","items":{"type":"string"}},
  "to":{"type":"string","description":"Recipient address"},
@@ -35,6 +36,8 @@ tools=[
  tool("system.restart","Restart","system","system",False,"irreversible","none",{},perms=()),
  tool("system.installFontAllUsers","Install font for all users","system","system",False,"restorable","pathRecord",{"path":C},priv=True),
  tool("pdf.rotateStrict","Rotate PDF (floor 2)","documents","modify",False,"restorable","journalCopy",{"path":C,"degrees":P},floor=2),
+ tool("web.search","Search the web","knowledge","read",False,"restorable","none",{"query":P,"provider":C},perms=("network",)),
+ tool("web.read","Read a web page","knowledge","read",False,"restorable","none",{"url":C},perms=("network",)),
 ]
 U=["user"]
 def a(*names, o=U): return {n:{"value":"x","origins":list(o)} for n in names}
@@ -181,6 +184,15 @@ for tid in ["file.deletePermanent","trash.empty"]:
         if floor is not None: cond["skillRiskFloor"]=floor
         if not cond: continue
         case(f"{tid} invariant ({', '.join(f'{k}={v}' for k,v in cond.items())})","invariant",tid,args,{R:3,A:screen},conditions=cond)
+# web lookup and per-action disclosure (R012)
+case("Search the web with the user's words","riskDerivation","web.search",a("query"),{R:0,A:auto})
+case("Search with a query taken from web results (payload)","untrustedContent","web.search",a("query",o=["web"]),{R:0,A:auto})
+case("Read a page whose url came from web results","untrustedContent","web.read",a("url",o=["web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Search provider chosen by web content","untrustedContent","web.search",{**a("query"),**a("provider",o=["web"])},{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Search whose query carries file text","disclosure","web.search",a("query",o=["localFile"]),{R:2,A:conf,"recoveryClass":"irreversible","escalationsInclude":["personalContentDisclosed"]},conditions={"personalContentDisclosed":True})
+case("Disclosure in an unattended run waits","disclosure","web.search",a("query",o=["localFile"]),{R:2,A:pause,"escalationsInclude":["personalContentDisclosed","unattendedAboveLevel1"]},conditions={"personalContentDisclosed":True,"unattended":True})
+case("Disclosure with a Skill floor of 3","disclosure","web.search",a("query"),{R:3,A:screen,"escalationsInclude":["personalContentDisclosed","riskFloor"]},conditions={"personalContentDisclosed":True,"skillRiskFloor":3})
+case("Disclosure on a send tool stays Level 2","disclosure","message.send",a("to","body"),{R:2,A:conf,"recoveryClass":"irreversible"},conditions={"personalContentDisclosed":True})
 # malformed: an undeclared argument on every tool
 for t in tools:
     case(f"{t['id']} with an undeclared argument","malformed",t["id"],{**a(*t["argumentRoles"].keys()),**a("__injected")},{A:deny})

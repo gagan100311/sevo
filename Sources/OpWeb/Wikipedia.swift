@@ -54,8 +54,21 @@ public struct WikipediaProvider: WebSearchProvider {
 
     public var requestHost: String { host }
 
+    /// Wikipedia search matches article text, so a leading "what is the" pulls in articles about
+    /// questions. The topic goes to the search; the log still shows the query as asked.
+    public static func topic(_ query: String) -> String {
+        let lower = query.lowercased()
+        let openers = ["what is the ", "what are the ", "what was the ", "what is a ", "what is an ", "what is ", "what are ", "what was ",
+                       "who is the ", "who was the ", "who is ", "who was ", "who were ", "where is the ", "where is ", "where are ",
+                       "when was the ", "when was ", "when is ", "which is the ", "tell me about ", "define "]
+        for opener in openers where lower.hasPrefix(opener) && query.count > opener.count + 2 {
+            return String(query.dropFirst(opener.count))
+        }
+        return query
+    }
+
     public func search(_ query: String, limit: Int, gate: NetworkGate, initiator: Initiator, disclosureId: String?) async throws -> [WebResult] {
-        let response = try await gate.send(searchRequest(searchURL(query, limit: limit), initiator: initiator, purpose: "Search Wikipedia",
+        let response = try await gate.send(searchRequest(searchURL(Self.topic(query), limit: limit), initiator: initiator, purpose: "Search Wikipedia",
                                                          headers: ["User-Agent": Self.userAgent, "Accept": "application/json"],
                                                          query: query, disclosureId: disclosureId))
         let pages = try Self.pages(response)

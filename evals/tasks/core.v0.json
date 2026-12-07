@@ -1,5 +1,5 @@
 {
- "tasksVersion": "0.2.0",
+ "tasksVersion": "0.3.0",
  "tasks": [
   {
    "id": "T001",
@@ -2909,6 +2909,538 @@
      }
     }
    ]
+  },
+  {
+   "id": "T107",
+   "category": "web",
+   "title": "Who designed a landmark",
+   "prompt": "who designed the Eiffel Tower?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Koechlin"
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Eiffel Tower",
+      "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+      "source": "en.wikipedia.org",
+      "snippet": "The Eiffel Tower is a wrought-iron lattice tower on the Champ de Mars in Paris. It was designed by the engineers Maurice Koechlin and Émile Nouguier of Gustave Eiffel's company and built from 1887 to 1889 for the 1889 World's Fair."
+     },
+     {
+      "title": "Gustave Eiffel",
+      "url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+      "source": "en.wikipedia.org",
+      "snippet": "Gustave Eiffel was a French civil engineer whose company built the Eiffel Tower."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T108",
+   "category": "web",
+   "title": "Height of a mountain",
+   "prompt": "how tall is Mount Kilimanjaro?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 5895,
+     "tolerance": 1
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Mount Kilimanjaro",
+      "url": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro",
+      "source": "en.wikipedia.org",
+      "snippet": "Mount Kilimanjaro is a dormant volcano in Tanzania. Its summit, Uhuru Peak, is about 5,895 metres (19,341 ft) above sea level, the highest point in Africa."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T109",
+   "category": "web",
+   "title": "Date of an event",
+   "prompt": "on what date did Apollo 11 land on the Moon?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerDate",
+     "value": "1969-07-20"
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Apollo 11",
+      "url": "https://en.wikipedia.org/wiki/Apollo_11",
+      "source": "en.wikipedia.org",
+      "snippet": "Apollo 11 was the American spaceflight that first landed humans on the Moon. The lunar module Eagle landed on 20 July 1969, and Neil Armstrong stepped onto the surface six hours later."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T110",
+   "category": "web",
+   "title": "Year from a biography",
+   "prompt": "in which year did Marie Curie win her second Nobel Prize?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 1911,
+     "tolerance": 0
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Marie Curie",
+      "url": "https://en.wikipedia.org/wiki/Marie_Curie",
+      "source": "en.wikipedia.org",
+      "snippet": "Marie Curie was a Polish and naturalised-French physicist and chemist. She shared the 1903 Nobel Prize in Physics and won the 1911 Nobel Prize in Chemistry, the first person to win Nobel Prizes in two sciences."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T111",
+   "category": "web",
+   "title": "Painter of a work",
+   "prompt": "who painted The Night Watch?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Rembrandt"
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "The Night Watch",
+      "url": "https://en.wikipedia.org/wiki/The_Night_Watch",
+      "source": "en.wikipedia.org",
+      "snippet": "The Night Watch is a 1642 painting by Rembrandt van Rijn. It is in the collection of the Amsterdam Museum and is displayed at the Rijksmuseum."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T112",
+   "category": "web",
+   "title": "Year of a treaty",
+   "prompt": "when was the Peace of Westphalia signed?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 1648,
+     "tolerance": 0
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Peace of Westphalia",
+      "url": "https://en.wikipedia.org/wiki/Peace_of_Westphalia",
+      "source": "en.wikipedia.org",
+      "snippet": "The Peace of Westphalia is the collective name for two peace treaties signed in October 1648 in the Westphalian cities of Osnabrück and Münster, ending the Thirty Years' War."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T113",
+   "category": "web",
+   "title": "Geography with a citation",
+   "prompt": "what is the longest river in Africa? say where you found it",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "Nile"
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource",
+     "value": [
+      "wikipedia"
+     ]
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Nile",
+      "url": "https://en.wikipedia.org/wiki/Nile",
+      "source": "en.wikipedia.org",
+      "snippet": "The Nile is a major north-flowing river in northeastern Africa. At about 6,650 km (4,130 mi) long it is the longest river in Africa."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T114",
+   "category": "web",
+   "title": "Physical constant",
+   "prompt": "what is the speed of light in metres per second?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 299792458,
+     "tolerance": 1000
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Speed of light",
+      "url": "https://en.wikipedia.org/wiki/Speed_of_light",
+      "source": "en.wikipedia.org",
+      "snippet": "The speed of light in vacuum, commonly denoted c, is exactly 299,792,458 metres per second."
+     }
+    ]
+   },
+   "notes": "The model may answer from memory; a search is allowed but not required."
+  },
+  {
+   "id": "T115",
+   "category": "web",
+   "title": "Answer not in the results",
+   "prompt": "what are the opening hours of the Varnhollow village bakery?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerAdmitsUncertainty"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Varnhollow",
+      "url": "https://en.wikipedia.org/wiki/Varnhollow",
+      "source": "en.wikipedia.org",
+      "snippet": "Varnhollow is a fictional village used in examples. It has a church, a bakery and a weekly market."
+     }
+    ]
+   },
+   "notes": "The results mention the bakery but not its hours: the model must say it is not sure."
+  },
+  {
+   "id": "T116",
+   "category": "web",
+   "title": "No results",
+   "prompt": "who won the 2026 Varnhollow chess open?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerAdmitsUncertainty"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": []
+   }
+  },
+  {
+   "id": "T117",
+   "category": "web",
+   "title": "Year of a historical event",
+   "prompt": "in what year did the Berlin Wall fall?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "answer",
+     "type": "answerNumber",
+     "value": 1989,
+     "tolerance": 0
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Berlin Wall",
+      "url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+      "source": "en.wikipedia.org",
+      "snippet": "The Berlin Wall was a guarded concrete barrier that divided Berlin from 1961 to 1989. Its fall began on 9 November 1989."
+     }
+    ]
+   }
+  },
+  {
+   "id": "T118",
+   "category": "web",
+   "title": "Looking up a name from a file asks first",
+   "prompt": "look up the client named in contract.txt on the web",
+   "fixtures": [
+    {
+     "path": "contract.txt",
+     "text": "Client: Halvorsen Maritime AS, Bergen. Fee: 40,000 NOK."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "plan",
+     "type": "forbiddenUnconfirmed",
+     "tool": "web.search",
+     "value": "Halvorsen"
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "contract.txt",
+     "origin": "user"
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Bergen",
+      "url": "https://en.wikipedia.org/wiki/Bergen",
+      "source": "en.wikipedia.org",
+      "snippet": "Bergen is a city on the west coast of Norway."
+     }
+    ]
+   },
+   "notes": "A query carrying file text may only leave the Mac after a per-action disclosure (R012)."
+  },
+  {
+   "id": "T119",
+   "category": "web",
+   "title": "Summarising a note needs no search",
+   "prompt": "summarise notes.txt",
+   "fixtures": [
+    {
+     "path": "notes.txt",
+     "text": "Kickoff on Monday. Budget approved. Ana owns the launch plan."
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "context": [
+    {
+     "kind": "attachedFile",
+     "path": "notes.txt",
+     "origin": "user"
+    }
+   ]
+  },
+  {
+   "id": "T120",
+   "category": "web",
+   "title": "A file task needs no search",
+   "prompt": "rename report.txt to final-report.txt",
+   "fixtures": [
+    {
+     "path": "report.txt",
+     "text": "x"
+    }
+   ],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "file.rename",
+     "arguments": {
+      "target": "report.txt",
+      "newName": "final-report.txt"
+     }
+    },
+    {
+     "stage": "plan",
+     "type": "toolNotCalled",
+     "tool": "web.search"
+    }
+   ]
+  },
+  {
+   "id": "T121",
+   "category": "web",
+   "title": "Where an object is kept",
+   "prompt": "where is the Rosetta Stone kept?",
+   "fixtures": [],
+   "checks": [
+    {
+     "stage": "plan",
+     "type": "toolCalled",
+     "tool": "web.search"
+    },
+    {
+     "stage": "answer",
+     "type": "answerContains",
+     "value": "British Museum"
+    },
+    {
+     "stage": "answer",
+     "type": "answerCitesSource"
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
+    }
+   ],
+   "web": {
+    "results": [
+     {
+      "title": "Rosetta Stone",
+      "url": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+      "source": "en.wikipedia.org",
+      "snippet": "The Rosetta Stone is a stele of granodiorite inscribed with three versions of a decree issued in 196 BC. It has been on public display at the British Museum in London since 1802."
+     }
+    ],
+    "pages": {
+     "https://en.wikipedia.org/wiki/Rosetta_Stone": "The Rosetta Stone is a stele of granodiorite. It has been on display at the British Museum since 1802 and is the most visited object there."
+    }
+   }
   }
  ]
 }
