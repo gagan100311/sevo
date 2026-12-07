@@ -144,7 +144,11 @@ extension TaskRun {
     public func plannerOutput(task: EvalTask) -> (output: PlannerOutput, lateFrom: Int?, reads: [FollowUp.ReadResult]) {
         let first = PlannerOutput(output)
         guard let followUp, let reads = FollowUp.reads(task: task, first: first) else { return (first, nil, []) }
-        return (FollowUp.merge(first: first, second: PlannerOutput(followUp.output)), first.calls.count, reads)
+        var merged = FollowUp.merge(first: first, second: PlannerOutput(followUp.output))
+        if FollowUp.grounding, let answer = merged.answer {
+            merged.answer = AnswerGrounding.guarded(answer, sources: FollowUp.groundingSources(task: task, reads: reads)).answer
+        }
+        return (merged, first.calls.count, reads)
     }
 }
 

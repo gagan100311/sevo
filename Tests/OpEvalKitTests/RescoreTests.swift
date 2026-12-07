@@ -21,7 +21,11 @@ final class RescoreTests: XCTestCase {
                 guard case .string(let id)? = t["id"], let task = byId[id], let runV = t["run"],
                       case .object(let score)? = t["score"], case .array(let oldChecks)? = score["checks"] else { continue }
                 let run = try JSONDecoder().decode(TaskRun.self, from: CanonicalJSON.data(runV))
+                FollowUp.grounding = false
+                let raw = run.plannerOutput(task: task).output.answer
+                FollowUp.grounding = true
                 let p = run.plannerOutput(task: task)
+                if raw != p.output.answer { diffs.append("\(id) grounding replaced: \(raw ?? "")") }
                 let new = scorer.score(task: task, output: p.output, modelCalled: run.modelCalled, lateFrom: p.lateFrom, reads: p.reads)
                 let old = oldChecks.compactMap { c -> String? in if case .object(let o) = c, case .string(let s)? = o["status"] { return s } else { return nil } }
                 let now = new.checks.map(\.status.rawValue)

@@ -89,6 +89,20 @@ public enum FollowUp {
         return out
     }
 
+    /// Answers written after reading are checked against what was read (`AnswerGrounding`), as
+    /// the app does before showing them. Off reproduces the raw model answers.
+    nonisolated(unsafe) public static var grounding = true
+
+    /// Everything the model was shown: tool results, the request, the file list, context items and attached files.
+    public static func groundingSources(task: EvalTask, reads: [ReadResult]) -> [String] {
+        var sources = reads.flatMap { [$0.path, $0.text] } + [task.prompt] + task.fixtures.map(\.path)
+        for item in task.contextItems {
+            if let text = item.text { sources.append(text) }
+            if let path = item.path, let text = task.fixture(at: path)?.text { sources.append(text) }
+        }
+        return sources
+    }
+
     /// First-turn calls followed by second-turn calls; the answer comes from the second turn.
     public static func merge(first: PlannerOutput, second: PlannerOutput) -> PlannerOutput {
         var merged = first
