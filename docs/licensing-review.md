@@ -37,23 +37,22 @@ not legal advice.
    - MPL 2.0 does not extend to Microsoft's binaries (MPL is per file), so there is no
      conflict with the clause against "source disclosure" licences. Never copy Microsoft
      source files into our MPL tree.
-2. **Reference only the Windows App SDK parts we use.** `Microsoft.WindowsAppSDK` 2.7.0
-   is a metapackage. It pulls in AI, ML (ONNX Runtime), Widgets, Search and more. With
-   `WindowsAppSDKSelfContained` all of that is copied into the app, adding size and more
-   licences to list. Referencing `Microsoft.WindowsAppSDK.WinUI` plus Foundation and Base
-   would avoid it. This keeps the same SDK and is Gagan's call.
+2. **Reference only the Windows App SDK parts we use.** Done in PR 5 (Gagan's decision):
+   the shell references the WinUI, Foundation and Base sub-packages, not the metapackage,
+   which would have pulled AI, ML (ONNX Runtime), Widgets and Search into the app. WinUI
+   brings InteractiveExperiences (same Microsoft terms) and the WebView2 SDK (BSD-3-Clause,
+   recorded).
 3. **Swift runtime DLLs.** `Apps/OpWin/scripts/build.ps1` copies every DLL in the
-   toolchain's runtime folder, test frameworks included (XCTest, Testing). Ship only the
-   DLLs the bridge loads. Foundation on Windows has ICU (Unicode License v3), libcurl
+   toolchain's runtime folder, test frameworks included (XCTest, Testing). PR 5 now ships
+   only the DLLs the bridge imports. Foundation on Windows has ICU (Unicode License v3), libcurl
    (curl licence), libxml2 (MIT) and zlib built in. Add their full licence texts, with
    the versions from the release toolchain, to `third_party/licences/`.
 4. **.NET.** The shell is not self-contained for .NET, so users need the .NET 10 Desktop
    Runtime. If that changes, add the .NET runtime's third-party notices. Record whatever
    the `net10.0-windows` build copies next to the exe (for example `WinRT.Runtime.dll`
    and `Microsoft.Windows.SDK.NET.dll`) once the packaging step exists.
-5. **Show the notices.** The Windows shell needs an About and Acknowledgements window
-   that shows `THIRD_PARTY_NOTICES.md` (copied next to the exe by `build.ps1`). This
-   belongs with PR 5, which owns `Apps/OpWin`.
+5. **Show the notices.** Done in PR 5: an About and Acknowledgements window shows
+   `THIRD_PARTY_NOTICES.md` and `LICENSE`, which `build.ps1` copies next to the exe.
 
 ## Watch
 

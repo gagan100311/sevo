@@ -39,7 +39,8 @@ Do not edit it by hand.
 
 | Component | Version | Licence |
 | --- | --- | --- |
-| [Microsoft Windows App SDK](https://github.com/microsoft/WindowsAppSDK) | 2.7.0 | LicenseRef-Microsoft-WindowsAppSDK |
+| [Microsoft Windows App SDK (WinUI, Foundation, Base, InteractiveExperiences)](https://github.com/microsoft/WindowsAppSDK) | 2.7.0 | LicenseRef-Microsoft-WindowsAppSDK |
+| [Microsoft Edge WebView2 SDK (via Windows App SDK WinUI)](https://www.nuget.org/packages/Microsoft.Web.WebView2) | 1.0.3719.77 | BSD-3-Clause |
 | [Swift runtime and Foundation for Windows (with ICU, libcurl, libxml2, zlib)](https://www.swift.org) | Swift 6.2.4 toolchain | Apache-2.0 WITH Swift-exception |
 
 ## Models the app downloads on request (not shipped)
@@ -55,6 +56,7 @@ Do not edit it by hand.
 | --- | --- | --- |
 | [SwiftSyntax](https://github.com/swiftlang/swift-syntax) | 603.0.2 | Apache-2.0 WITH Swift-exception |
 | [Microsoft Windows SDK Build Tools](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools) | 10.0.28000.3231 | LicenseRef-Microsoft-SDK-BuildTools |
+| [Microsoft Windows SDK Build Tools MSIX (via Windows App SDK Base)](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools.MSIX) | 1.7.251221100 | LicenseRef-Microsoft-SDK-BuildTools |
 
 ## Licence texts
 
@@ -457,7 +459,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Microsoft Windows App SDK
+### Microsoft Windows App SDK (WinUI, Foundation, Base, InteractiveExperiences)
 
 Copyright (c) Microsoft Corporation
 
@@ -472,6 +474,40 @@ Files that the WindowsAppSDK NuGet package places next to the application are
 unmodified, inside its own application, and its end-user terms protect them as
 those terms require. Microsoft and Windows are trademarks of the Microsoft group
 of companies; Sevo is not made or endorsed by Microsoft.
+```
+
+### Microsoft Edge WebView2 SDK (via Windows App SDK WinUI)
+
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+```text
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * The name of Microsoft Corporation, or the names of its contributors
+may not be used to endorse or promote products derived from this
+software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ### Swift runtime and Foundation for Windows (with ICU, libcurl, libxml2, zlib)
