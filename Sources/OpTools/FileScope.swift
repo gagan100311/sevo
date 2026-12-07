@@ -41,7 +41,29 @@ public struct FileScope: Sendable, Hashable {
         let joined = path.hasPrefix("/") ? path : (root as NSString).appendingPathComponent(path)
         let full = Self.normalize(joined)
         guard full == root || full.hasPrefix(root.hasSuffix("/") ? root : root + "/") else { throw FileToolError.outsideScope(path) }
+        try checkLinks(full, original: path)
         return full
+    }
+
+    /// The lexical check above does not see links. A link inside the folder may point
+    /// anywhere, and file APIs follow it, so every existing component below the root is
+    /// checked: a link must lead back inside the folder, and a link whose target is missing
+    /// (which a write would create outside) is refused.
+    func checkLinks(_ full: String, original: String) throws {
+        guard full != root else { return }
+        let fm = FileManager.default
+        let realRoot = URL(fileURLWithPath: root).resolvingSymlinksInPath().path
+        let prefix = realRoot.hasSuffix("/") ? realRoot : realRoot + "/"
+        var current = root
+        for part in full.dropFirst(root.count).split(separator: "/") {
+            current = (current as NSString).appendingPathComponent(String(part))
+            guard let attributes = try? fm.attributesOfItem(atPath: current) else { return }  // nothing further exists
+            guard (attributes[.type] as? FileAttributeType) == .typeSymbolicLink else { continue }
+            let target = URL(fileURLWithPath: current).resolvingSymlinksInPath().path
+            guard fm.fileExists(atPath: target), target == realRoot || target.hasPrefix(prefix) else {
+                throw FileToolError.outsideScope(original)
+            }
+        }
     }
 
     /// Resolves `.` and `..` lexically, without following links.

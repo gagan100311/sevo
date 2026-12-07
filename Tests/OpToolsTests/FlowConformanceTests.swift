@@ -4,13 +4,18 @@ import OpCore
 import OpJournal
 @testable import OpSafety
 @testable import OpTools
+import OpDocuments
 
 /// Runs conformance/flows.v0.json: end-to-end scenarios through StepExecutor with the file
-/// tools in a temporary folder. Every OpSafety implementation must pass the same file.
+/// and PDF tools in a temporary folder. Every OpSafety implementation must pass the same file.
+/// A file whose text starts with "%%pdf|" is written as a PDF, one page per "|" field.
 final class FlowConformanceTests: XCTestCase {
     struct FlowFile: Decodable { let flows: [Flow] }
     struct Flow: Decodable {
-        struct Conditions: Decodable { let journal: Bool?; let freeSpaceBytes: Int64?; let copyCapBytes: Int64?; let unattended: Bool? }
+        struct Conditions: Decodable {
+            let journal: Bool?; let freeSpaceBytes: Int64?; let copyCapBytes: Int64?; let unattended: Bool?
+            let links: Bool?  // needs symbolic links (skipped on Windows, where creating them needs a privilege)
+        }
         let id: String
         let title: String
         let category: String
@@ -25,7 +30,7 @@ final class FlowConformanceTests: XCTestCase {
 
     func testAllFlows() async throws {
         let flows = try JSONDecoder().decode(FlowFile.self, from: Data(contentsOf: Self.conformanceDir.appendingPathComponent("flows.v0.json"))).flows
-        XCTAssertGreaterThanOrEqual(flows.count, 100)
+        XCTAssertGreaterThanOrEqual(flows.count, 140)
         for flow in flows { try await run(flow) }
     }
 
@@ -34,11 +39,16 @@ final class FlowConformanceTests: XCTestCase {
         let dir = NSTemporaryDirectory() + "op-flow-" + UUID().uuidString
         let work = dir + "/work"
         defer { try? FileManager.default.removeItem(atPath: dir) }
+        #if os(Windows)
+        if flow.conditions?.links == true { return }
+        #endif
         try FileManager.default.createDirectory(atPath: work, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: dir + "/outside", withIntermediateDirectories: true)
+        try Data("outside".utf8).write(to: URL(fileURLWithPath: dir + "/outside/secret.txt"))
         for (path, text) in flow.files {
             let full = work + "/" + path
             try FileManager.default.createDirectory(atPath: (full as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: URL(fileURLWithPath: full))
+            try Self.contents(text).write(to: URL(fileURLWithPath: full))
         }
         let clock = LockedClock()
         let fs = SimFS(free: flow.conditions?.freeSpaceBytes ?? 100 * JournalLimits.gb)
@@ -46,13 +56,17 @@ final class FlowConformanceTests: XCTestCase {
         if let cap = flow.conditions?.copyCapBytes { limits.perTaskCopyCap = cap }
         let journal = (flow.conditions?.journal ?? true) ? try Journal(root: dir + "/journal", limits: limits, fileSystem: fs, now: { clock.now }) : nil
         let sink = MemoryReceiptSink()
-        let exec = StepExecutor(taskId: "task", tools: FileTools.all(scope: FileScope(root: work), trash: FolderTrash(folder: dir + "/Trash"), fileSystem: fs),
+        let scope = FileScope(root: work)
+        let exec = StepExecutor(taskId: "task", tools: FileTools.all(scope: scope, trash: FolderTrash(folder: dir + "/Trash"), fileSystem: fs)
+                                    + PDFTools.all(scope: scope, fileSystem: fs),
                                 confirmations: ConfirmationManager(now: { clock.now }), journal: journal,
                                 receipts: ReceiptChain(sink: sink), now: { clock.now })
         if flow.conditions?.unattended == true { await exec.setUnattended(true) }
 
         var confirmations: [String: String] = [:]  // step -> confirmation id
         var lastConfirmation: String?
+        var outputs: [String: JSONValue] = [:]  // step -> tool output
+        var snapshots: [String: Data] = [:]
 
         for (index, raw) in flow.ops.enumerated() {
             guard case .object(let op) = raw, case .string(let kind)? = op["op"] else { XCTFail("\(label): bad op \(index)"); return }
@@ -91,7 +105,7 @@ final class FlowConformanceTests: XCTestCase {
                 var receipt: ActionReceipt?
                 var record: ConfirmationRecord?
                 switch result {
-                case .completed(let r, _): got = "completed"; receipt = r; level = r.riskLevel
+                case .completed(let r, let out): got = "completed"; receipt = r; level = r.riskLevel; outputs[step] = out.output
                 case .needsConfirmation(let rec, let d, _):
                     got = "needsConfirmation"; record = rec; decision = d; level = d.riskLevel
                     confirmations[step] = rec.confirmationId; lastConfirmation = rec.confirmationId
@@ -140,7 +154,31 @@ final class FlowConformanceTests: XCTestCase {
             case "advance":
                 clock.advance(num("seconds")!)
             case "writeFile":
-                try Data(str("text")!.utf8).write(to: URL(fileURLWithPath: work + "/" + str("path")!))
+                try Self.contents(str("text")!).write(to: URL(fileURLWithPath: work + "/" + str("path")!))
+            case "link":
+                // A symbolic link at `path` to `target`; "@outside/..." means the folder next to the task folder.
+                let target = str("target")!.replacingOccurrences(of: "@outside", with: dir + "/outside")
+                try FileManager.default.createSymbolicLink(atPath: work + "/" + str("path")!, withDestinationPath: target)
+            case "expectPages":
+                XCTAssertEqual(try QPDF.pageCount(work + "/" + str("path")!), Int(num("pages")!), at)
+            case "snapshot":
+                snapshots[str("path")!] = try Data(contentsOf: URL(fileURLWithPath: work + "/" + str("path")!))
+            case "expectSnapshot":
+                let now = try Data(contentsOf: URL(fileURLWithPath: work + "/" + str("path")!))
+                XCTAssertEqual(now == snapshots[str("path")!], bool("same") ?? true, "\(at): \(str("path")!)")
+            case "expectOutsideUntouched":
+                XCTAssertEqual(String(decoding: try Data(contentsOf: URL(fileURLWithPath: dir + "/outside/secret.txt")), as: UTF8.self), "outside", at)
+                XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir + "/outside"), ["secret.txt"], at)
+            case "expectOutput":
+                guard let output = outputs[str("step")!] else { XCTFail("\(at): no output"); continue }
+                let strings = output.allStrings.joined(separator: "\n")
+                if case .array(let list)? = op["contains"] { for case .string(let s) in list { XCTAssertTrue(strings.contains(s), "\(at): \(s) not in \(output)") } }
+                if case .array(let list)? = op["absent"] { for case .string(let s) in list { XCTAssertFalse(strings.contains(s), "\(at): \(s) in \(output)") } }
+            case "expectZipEntries":
+                let names = try ZipReader.names(try XCTUnwrap(FileManager.default.contents(atPath: work + "/" + str("path")!)))
+                guard case .array(let list)? = op["entries"] else { XCTFail(at); continue }
+                XCTAssertEqual(names, list.compactMap { if case .string(let s) = $0 { return s } else { return nil } }, at)
+                XCTAssertFalse(names.contains { $0.hasPrefix("/") || $0.split(separator: "/").contains("..") }, at)
             case "expectFile":
                 let full = work + "/" + str("path")!
                 let exists = FileManager.default.fileExists(atPath: full)
@@ -168,5 +206,12 @@ final class FlowConformanceTests: XCTestCase {
                 XCTFail("\(at): unknown op")
             }
         }
+    }
+}
+
+extension FlowConformanceTests {
+    static func contents(_ text: String) -> Data {
+        guard text.hasPrefix("%%pdf|") else { return Data(text.utf8) }
+        return SamplePDF.make(texts: text.dropFirst(6).split(separator: "|", omittingEmptySubsequences: false).map(String.init))
     }
 }

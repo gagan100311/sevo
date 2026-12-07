@@ -141,7 +141,7 @@ let package = Package(
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpJournalTests", dependencies: ["OpJournal", "OpCore"]),
-        .testTarget(name: "OpToolsTests", dependencies: ["OpTools", "OpSafety", "OpJournal", "OpCore"]),
+        .testTarget(name: "OpToolsTests", dependencies: ["OpTools", "OpDocuments", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
         .testTarget(name: "OpStorageTests", dependencies: ["OpStorage", "OpCore"]),
         .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),

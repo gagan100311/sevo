@@ -67,9 +67,12 @@ for c in cases:
     if bad:
         fail += 1; print("FAIL", c["id"], c["title"], bad, got)
 # End-to-end flows (conformance/flows.v0.json) run in the Swift suite; here, check their shape.
-OPS = {"propose", "note", "execute", "approve", "decline", "advance", "writeFile", "expectFile", "restore", "verifyReceipts", "tamperReceipt"}
+OPS = {"propose", "note", "execute", "approve", "decline", "advance", "writeFile", "expectFile", "restore", "verifyReceipts", "tamperReceipt",
+       "link", "expectPages", "snapshot", "expectSnapshot", "expectOutsideUntouched", "expectOutput", "expectZipEntries"}
 OUTCOMES = {"completed", "needsConfirmation", "denied", "paused", "planError", "failed"}
-FILE_TOOLS = {"file.readText", "file.rename", "file.move", "file.trash", "file.createFolder", "file.createText", "file.overwrite"}
+FILE_TOOLS = {"file.readText", "file.rename", "file.move", "file.trash", "file.createFolder", "file.createText", "file.overwrite",
+              "file.copy", "file.list", "file.search", "file.findDuplicates", "file.compress",
+              "pdf.readText", "pdf.merge", "pdf.split", "pdf.rotate"}
 flows = json.load(open(root / "conformance/flows.v0.json"))["flows"]
 seen = set()
 for f in flows:
