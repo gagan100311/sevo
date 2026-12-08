@@ -19,7 +19,12 @@ import OpInferenceLlama
 import OpInferenceMLX
 #endif
 
+#if os(Windows)
+// The Microsoft C runtime rejects line buffering with size 0 (invalid parameter: the process ends).
+setvbuf(stdout, nil, _IONBF, 0)
+#else
 setvbuf(stdout, nil, _IOLBF, 0)
+#endif
 
 var args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else { fail("usage: op-eval prompt|run|all|report ...") }
