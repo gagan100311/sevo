@@ -59,6 +59,21 @@ internal static class CoreBridge
     private static extern IntPtr op_runtime_check();
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_network_state();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_network_set_offline(int offline);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_network_log(int limit, [MarshalAs(UnmanagedType.LPUTF8Str)] string filter);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_model_download([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int licenceAccepted);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_model_cancel([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -90,6 +105,14 @@ internal static class CoreBridge
 
     /// llama.cpp's backends load from next to the exe (CPU always; Vulkan when a driver is installed).
     public static Reply RuntimeCheck() => Call(op_runtime_check);
+
+    public static Reply NetworkState() => Call(op_network_state);
+    public static Reply SetOffline(bool offline) => Call(() => op_network_set_offline(offline ? 1 : 0));
+    /// Newest first; `filter` is all, blocked or failed.
+    public static Reply NetworkLog(int limit = 500, string filter = "all") => Call(() => op_network_log(limit, filter));
+    /// Call only after the user accepted the model's licence in the dialog.
+    public static Reply ModelDownload(string id, bool licenceAccepted) => Call(() => op_model_download(id, licenceAccepted ? 1 : 0));
+    public static Reply ModelCancel(string id) => Call(() => op_model_cancel(id));
 
     /// Starts a request in `folder` (null: the saved task folder). Poll TaskState for progress.
     public static Reply TaskStart(string text, string? folder = null) =>

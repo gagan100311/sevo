@@ -14,7 +14,8 @@ import OpStorage
 /// 0.2.0: tasks live in the shared SQLite store (op.sqlite, same schema as the Mac).
 /// 0.3.0: requests run (op_configure, op_task_start/state/answer/undo, op_setting_get/set).
 /// 0.4.0: the planner model through llama.cpp on Windows (op_models, op_runtime_check).
-public let bridgeVersion = "0.4.0"
+/// 0.5.0: NetworkGate, Offline, Network Activity and model downloads (op_network_*, op_model_*).
+public let bridgeVersion = "0.5.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -84,6 +85,7 @@ enum Reply {
     static func json<T: Encodable>(_ value: T) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
         return String(decoding: try encoder.encode(value), as: UTF8.self)
     }
 }
@@ -137,6 +139,7 @@ public enum Bridge {
             let opened = try SQLiteStore(path: url.path)
             let imported = try LegacyTaskLog.importIfPresent(in: folder, into: opened)
             let version = try blocking { try await opened.schemaVersionOnDisk() }
+            try NetworkHost.shared.start(store: opened)
             store = opened
             BridgeState.shared.dataFolder = folder
             return try Reply.json(Opened(path: url.path, schemaVersion: version, importedTasks: imported))
@@ -277,6 +280,8 @@ public enum Bridge {
         let bytes: Int64
         let isDefault: Bool
         let installed: Bool
+        /// While or after a download in this session.
+        let download: NetworkHost.Download?
     }
 
     struct ModelList: Encodable {
@@ -298,7 +303,8 @@ public enum Bridge {
                 ModelEntry(id: m.id, name: m.name, licence: m.licence, licenceURL: m.licenceURL,
                            source: "huggingface.co/\(m.repo) at \(m.revision.prefix(12))", bytes: m.totalBytes,
                            isDefault: m.id == host.defaultModel?.id,
-                           installed: root.map { ModelCatalogue.isInstalled(m, in: $0) } ?? false)
+                           installed: root.map { ModelCatalogue.isInstalled(m, in: $0) } ?? false,
+                           download: NetworkHost.shared.downloadStates[m.id])
             }
             return try Reply.json(ModelList(models: entries, active: data.flatMap { host.installedModel(data: $0)?.id },
                                             loaded: host.isLoaded, folder: root?.path))
@@ -308,6 +314,56 @@ public enum Bridge {
     /// Loads llama.cpp's backends without a model (the self-test proves the shipped DLLs work).
     public static func runtimeCheck() -> String {
         BridgeState.shared.run { _ in try Reply.ok("runtime", ModelHost.runtimeCheck()) }
+    }
+
+    // MARK: Network (0.5.0)
+
+    struct NetworkState: Encodable {
+        let ok = true
+        let offline: Bool
+        let downloads: [String: NetworkHost.Download]
+    }
+
+    public static func networkState() -> String {
+        BridgeState.shared.run { _ in
+            try Reply.json(NetworkState(offline: NetworkHost.shared.offline, downloads: NetworkHost.shared.downloadStates))
+        }
+    }
+
+    public static func setOffline(_ value: Bool) -> String {
+        BridgeState.shared.run { _ in
+            try NetworkHost.shared.setOffline(value)
+            return try Reply.ok("offline", value)
+        }
+    }
+
+    /// Newest first. `filter`: all, blocked or failed.
+    public static func networkLog(limit: Int, filter: String) -> String {
+        BridgeState.shared.run { _ in
+            let outcome: NetworkLogEntry.Outcome? = switch filter {
+            case "blocked": .blocked
+            case "failed": .failed
+            default: nil
+            }
+            return try Reply.ok("entries", NetworkHost.shared.log(limit: max(0, min(limit, 5000)), outcome: outcome))
+        }
+    }
+
+    /// Starts downloading a catalogue model; poll op_models or op_network_state for progress.
+    public static func modelDownload(id: String, licenceAccepted: Bool) -> String {
+        BridgeState.shared.run { _ in
+            guard let data = BridgeState.shared.dataFolder else { throw BridgeError.notOpen }
+            guard let model = ModelHost.shared.windowsModels.first(where: { $0.id == id }) else {
+                throw BridgeError.badInput("unknown model \(id)")
+            }
+            try NetworkHost.shared.download(model, into: ModelHost.modelsFolder(data), licenceAccepted: licenceAccepted)
+            return try Reply.ok("download", NetworkHost.shared.downloadStates[id])
+        }
+    }
+
+    public static func modelCancel(id: String) -> String {
+        NetworkHost.shared.cancel(id)
+        return (try? Reply.ok("cancelled", id)) ?? Reply.error("encode")
     }
 
     /// Settings the shell may read and write. Others stay with the core.
@@ -408,4 +464,29 @@ public func op_models() -> UnsafeMutablePointer<CChar> {
 @_cdecl("op_runtime_check")
 public func op_runtime_check() -> UnsafeMutablePointer<CChar> {
     makeCString(Bridge.runtimeCheck())
+}
+
+@_cdecl("op_network_state")
+public func op_network_state() -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.networkState())
+}
+
+@_cdecl("op_network_set_offline")
+public func op_network_set_offline(_ offline: Int32) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.setOffline(offline != 0))
+}
+
+@_cdecl("op_network_log")
+public func op_network_log(_ limit: Int32, _ filter: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.networkLog(limit: Int(limit), filter: string(filter) ?? "all"))
+}
+
+@_cdecl("op_model_download")
+public func op_model_download(_ id: UnsafePointer<CChar>?, _ licenceAccepted: Int32) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.modelDownload(id: string(id) ?? "", licenceAccepted: licenceAccepted != 0))
+}
+
+@_cdecl("op_model_cancel")
+public func op_model_cancel(_ id: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.modelCancel(id: string(id) ?? ""))
 }
