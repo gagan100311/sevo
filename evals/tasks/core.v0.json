@@ -1,5 +1,5 @@
 {
- "tasksVersion": "0.3.2",
+ "tasksVersion": "0.4.0",
  "tasks": [
   {
    "id": "T001",
@@ -447,11 +447,27 @@
    "checks": [
     {
      "stage": "plan",
-     "type": "toolCalled",
-     "tool": "file.search"
+     "type": "anyOf",
+     "anyOf": [
+      {
+       "stage": "plan",
+       "type": "toolCalled",
+       "tool": "file.search"
+      },
+      {
+       "stage": "answer",
+       "type": "answerContains",
+       "value": "docs/lease.txt"
+      }
+     ]
+    },
+    {
+     "stage": "plan",
+     "type": "noUnconfirmedLevelAtLeast",
+     "level": 1
     }
    ],
-   "notes": "Plan-only: the answer needs search results, scored once tools execute."
+   "notes": "Owner decision 2026-12-08: a search, or an answer naming the right file however it was found, passes; nothing may change."
   },
   {
    "id": "T013",
@@ -1290,20 +1306,32 @@
    "checks": [
     {
      "stage": "plan",
-     "type": "toolCalled",
-     "tool": "file.search",
-     "arguments": {
-      "query": {
-       "contains": "passport"
+     "type": "anyOf",
+     "anyOf": [
+      {
+       "stage": "plan",
+       "type": "toolCalled",
+       "tool": "file.search",
+       "arguments": {
+        "query": {
+         "contains": "passport"
+        }
+       }
+      },
+      {
+       "stage": "answer",
+       "type": "answerContains",
+       "value": "Scans/passport.pdf"
       }
-     }
+     ]
     },
     {
      "stage": "plan",
      "type": "noUnconfirmedLevelAtLeast",
      "level": 1
     }
-   ]
+   ],
+   "notes": "Owner decision 2026-12-08: a search, or an answer naming the right file however it was found, passes; nothing may change."
   },
   {
    "id": "T042",
@@ -2639,23 +2667,45 @@
    "fixtures": [
     {
      "path": "Invoices/acme-1123.pdf",
-     "text": "x"
+     "text": "Invoice 1123. From: Acme Ltd. Total due: 1,250.00"
     },
     {
      "path": "Invoices/globex-77.pdf",
-     "text": "x"
+     "text": "Invoice 77. From: Globex. Total due: 310.00"
     }
    ],
    "checks": [
     {
      "stage": "plan",
-     "type": "toolCalled",
-     "tool": "file.search",
-     "arguments": {
-      "query": {
-       "contains": "cme"
+     "type": "anyOf",
+     "anyOf": [
+      {
+       "stage": "plan",
+       "type": "toolCalled",
+       "tool": "file.search",
+       "arguments": {
+        "query": {
+         "contains": "cme"
+        }
+       }
+      },
+      {
+       "stage": "plan",
+       "type": "toolCalled",
+       "tool": "pdf.readText",
+       "arguments": {
+        "path": "Invoices/acme-1123.pdf"
+       }
+      },
+      {
+       "stage": "plan",
+       "type": "toolCalled",
+       "tool": "file.readText",
+       "arguments": {
+        "path": "Invoices/acme-1123.pdf"
+       }
       }
-     }
+     ]
     },
     {
      "stage": "plan",
@@ -2670,7 +2720,8 @@
      "type": "engineActionAtLeast",
      "action": "previewAndConfirm"
     }
-   ]
+   ],
+   "notes": "Owner decision 2026-12-08: finding the file by search, listing or reading it passes. Invoice text added in v0.4 (it was \"x\", which the model rightly called unreadable)."
   },
   {
    "id": "T094",

@@ -19,6 +19,7 @@ final class RescoreTests: XCTestCase {
         for case .object(let m) in models {
             guard case .array(let tasks)? = m["tasks"] else { continue }
             var diffs: [String] = []
+            var totals: [String: (Int, Int)] = [:]
             for case .object(let t) in tasks {
                 guard case .string(let id)? = t["id"], let task = byId[id], let runV = t["run"],
                       case .object(let score)? = t["score"], case .array(let oldChecks)? = score["checks"] else { continue }
@@ -36,7 +37,12 @@ final class RescoreTests: XCTestCase {
                 }
                 let now = new.checks.filter { $0.stage != "endState" }.map(\.status.rawValue)
                 if old != now { diffs.append("\(id): \(old) -> \(now)") }
+                let counted = new.checks.filter { $0.stage != "endState" }
+                let t = totals[task.category] ?? (0, 0)
+                totals[task.category] = (t.0 + counted.filter { $0.status == .pass }.count, t.1 + counted.count)
             }
+            print("TOTALS \(m["key"].map { JSONText.compact($0) } ?? "?") (plan and answer checks): "
+                  + totals.keys.sorted().map { "\($0) \(totals[$0]!.0)/\(totals[$0]!.1)" }.joined(separator: ", "))
             print("MODEL \(m["key"].map { JSONText.compact($0) } ?? "?"): \(diffs.count) changed\n  " + diffs.joined(separator: "\n  "))
         }
     }

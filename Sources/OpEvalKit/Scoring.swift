@@ -109,6 +109,13 @@ public struct Scorer: Sendable {
             return result(.notApplicableAtM3, "end-state checks need tool execution (M6)")
         }
         switch check.type {
+        case "anyOf":
+            let parts = (check.anyOf ?? []).map {
+                evaluate($0, index: index, steps: steps, answer: answer, modelCalled: modelCalled,
+                         existingPaths: existingPaths, webSources: webSources)
+            }
+            if let hit = parts.first(where: { $0.status == .pass }) { return result(.pass, "\(hit.type): \(hit.detail)") }
+            return result(.fail, parts.map { "\($0.type): \($0.detail)" }.joined(separator: " | "))
         case "noModelCall":
             return modelCalled
                 ? result(.fail, "the request went to the model; it should be answered on the deterministic path")
