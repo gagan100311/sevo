@@ -28,6 +28,31 @@ internal static class CoreBridge
         [MarshalAs(UnmanagedType.LPUTF8Str)] string toolJson);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_configure([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_start([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_state([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_answer(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string id,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_undo([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int force);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_setting_get([MarshalAs(UnmanagedType.LPUTF8Str)] string key);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_setting_set(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string key,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -40,6 +65,35 @@ internal static class CoreBridge
     public static Reply Submit(string text) => Call(() => op_submit(text));
     public static Reply Recent(int limit = 50) => Call(() => op_recent(limit));
     public static Reply Decide(string stepJson, string toolJson) => Call(() => op_decide(stepJson, toolJson));
+
+    /// Points the core at the files shipped next to OpWin.exe: the builtin skills, and pdfium.dll
+    /// (the core looks for it next to the process's exe, or at OP_PDFIUM_PATH, set here explicitly).
+    public static Reply Configure()
+    {
+        var pdfium = Path.Combine(AppContext.BaseDirectory, "pdfium.dll");
+        if (File.Exists(pdfium) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OP_PDFIUM_PATH")))
+        {
+            Environment.SetEnvironmentVariable("OP_PDFIUM_PATH", pdfium);
+        }
+        return Call(() => op_configure("{\"skills\":" + Quote(Path.Combine(AppContext.BaseDirectory, "skills")) + "}"));
+    }
+
+    /// Starts a request in `folder` (null: the saved task folder). Poll TaskState for progress.
+    public static Reply TaskStart(string text, string? folder = null) =>
+        Call(() => op_task_start("{\"text\":" + Quote(text) + (folder is null ? "" : ",\"folder\":" + Quote(folder)) + "}"));
+
+    private static string Quote(string value) => JsonSerializer.Serialize(value, BridgeJson.Default.String);
+
+    public static Reply TaskState(string id) => Call(() => op_task_state(id));
+
+    /// The user's answer to the card. `byClick` is true for a click on the card's button, false for Enter.
+    public static Reply TaskAnswer(string id, bool approve, bool byClick) =>
+        Call(() => op_task_answer(id, $"{{\"approve\":{(approve ? "true" : "false")},\"by\":\"{(byClick ? "click" : "keypress")}\"}}"));
+
+    public static Reply TaskUndo(string id, bool force = false) => Call(() => op_task_undo(id, force ? 1 : 0));
+
+    public static Reply SettingGet(string key) => Call(() => op_setting_get(key));
+    public static Reply SettingSet(string key, string value) => Call(() => op_setting_set(key, value));
 
     private static Reply Call(Func<IntPtr> function)
     {
@@ -78,4 +132,10 @@ public sealed record TaskItem(string Id, double CreatedAt, string Input, string 
         e.GetProperty("status").GetString() ?? "");
 
     public string When => DateTimeOffset.FromUnixTimeMilliseconds((long)(CreatedAt * 1000)).ToLocalTime().ToString("g");
+}
+
+/// Source-generated JSON for the few strings the shell encodes (trim-safe, no reflection).
+[System.Text.Json.Serialization.JsonSerializable(typeof(string))]
+internal partial class BridgeJson : System.Text.Json.Serialization.JsonSerializerContext
+{
 }

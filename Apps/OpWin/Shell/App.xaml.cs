@@ -26,6 +26,7 @@ public partial class App : Application
         {
             StoreError = open.Error;
         }
+        CoreBridge.Configure();
 
         // Built once and kept hidden, so opening it is a show, not a build.
         _panel = new QuickPanelWindow();

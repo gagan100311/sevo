@@ -19,12 +19,23 @@ let package = Package(
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpSafety", package: "sevo"),
                 .product(name: "OpStorage", package: "sevo"),
+                .product(name: "OpJournal", package: "sevo"),
+                .product(name: "OpTools", package: "sevo"),
+                .product(name: "OpDocuments", package: "sevo"),
+                .product(name: "OpSkills", package: "sevo"),
+                .product(name: "OpInference", package: "sevo"),
+                .product(name: "OpCompute", package: "sevo"),
+                .product(name: "OpAgent", package: "sevo"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(
             name: "OpWinBridgeTests",
-            dependencies: ["OpWinBridge"],
+            dependencies: [
+                "OpWinBridge",
+                .product(name: "OpCore", package: "sevo"),
+                .product(name: "OpInference", package: "sevo"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ]

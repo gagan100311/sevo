@@ -26,7 +26,8 @@ stopped linking after Swift 6.1) and plain Win32.
   SQLite, so OpStorage compiles in the vendored amalgamation (`Sources/CSQLiteVendored`);
   nothing extra ships next to the exe. A `tasks.jsonl` left by bridge 0.1 is imported on
   first open and renamed `tasks.jsonl.imported`.
-- `--self-test [report.json]` checks the core without UI; `--measure-open N`
+- `--self-test [report.json]` checks the core without UI, including three requests that need
+  no model (a calculation, a skill route and reading a PDF through the shipped PDFium); `--measure-open N`
   prints warm-open latency as JSON, same shape as `OpMac --measure-open`.
 
 ## Build
@@ -57,6 +58,23 @@ that the caller frees with `op_string_free`.
 | `op_submit(text)` | the new task |
 | `op_recent(limit)` | tasks, newest first |
 | `op_decide(stepJson, toolJson)` | the safety engine's decision for one plan step |
+| `op_configure(json)` | `{"skills": dir}`: where the builtin skill manifests ship; returns how many |
+| `op_task_start(json)` | `{"text", "folder"?}`: records the task and starts planning it in the task folder (default: the `taskFolder` setting); returns the run's state |
+| `op_task_state(id)` | the run: `phase` (`loadingModel`, `planning`, `confirming`, `done`, `undone`), the confirmation `card` while confirming, the `outcome` (answer, steps, `canUndo`) when done, `undoText` |
+| `op_task_answer(id, json)` | `{"approve": bool, "by": "click" or "keypress"}`. A card with `clickOnly` (Level 3) refuses a keypress |
+| `op_task_undo(id, force)` | puts back what the task changed (files edited since are left unless `force`) |
+| `op_setting_get(key)`, `op_setting_set(key, value)` | the shell's settings: `taskFolder`, `firstRunCompleted` |
+
+### Tasks (bridge 0.3)
+A request runs the same way as on the Mac (`OpAgent.TaskSession`): skill patterns and the
+calculator first, otherwise the planner model; every step goes through the safety engine and
+`StepExecutor`, receipts go to `op.sqlite`, and the journal (`%LOCALAPPDATA%\Sevo\Journal`) backs
+Undo. The C interface is synchronous, so the shell polls `op_task_state` while a run is going.
+The shell only draws the card and reports how the user answered; the gesture rule is checked in
+Swift. `file.trash` moves items to `%LOCALAPPDATA%\Sevo\Trash` (not `%TEMP%`, which Storage Sense
+may empty before an Undo); the Recycle Bin is a follow-up. The builtin skills ship in `skills\`
+and PDFium (`pdf.readText`) as `pdfium.dll`, next to the exe. Bridge 0.3 has no model runtime
+yet, so requests that need the planner say "No model is installed"; llama.cpp comes next.
 
 ## Not yet
 - One frosted plate instead of the Mac's separate glass pill and list: a WinUI

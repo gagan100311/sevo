@@ -33,6 +33,18 @@ try {
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item (Join-Path $bin "OpWinBridge.dll") $stage -Force
+$repo = Split-Path -Parent (Split-Path -Parent $root)
+
+# PDFium (pdf.readText) is loaded at run time from next to the exe: the pinned build, checked
+# against its SHA-256 by fetch_pdfium.py. ARM64 has no pinned build yet; pdf.readText then says so.
+if ($Arch -eq "x64") {
+    $pdfium = Join-Path $repo "vendor\pdfium\win-x64\pdfium.dll"
+    if (-not (Test-Path $pdfium)) {
+        python -I (Join-Path $repo "scripts\fetch_pdfium.py") win-x64
+        if ($LASTEXITCODE -ne 0) { throw "fetching PDFium failed" }
+    }
+    Copy-Item $pdfium $stage -Force
+}
 
 # Ship only the Swift runtime DLLs OpWinBridge.dll actually loads (directly or
 # transitively), found next to swiftCore.dll on PATH. Not XCTest, Testing etc.
@@ -111,8 +123,12 @@ if ($LASTEXITCODE -ne 0) {
         ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName }
     throw "dotnet build/publish failed"
 }
+# The builtin skill manifests (deterministic routes for files, PDFs) ship in skills\ next to the exe.
+$skills = Join-Path $out "skills"
+New-Item -ItemType Directory -Force $skills | Out-Null
+Copy-Item (Join-Path $repo "skills\builtin\*.json") $skills -Force
+
 # Licence texts ship next to the exe; the About and Acknowledgements window reads them.
-$repo = Split-Path -Parent (Split-Path -Parent $root)
 foreach ($name in "THIRD_PARTY_NOTICES.md", "LICENSE") {
     $file = Join-Path $repo $name
     if (Test-Path $file) { Copy-Item $file $out -Force } else { Write-Warning "$name not found at the repo root" }

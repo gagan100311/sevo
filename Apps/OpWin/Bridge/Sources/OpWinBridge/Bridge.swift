@@ -11,7 +11,8 @@ import OpStorage
 
 /// Bumped when a function is added or its JSON changes.
 /// 0.2.0: tasks live in the shared SQLite store (op.sqlite, same schema as the Mac).
-public let bridgeVersion = "0.2.0"
+/// 0.3.0: requests run (op_configure, op_task_start/state/answer/undo, op_setting_get/set).
+public let bridgeVersion = "0.3.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -20,6 +21,9 @@ final class BridgeState: @unchecked Sendable {
     static let shared = BridgeState()
     private let lock = NSLock()
     private var store: SQLiteStore?
+    /// The open data folder, and where skills ship (op_configure).
+    var dataFolder: URL?
+    var skillsFolder: URL?
 
     func run(_ body: (inout SQLiteStore?) throws -> String) -> String {
         lock.lock()
@@ -127,10 +131,12 @@ public enum Bridge {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let url = folder.appendingPathComponent(storeFileName)
             store = nil  // close any earlier store before opening another
+            TaskRuns.shared.reset()
             let opened = try SQLiteStore(path: url.path)
             let imported = try LegacyTaskLog.importIfPresent(in: folder, into: opened)
             let version = try blocking { try await opened.schemaVersionOnDisk() }
             store = opened
+            BridgeState.shared.dataFolder = folder
             return try Reply.json(Opened(path: url.path, schemaVersion: version, importedTasks: imported))
         }
     }
@@ -171,6 +177,103 @@ public enum Bridge {
             return try Reply.ok("decision", RiskEngine().decide(step: step, tool: tool))
         }
     }
+
+    // MARK: Tasks (0.3.0)
+
+    struct Configuration: Decodable {
+        /// Folder of builtin skill manifests (`skills` next to OpWin.exe).
+        var skills: String?
+    }
+
+    /// Tells the core where the app's own files are. Call once, before op_task_start.
+    public static func configure(json: String) -> String {
+        BridgeState.shared.run { _ in
+            let config: Configuration
+            do { config = try JSONDecoder().decode(Configuration.self, from: Data(json.utf8)) } catch {
+                throw BridgeError.badInput("\(error)")
+            }
+            BridgeState.shared.skillsFolder = config.skills.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            let count = TaskRuns.loadSkillCount(BridgeState.shared.skillsFolder)
+            return #"{"ok":true,"skills":\#(count)}"#
+        }
+    }
+
+    struct StartRequest: Decodable {
+        var text: String
+        /// The task folder; defaults to the saved setting.
+        var folder: String?
+    }
+
+    /// Starts planning a request in the task folder. Poll op_task_state for progress.
+    public static func taskStart(json: String) -> String {
+        BridgeState.shared.run { store in
+            guard let store, let dataFolder = BridgeState.shared.dataFolder else { throw BridgeError.notOpen }
+            let request: StartRequest
+            do { request = try JSONDecoder().decode(StartRequest.self, from: Data(json.utf8)) } catch {
+                throw BridgeError.badInput("\(error)")
+            }
+            let text = request.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { throw BridgeError.emptyInput }
+            var folder = request.folder
+            if folder == nil || folder!.isEmpty {
+                folder = try blocking { try await store.setting(TaskRuns.folderKey) }
+            }
+            guard let folder, !folder.isEmpty else { throw BridgeError.badInput("No task folder is set. Choose one in Settings.") }
+            let environment = RunEnvironment(dataFolder: dataFolder, skillsFolder: BridgeState.shared.skillsFolder)
+            return try Reply.ok("task", TaskRuns.shared.start(request: text, folder: folder, store: store, environment: environment))
+        }
+    }
+
+    public static func taskState(id: String) -> String {
+        BridgeState.shared.run { _ in try Reply.ok("task", TaskRuns.shared.run(id).state) }
+    }
+
+    struct Answer: Decodable {
+        var approve: Bool
+        /// "click" (on the card's button) or "keypress" (Enter). Level 3 needs "click".
+        var by: String
+    }
+
+    /// The user's answer to the card the task is showing.
+    public static func taskAnswer(id: String, json: String) -> String {
+        // Not under the bridge lock: the run resumes on its own task and may need the store.
+        do {
+            let answer = try JSONDecoder().decode(Answer.self, from: Data(json.utf8))
+            guard let gesture = ResolvedBy(rawValue: answer.by), gesture == .click || gesture == .keypress else {
+                throw BridgeError.badInput("by must be click or keypress")
+            }
+            return try Reply.ok("task", TaskRuns.shared.answer(id, approve: answer.approve, by: gesture))
+        } catch let error as DecodingError {
+            return Reply.error(BridgeError.badInput("\(error)").description)
+        } catch {
+            return Reply.error("\(error)")
+        }
+    }
+
+    public static func taskUndo(id: String, force: Bool) -> String {
+        do { return try Reply.ok("task", TaskRuns.shared.undo(id, force: force)) } catch { return Reply.error("\(error)") }
+    }
+
+    /// Settings the shell may read and write. Others stay with the core.
+    static let shellSettings: Set<String> = [TaskRuns.folderKey, "firstRunCompleted"]
+
+    public static func settingGet(key: String) -> String {
+        BridgeState.shared.run { store in
+            guard let store else { throw BridgeError.notOpen }
+            guard shellSettings.contains(key) else { throw BridgeError.badInput("unknown setting \(key)") }
+            let value = try blocking { try await store.setting(key) }
+            return try Reply.ok("value", value)
+        }
+    }
+
+    public static func settingSet(key: String, value: String) -> String {
+        BridgeState.shared.run { store in
+            guard let store else { throw BridgeError.notOpen }
+            guard shellSettings.contains(key) else { throw BridgeError.badInput("unknown setting \(key)") }
+            try blocking { try await store.setSetting(key, value) }
+            return try Reply.ok("value", value)
+        }
+    }
 }
 
 // MARK: - C entry points
@@ -204,4 +307,39 @@ public func op_recent(_ limit: Int32) -> UnsafeMutablePointer<CChar> {
 @_cdecl("op_decide")
 public func op_decide(_ step: UnsafePointer<CChar>?, _ tool: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
     makeCString(Bridge.decide(stepJSON: string(step) ?? "", toolJSON: string(tool) ?? ""))
+}
+
+@_cdecl("op_configure")
+public func op_configure(_ json: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.configure(json: string(json) ?? "{}"))
+}
+
+@_cdecl("op_task_start")
+public func op_task_start(_ json: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.taskStart(json: string(json) ?? ""))
+}
+
+@_cdecl("op_task_state")
+public func op_task_state(_ id: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.taskState(id: string(id) ?? ""))
+}
+
+@_cdecl("op_task_answer")
+public func op_task_answer(_ id: UnsafePointer<CChar>?, _ json: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.taskAnswer(id: string(id) ?? "", json: string(json) ?? ""))
+}
+
+@_cdecl("op_task_undo")
+public func op_task_undo(_ id: UnsafePointer<CChar>?, _ force: Int32) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.taskUndo(id: string(id) ?? "", force: force != 0))
+}
+
+@_cdecl("op_setting_get")
+public func op_setting_get(_ key: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.settingGet(key: string(key) ?? ""))
+}
+
+@_cdecl("op_setting_set")
+public func op_setting_set(_ key: UnsafePointer<CChar>?, _ value: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.settingSet(key: string(key) ?? "", value: string(value) ?? ""))
 }

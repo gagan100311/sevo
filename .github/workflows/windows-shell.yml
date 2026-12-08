@@ -10,16 +10,17 @@ on:
       - "Apps/OpWin/**"
       - "Package.swift"
       - "Sources/CSQLiteVendored/**"
+      - "skills/builtin/**"
       - ".github/workflows/windows-shell.yml"
   push:
     branches: [main]
     paths:
       - "Apps/OpWin/**"
       - "Package.swift"
-      - "Sources/OpCore/**"
-      - "Sources/OpSafety/**"
-      - "Sources/OpStorage/**"
-      - "Sources/CSQLiteVendored/**"
+      # The bridge links most of the core now (tasks, tools, PDF engine, planner).
+      - "Sources/**"
+      - "skills/builtin/**"
+      - "scripts/fetch_pdfium.py"
       - ".github/workflows/windows-shell.yml"
 
 permissions:
@@ -50,6 +51,11 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Apps/OpWin/**/*.csproj', 'Apps/OpWin/**/packages.lock.json') }}
           restore-keys: nuget-${{ runner.os }}-
+      - name: Cached PDFium build
+        uses: actions/cache@v4
+        with:
+          path: vendor/pdfium
+          key: pdfium-win-x64-${{ hashFiles('scripts/fetch_pdfium.py') }}
       - name: Build the Swift bridge and the WinUI 3 shell (runs bridge tests)
         shell: pwsh
         run: Apps/OpWin/scripts/build.ps1 -Configuration Release -Arch x64
