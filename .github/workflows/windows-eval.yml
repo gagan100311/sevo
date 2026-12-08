@@ -5,6 +5,11 @@ name: Windows eval
 # the tasks are split over parallel shards and merged into one report). Run by hand:
 # Actions > Windows eval > Run workflow. The report is kept as an artifact and printed in the log.
 on:
+  # TEMPORARY (remove before merging PR 47): run once from the branch, since workflow_dispatch
+  # works only for workflows already on main.
+  push:
+    branches: [claude/project-thread-gp3x76]
+    paths: [".github/workflows/windows-eval.yml"]
   workflow_dispatch:
     inputs:
       shards:
@@ -28,7 +33,7 @@ jobs:
     steps:
       - id: shards
         env:
-          SHARDS: ${{ inputs.shards }}
+          SHARDS: ${{ inputs.shards || '6' }}
         run: |
           n=$(( SHARDS > 0 && SHARDS <= 20 ? SHARDS : 6 ))
           echo "list=$(python3 -c "import json; print(json.dumps(list(range($n))))")" >> "$GITHUB_OUTPUT"
@@ -63,11 +68,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}\..\models
-          key: eval-model-${{ inputs.model }}-${{ hashFiles('sevo/catalogue/models.v0.json') }}
+          key: eval-model-${{ inputs.model || 'qwen3.5-4b-q4km' }}-${{ hashFiles('sevo/catalogue/models.v0.json') }}
       - name: Download the model (pinned revision, SHA-256 checked)
         shell: pwsh
         env:
-          MODEL: ${{ inputs.model }}
+          MODEL: ${{ inputs.model || 'qwen3.5-4b-q4km' }}
         run: python -I sevo/scripts/fetch_eval_model.py $env:MODEL $env:OP_MODELS_DIR
       - name: Build op-eval
         shell: pwsh
