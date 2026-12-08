@@ -320,13 +320,18 @@ case "report":
     #else
     let runtimesLine = "Runtime: llama.cpp \(versions["llama.cpp"] ?? "?") " + Machine.llamaBuild
     #endif
-    let setup = [
-        Machine.summary(m),
-        runtimesLine,
-        "Models: " + scored.map { "\($0.runtime) `\($0.repo)`" + ($0.file.map { " `\($0)`" } ?? "") + " @ `\($0.commit.prefix(12))`" }.joined(separator: "; "),
-        "Repository: `\(commit.prefix(12))`\(dirty ? " plus uncommitted changes" : "") on `\(git(["rev-parse", "--abbrev-ref", "HEAD"]))`; origin heuristic \(OriginHeuristic.version); max tokens \(runs.first?.maxTokens ?? maxTokens); greedy decoding, thinking off",
-        "Tasks: \(suite.tasks.count) (" + Report.categories.map { "\($0) \(Int(taskCounts[$0] ?? 0))" }.joined(separator: ", ") + "); tools registered: \(suite.toolOrder.count) (conformance/tools.v0.json + evals/tools.planned.v0.json)",
-    ]
+    // Built line by line: one big literal is too slow for the type checker (Swift on Windows gave up).
+    let modelsLine: String = "Models: " + scored.map { (r: ScoredModel) -> String in
+        let file: String = r.file.map { " `\($0)`" } ?? ""
+        return "\(r.runtime) `\(r.repo)`\(file) @ `\(r.commit.prefix(12))`"
+    }.joined(separator: "; ")
+    let branch: String = git(["rev-parse", "--abbrev-ref", "HEAD"])
+    let dirtyNote: String = dirty ? " plus uncommitted changes" : ""
+    let tokens: Int = runs.first?.maxTokens ?? maxTokens
+    let repoLine: String = "Repository: `\(commit.prefix(12))`\(dirtyNote) on `\(branch)`; origin heuristic \(OriginHeuristic.version); max tokens \(tokens); greedy decoding, thinking off"
+    let categoryCounts: String = Report.categories.map { (c: String) -> String in "\(c) \(Int(taskCounts[c] ?? 0))" }.joined(separator: ", ")
+    let tasksLine: String = "Tasks: \(suite.tasks.count) (\(categoryCounts)); tools registered: \(suite.toolOrder.count) (conformance/tools.v0.json + evals/tools.planned.v0.json)"
+    let setup: [String] = [Machine.summary(m), runtimesLine, modelsLine, repoLine, tasksLine]
     let notes = option("--notes").flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
     let title = option("--title") ?? "M3 eval baseline, \(String(iso8601().prefix(10)))"
     let md = MarkdownReport.render(title: title, setup: setup, models: scored, suite: suite, notes: notes)

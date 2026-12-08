@@ -6,7 +6,7 @@ name: Windows eval
 # Actions > Windows eval > Run workflow. The report is kept as an artifact and printed in the log.
 on:
   # TEMPORARY (remove before merging PR 47): run once from the branch, since workflow_dispatch
-  # works only for workflows already on main.
+  # works only for workflows already on main. (run 2)
   push:
     branches: [claude/project-thread-gp3x76]
     paths: [".github/workflows/windows-eval.yml"]
