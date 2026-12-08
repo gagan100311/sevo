@@ -1,5 +1,6 @@
 import Foundation
 import OpCore
+import OpNetwork
 import OpSafety
 import OpStorage
 
@@ -12,7 +13,8 @@ import OpStorage
 /// Bumped when a function is added or its JSON changes.
 /// 0.2.0: tasks live in the shared SQLite store (op.sqlite, same schema as the Mac).
 /// 0.3.0: requests run (op_configure, op_task_start/state/answer/undo, op_setting_get/set).
-public let bridgeVersion = "0.3.0"
+/// 0.4.0: the planner model through llama.cpp on Windows (op_models, op_runtime_check).
+public let bridgeVersion = "0.4.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -183,6 +185,8 @@ public enum Bridge {
     struct Configuration: Decodable {
         /// Folder of builtin skill manifests (`skills` next to OpWin.exe).
         var skills: String?
+        /// The model catalogue (`models.v0.json` next to OpWin.exe).
+        var catalogue: String?
     }
 
     /// Tells the core where the app's own files are. Call once, before op_task_start.
@@ -194,7 +198,14 @@ public enum Bridge {
             }
             BridgeState.shared.skillsFolder = config.skills.map { URL(fileURLWithPath: $0, isDirectory: true) }
             let count = TaskRuns.loadSkillCount(BridgeState.shared.skillsFolder)
-            return #"{"ok":true,"skills":\#(count)}"#
+            var catalogueError: String?
+            if let path = config.catalogue {
+                do { ModelHost.shared.catalogue = try ModelCatalogue.load(from: URL(fileURLWithPath: path)) } catch {
+                    catalogueError = "Could not read the model catalogue: \(error)"
+                }
+            }
+            struct Configured: Encodable { let ok = true; let skills: Int; let models: Int; let catalogueError: String? }
+            return try Reply.json(Configured(skills: count, models: ModelHost.shared.windowsModels.count, catalogueError: catalogueError))
         }
     }
 
@@ -252,6 +263,51 @@ public enum Bridge {
 
     public static func taskUndo(id: String, force: Bool) -> String {
         do { return try Reply.ok("task", TaskRuns.shared.undo(id, force: force)) } catch { return Reply.error("\(error)") }
+    }
+
+    // MARK: Models (0.4.0)
+
+    struct ModelEntry: Encodable {
+        let id: String
+        let name: String
+        let licence: String
+        let licenceURL: String
+        /// huggingface.co/<repo> at <revision>
+        let source: String
+        let bytes: Int64
+        let isDefault: Bool
+        let installed: Bool
+    }
+
+    struct ModelList: Encodable {
+        let ok = true
+        let models: [ModelEntry]
+        /// The model a request would use now (nil: none installed).
+        let active: String?
+        let loaded: Bool
+        let folder: String?
+    }
+
+    /// The catalogue's Windows (llama.cpp) models and whether each is downloaded.
+    public static func models() -> String {
+        BridgeState.shared.run { _ in
+            let host = ModelHost.shared
+            let data = BridgeState.shared.dataFolder
+            let root = data.map(ModelHost.modelsFolder)
+            let entries = host.windowsModels.map { m in
+                ModelEntry(id: m.id, name: m.name, licence: m.licence, licenceURL: m.licenceURL,
+                           source: "huggingface.co/\(m.repo) at \(m.revision.prefix(12))", bytes: m.totalBytes,
+                           isDefault: m.id == host.defaultModel?.id,
+                           installed: root.map { ModelCatalogue.isInstalled(m, in: $0) } ?? false)
+            }
+            return try Reply.json(ModelList(models: entries, active: data.flatMap { host.installedModel(data: $0)?.id },
+                                            loaded: host.isLoaded, folder: root?.path))
+        }
+    }
+
+    /// Loads llama.cpp's backends without a model (the self-test proves the shipped DLLs work).
+    public static func runtimeCheck() -> String {
+        BridgeState.shared.run { _ in try Reply.ok("runtime", ModelHost.runtimeCheck()) }
     }
 
     /// Settings the shell may read and write. Others stay with the core.
@@ -342,4 +398,14 @@ public func op_setting_get(_ key: UnsafePointer<CChar>?) -> UnsafeMutablePointer
 @_cdecl("op_setting_set")
 public func op_setting_set(_ key: UnsafePointer<CChar>?, _ value: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
     makeCString(Bridge.settingSet(key: string(key) ?? "", value: string(value) ?? ""))
+}
+
+@_cdecl("op_models")
+public func op_models() -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.models())
+}
+
+@_cdecl("op_runtime_check")
+public func op_runtime_check() -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.runtimeCheck())
 }

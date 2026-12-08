@@ -58,12 +58,14 @@ that the caller frees with `op_string_free`.
 | `op_submit(text)` | the new task |
 | `op_recent(limit)` | tasks, newest first |
 | `op_decide(stepJson, toolJson)` | the safety engine's decision for one plan step |
-| `op_configure(json)` | `{"skills": dir}`: where the builtin skill manifests ship; returns how many |
+| `op_configure(json)` | `{"skills": dir, "catalogue": file}`: where the builtin skill manifests and the model catalogue ship; returns how many of each |
 | `op_task_start(json)` | `{"text", "folder"?}`: records the task and starts planning it in the task folder (default: the `taskFolder` setting); returns the run's state |
 | `op_task_state(id)` | the run: `phase` (`loadingModel`, `planning`, `confirming`, `done`, `undone`), the confirmation `card` while confirming, the `outcome` (answer, steps, `canUndo`) when done, `undoText` |
 | `op_task_answer(id, json)` | `{"approve": bool, "by": "click" or "keypress"}`. A card with `clickOnly` (Level 3) refuses a keypress |
 | `op_task_undo(id, force)` | puts back what the task changed (files edited since are left unless `force`) |
 | `op_setting_get(key)`, `op_setting_set(key, value)` | the shell's settings: `taskFolder`, `firstRunCompleted` |
+| `op_models()` | the catalogue's llama.cpp models: size, licence, source, `installed`, `isDefault`; `active` is the one a request would use |
+| `op_runtime_check()` | loads llama.cpp's backends without a model: devices, `gpu`, `ok` (a CPU backend is enough) |
 
 ### Tasks (bridge 0.3)
 A request runs the same way as on the Mac (`OpAgent.TaskSession`): skill patterns and the
@@ -73,8 +75,20 @@ Undo. The C interface is synchronous, so the shell polls `op_task_state` while a
 The shell only draws the card and reports how the user answered; the gesture rule is checked in
 Swift. `file.trash` moves items to `%LOCALAPPDATA%\Sevo\Trash` (not `%TEMP%`, which Storage Sense
 may empty before an Undo); the Recycle Bin is a follow-up. The builtin skills ship in `skills\`
-and PDFium (`pdf.readText`) as `pdfium.dll`, next to the exe. Bridge 0.3 has no model runtime
-yet, so requests that need the planner say "No model is installed"; llama.cpp comes next.
+and PDFium (`pdf.readText`) as `pdfium.dll`, next to the exe. 
+
+### The planner model (bridge 0.4)
+Windows runs the planner through **llama.cpp**, the same release (`b13024`) the Mac uses, from
+its official `win-vulkan-x64` build: `llama.dll`, `ggml.dll`, `ggml-base.dll`, one CPU backend per
+instruction set (ggml picks the best for the processor at run time), the Vulkan GPU backend
+(used when a Vulkan driver is installed, which current AMD, Intel and NVIDIA drivers include) and
+`libomp.dll`. `scripts/fetch_llama_windows.py` downloads it with pinned SHA-256s, takes the headers
+from the same release's xcframework, and makes the import libraries the Swift linker needs from
+the DLLs' export tables (`llvm-lib`, `llvm-dlltool` or Visual Studio's `lib.exe`). `build.ps1` runs
+it when `vendor\llama\win-x64` is missing. MLX is Mac-only, so Windows uses the catalogue's GGUF
+models (`models.v0.json` ships next to the exe); the first GGUF entry, Qwen3.5-4B Q4_K_M, is the
+default. `ModelHost` loads it on the first request that needs it and unloads it after 10 minutes,
+like the Mac. Models live in `%LOCALAPPDATA%\Sevo\Models\<id>\`, the Mac's layout.
 
 ## Not yet
 - One frosted plate instead of the Mac's separate glass pill and list: a WinUI

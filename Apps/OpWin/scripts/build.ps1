@@ -17,6 +17,19 @@ $out = Join-Path $root "out\$Arch"
 $stage = Join-Path $root "out\bridge-$Arch"
 $swiftConfig = $Configuration.ToLower()
 
+$repo = Split-Path -Parent (Split-Path -Parent $root)
+
+# llama.cpp (the planner's runtime): the official Windows build of the release the Mac uses, with
+# import libraries for the Swift linker. Fetched once into vendor\llama\win-x64 (SHA-256 pinned).
+$llama = Join-Path $repo "vendor\llama\win-x64"
+if ($Arch -ne "x64") { throw "llama.cpp is pinned for x64 only so far" }
+if (-not (Test-Path (Join-Path $llama "lib\llama.lib"))) {
+    python -I (Join-Path $repo "scripts\fetch_llama_windows.py")
+    if ($LASTEXITCODE -ne 0) { throw "fetching llama.cpp failed" }
+}
+# Bridge tests load OpWinBridge.dll, which imports llama.dll.
+$env:Path = (Join-Path $llama "bin") + ";" + $env:Path
+
 Push-Location $bridge
 try {
     swift build -c $swiftConfig
@@ -33,7 +46,8 @@ try {
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item (Join-Path $bin "OpWinBridge.dll") $stage -Force
-$repo = Split-Path -Parent (Split-Path -Parent $root)
+# llama.dll, ggml*.dll (CPU backends for each instruction set, Vulkan) and libomp.dll.
+Copy-Item (Join-Path $llama "bin\*.dll") $stage -Force
 
 # PDFium (pdf.readText) is loaded at run time from next to the exe: the pinned build, checked
 # against its SHA-256 by fetch_pdfium.py. ARM64 has no pinned build yet; pdf.readText then says so.
@@ -127,6 +141,9 @@ if ($LASTEXITCODE -ne 0) {
 $skills = Join-Path $out "skills"
 New-Item -ItemType Directory -Force $skills | Out-Null
 Copy-Item (Join-Path $repo "skills\builtin\*.json") $skills -Force
+
+# The model catalogue (pinned files, sizes, SHA-256) for the downloader and ModelHost.
+Copy-Item (Join-Path $repo "catalogue\models.v0.json") $out -Force
 
 # Licence texts ship next to the exe; the About and Acknowledgements window reads them.
 foreach ($name in "THIRD_PARTY_NOTICES.md", "LICENSE") {

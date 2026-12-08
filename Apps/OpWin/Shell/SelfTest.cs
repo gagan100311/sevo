@@ -73,6 +73,15 @@ internal static class SelfTest
             var skills = configured.Ok ? configured["skills"].GetInt32() : 0;
             Check("builtinSkills", skills >= 3, configured.Ok ? $"{skills} skill manifests" : configured.Error ?? "");
 
+            var models = configured.Ok ? configured["models"].GetInt32() : 0;
+            Check("modelCatalogue", models >= 1, configured.Ok ? $"{models} llama.cpp models" : configured.Error ?? "");
+
+            // llama.cpp: llama.dll, ggml and its backends load from next to the exe. CI runners have no
+            // GPU, so this passes on a CPU backend; "gpu" says whether Vulkan initialised.
+            var runtime = CoreBridge.RuntimeCheck();
+            var runtimeOk = runtime.Ok && runtime["runtime"].GetProperty("ok").GetBoolean();
+            Check("llamaRuntime", runtimeOk, runtime.Ok ? runtime["runtime"].ToString() : runtime.Error ?? "");
+
             var work = Path.Combine(Path.GetTempPath(), $"opwin-selftest-work-{Guid.NewGuid():N}");
             Directory.CreateDirectory(Path.Combine(work, "Archive"));
             File.WriteAllText(Path.Combine(work, "Archive", "old.txt"), "old");

@@ -2,11 +2,27 @@ import Foundation
 import OpCore
 import llama
 
-/// Checks that llama.cpp works in the current process without a model: llama.framework
-/// loads, its backends register, and a GPU (Metal) backend initialises.
-/// The packaged app runs this from `OpMac --check-runtimes` to prove the bundle is complete.
+/// The Windows build keeps each backend in its own DLL (ggml-cpu-<instruction set>.dll,
+/// ggml-vulkan.dll) and registers none until asked: load them from next to the exe. ggml picks
+/// the best CPU variant for this processor, and skips Vulkan when no Vulkan driver is installed.
+/// The Mac's xcframework links its backends in, so there is nothing to load.
+public enum LlamaBackends {
+    private static let once: Void = {
+        #if os(Windows)
+        ggml_backend_load_all()
+        #endif
+    }()
+
+    public static func load() { _ = once }
+}
+
+/// Checks that llama.cpp works in the current process without a model: the library
+/// loads, its backends register, and (on the Mac) a GPU backend initialises. Windows passes with
+/// a CPU backend alone, since many PCs (and CI runners) have no usable GPU; `gpu` says whether one is ready.
+/// The packaged apps run this (`OpMac --check-runtimes`, `OpWin --self-test`) to prove the bundle is complete.
 public enum LlamaRuntimeCheck {
     public static func run() -> OpCore.JSONValue {
+        LlamaBackends.load()
         llama_backend_init()
         var devices: [OpCore.JSONValue] = []
         var gpuReady = false
@@ -29,10 +45,16 @@ public enum LlamaRuntimeCheck {
                 "initialised": .bool(initialised),
             ]))
         }
+        #if os(Windows)
+        let ok = !devices.isEmpty
+        #else
+        let ok = gpuReady
+        #endif
         return .object([
             "runtime": .string("llama.cpp"),
             "devices": .array(devices),
-            "ok": .bool(gpuReady),
+            "gpu": .bool(gpuReady),
+            "ok": .bool(ok),
         ])
     }
 }

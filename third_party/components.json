@@ -7,6 +7,7 @@
     "BSD-3-Clause",
     "Apache-2.0",
     "Apache-2.0 WITH Swift-exception",
+    "Apache-2.0 WITH LLVM-exception",
     "MPL-2.0",
     "Zlib",
     "curl",
@@ -336,14 +337,15 @@
     },
     {
       "id": "llama-cpp",
-      "name": "llama.cpp and ggml (llama.xcframework)",
+      "name": "llama.cpp and ggml",
       "version": "b13024",
       "licence": "MIT",
       "copyright": "Copyright (c) 2023-2026 The ggml authors",
       "homepage": "https://github.com/ggml-org/llama.cpp",
-      "usedBy": "Providers/OpInferenceLlama (official prebuilt xcframework: libllama, ggml, mtmd); llama.framework embedded in Apps/OpMac and re-signed with the app identity",
+      "usedBy": "Providers/OpInferenceLlama. Mac: official prebuilt xcframework (libllama, ggml, mtmd), llama.framework embedded in Apps/OpMac and re-signed with the app identity. Windows: official prebuilt win-vulkan-x64 build of the same tag (llama.dll, ggml.dll, ggml-base.dll, the CPU backends and ggml-vulkan.dll), fetched with pinned SHA-256s by scripts/fetch_llama_windows.py and copied next to OpWin.exe by build.ps1",
       "shipsIn": [
-        "mac-app"
+        "mac-app",
+        "windows-app"
       ],
       "licenceFile": "llama-cpp.txt",
       "match": {
@@ -375,9 +377,24 @@
       "homepage": "https://github.com/Mozilla-Ocho/llamafile",
       "usedBy": "ggml CPU backend",
       "shipsIn": [
-        "mac-app"
+        "mac-app",
+        "windows-app"
       ],
       "licenceFile": "llamafile-sgemm.txt",
+      "vendoredIn": "llama-cpp"
+    },
+    {
+      "id": "llvm-openmp",
+      "name": "LLVM OpenMP runtime (libomp.dll, with the llama.cpp Windows build)",
+      "version": "see llama.cpp b13024",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "copyright": "Copyright (c) LLVM Project contributors",
+      "homepage": "https://openmp.llvm.org",
+      "usedBy": "ggml CPU backends on Windows (threading); shipped in the official llama.cpp Windows build",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "llvm-openmp.txt",
       "vendoredIn": "llama-cpp"
     },
     {

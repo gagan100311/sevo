@@ -30,7 +30,7 @@ final class TaskRunTests: XCTestCase {
     }
 
     override func tearDown() {
-        TaskRuns.shared.providerFactory = { nil }
+        TaskRuns.shared.providerFactory = { _ in nil }
         try? FileManager.default.removeItem(atPath: (data as NSString).deletingLastPathComponent)
     }
 
@@ -40,7 +40,7 @@ final class TaskRunTests: XCTestCase {
 
     private func plan(_ replies: String...) {
         let planner = ScriptedPlanner(replies)
-        TaskRuns.shared.providerFactory = { planner }
+        TaskRuns.shared.providerFactory = { _ in planner }
     }
 
     private func start(_ text: String) throws -> String {

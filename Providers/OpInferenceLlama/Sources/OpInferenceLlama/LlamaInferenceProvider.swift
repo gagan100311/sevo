@@ -57,6 +57,7 @@ public final class LlamaInferenceProvider: InferenceProvider, @unchecked Sendabl
         if ProcessInfo.processInfo.environment["OP_INFER_DEBUG"] == nil {
             llama_log_set({ _, _, _ in }, nil)
         }
+        LlamaBackends.load()
         llama_backend_init()
     }()
 

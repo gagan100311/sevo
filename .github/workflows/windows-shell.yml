@@ -11,6 +11,9 @@ on:
       - "Package.swift"
       - "Sources/CSQLiteVendored/**"
       - "skills/builtin/**"
+      - "catalogue/**"
+      - "Providers/OpInferenceLlama/**"
+      - "scripts/fetch_llama_windows.py"
       - ".github/workflows/windows-shell.yml"
   push:
     branches: [main]
@@ -21,6 +24,9 @@ on:
       - "Sources/**"
       - "skills/builtin/**"
       - "scripts/fetch_pdfium.py"
+      - "scripts/fetch_llama_windows.py"
+      - "catalogue/**"
+      - "Providers/OpInferenceLlama/**"
       - ".github/workflows/windows-shell.yml"
 
 permissions:
@@ -56,6 +62,11 @@ jobs:
         with:
           path: vendor/pdfium
           key: pdfium-win-x64-${{ hashFiles('scripts/fetch_pdfium.py') }}
+      - name: Cached llama.cpp Windows build (headers, DLLs, import libraries)
+        uses: actions/cache@v4
+        with:
+          path: vendor/llama
+          key: llama-win-x64-${{ hashFiles('scripts/fetch_llama_windows.py') }}
       - name: Build the Swift bridge and the WinUI 3 shell (runs bridge tests)
         shell: pwsh
         run: Apps/OpWin/scripts/build.ps1 -Configuration Release -Arch x64

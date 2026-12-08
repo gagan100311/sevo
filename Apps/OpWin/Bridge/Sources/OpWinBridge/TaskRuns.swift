@@ -30,9 +30,9 @@ struct RunEnvironment: Sendable {
     var trashFolder: URL { dataFolder.appendingPathComponent("Trash", isDirectory: true) }
 }
 
-/// Loads the planner model when a request needs one. Bridge 0.3 has none (llama.cpp on Windows
-/// arrives next); tests install a scripted planner.
-typealias ProviderFactory = @Sendable () async throws -> (any InferenceProvider)?
+/// Loads the planner model when a request needs one: by default the installed llama.cpp model
+/// (ModelHost); tests install a scripted planner. nil means no model is installed.
+typealias ProviderFactory = @Sendable (RunEnvironment) async throws -> (any InferenceProvider)?
 
 /// What the shell renders for one run. Field names are the JSON the shell reads.
 struct RunState: Encodable, Sendable {
@@ -188,7 +188,7 @@ final class TaskRuns: @unchecked Sendable {
     private var runs: [String: TaskRun] = [:]
     private var journal: Journal?
     private var journalRoot: String?
-    var providerFactory: ProviderFactory = { nil }
+    var providerFactory: ProviderFactory = { env in try ModelHost.shared.provider(data: env.dataFolder) }
 
     func run(_ id: String) throws -> TaskRun {
         guard let run = lock.withLock({ runs[id] }) else { throw TaskRunError.unknownTask(id) }
@@ -231,8 +231,8 @@ final class TaskRuns: @unchecked Sendable {
                              environment: RunEnvironment, factory: ProviderFactory) async -> TaskOutcome {
         var provider: (any InferenceProvider)?
         if ComputeRouter(today: .today()).answer(request) == nil {
-            run.update { $0.phase = .loadingModel }
-            do { provider = try await factory() } catch {
+            if !ModelHost.shared.isLoaded { run.update { $0.phase = .loadingModel } }
+            do { provider = try await factory(environment) } catch {
                 return TaskOutcome(error: "The model could not be loaded: \(error)")
             }
         }

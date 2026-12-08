@@ -53,6 +53,12 @@ internal static class CoreBridge
         [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_models();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_runtime_check();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -75,8 +81,15 @@ internal static class CoreBridge
         {
             Environment.SetEnvironmentVariable("OP_PDFIUM_PATH", pdfium);
         }
-        return Call(() => op_configure("{\"skills\":" + Quote(Path.Combine(AppContext.BaseDirectory, "skills")) + "}"));
+        return Call(() => op_configure("{\"skills\":" + Quote(Path.Combine(AppContext.BaseDirectory, "skills"))
+            + ",\"catalogue\":" + Quote(Path.Combine(AppContext.BaseDirectory, "models.v0.json")) + "}"));
     }
+
+    /// The Windows (llama.cpp) models in the catalogue, whether each is downloaded, and the active one.
+    public static Reply Models() => Call(op_models);
+
+    /// llama.cpp's backends load from next to the exe (CPU always; Vulkan when a driver is installed).
+    public static Reply RuntimeCheck() => Call(op_runtime_check);
 
     /// Starts a request in `folder` (null: the saved task folder). Poll TaskState for progress.
     public static Reply TaskStart(string text, string? folder = null) =>
