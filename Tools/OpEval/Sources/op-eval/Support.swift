@@ -26,10 +26,11 @@ enum Memory {
         return (rss, Double(info.ledger_phys_footprint_peak) / 1_048_576, Double(info.phys_footprint) / 1_048_576)
         #elseif os(Windows)
         var counters = PROCESS_MEMORY_COUNTERS_EX()
-        counters.cb = DWORD(MemoryLayout<PROCESS_MEMORY_COUNTERS_EX>.size)
+        let size = DWORD(MemoryLayout<PROCESS_MEMORY_COUNTERS_EX>.size)
+        counters.cb = size
         let ok = withUnsafeMutablePointer(to: &counters) {
             $0.withMemoryRebound(to: PROCESS_MEMORY_COUNTERS.self, capacity: 1) {
-                K32GetProcessMemoryInfo(GetCurrentProcess(), $0, counters.cb)
+                K32GetProcessMemoryInfo(GetCurrentProcess(), $0, size)
             }
         }
         guard ok else { return (-1, -1, -1) }
