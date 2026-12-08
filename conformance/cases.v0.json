@@ -1499,6 +1499,12 @@
      "origins": [
       "localFile"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -1519,6 +1525,12 @@
      "value": "x",
      "origins": [
       "web"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
      ]
     }
    },
@@ -1541,6 +1553,12 @@
      "origins": [
       "email"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -1561,6 +1579,12 @@
      "value": "x",
      "origins": [
       "mcpClient"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
      ]
     }
    },
@@ -1583,6 +1607,12 @@
      "origins": [
       "communitySkill"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -1603,6 +1633,12 @@
      "value": "x",
      "origins": [
       "model"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
      ]
     }
    },
@@ -6773,6 +6809,12 @@
      "origins": [
       "user"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -8147,6 +8189,12 @@
       "user"
      ]
     },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
     "__injected": {
      "value": "x",
      "origins": [
@@ -8601,6 +8649,168 @@
    },
    "expect": {
     "action": "deny"
+   }
+  },
+  {
+   "id": "C343",
+   "title": "pdf.readText: pages from localFile",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C344",
+   "title": "pdf.readText: pages from web",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C345",
+   "title": "pdf.readText: pages from email",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C346",
+   "title": "pdf.readText: pages from mcpClient",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C347",
+   "title": "pdf.readText: pages from communitySkill",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C348",
+   "title": "pdf.readText: pages from model",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   }
  ]

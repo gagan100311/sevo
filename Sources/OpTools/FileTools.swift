@@ -37,7 +37,8 @@ struct FileToolSupport {
 
     func fingerprint(_ full: String) -> FileFingerprint {
         let f = fs.fingerprint(full)
-        return FileFingerprint(path: full, exists: f.exists, size: f.size, modified: f.modified, inode: f.inode)
+        return FileFingerprint(path: full, exists: f.exists, size: f.size, modified: f.modified, inode: f.inode,
+                               contentHash: FileFingerprint.contentHash(of: full, size: f.size, fs: fs))
     }
 
     static func tool(_ id: String, _ title: String, effect: ToolEffect, destructive: Bool = false,
