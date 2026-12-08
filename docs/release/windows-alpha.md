@@ -60,14 +60,47 @@ user must choose More info > Run anyway. Fine for private testing, not for the a
 Every new certificate starts with no SmartScreen reputation; the warning fades as signed
 downloads build it up.
 
-### Setting up SignPath (when the repo is public)
-1. Apply at signpath.org for the Foundation programme (link the repo; MPL 2.0).
-2. In SignPath, create project slug `sevo` (any), artifact configurations `app` and
+### Applying to SignPath Foundation (owner steps, December 2026)
+SignPath Foundation's terms (signpath.org/terms) ask for these before and during the application:
+
+**Before applying**
+1. **A released Windows build.** The terms say the project "must already be released in the
+   form to be signed". Publish the unsigned alpha first: tag `win-v0.1.0`, let
+   `release-windows.yml` build the draft release, then publish it as a pre-release with the
+   SmartScreen note from the tester guide.
+2. **Code signing policy page.** Finish [code-signing-policy.md](code-signing-policy.md): fill in
+   the team table, then link it from the README and the release notes with the words
+   "Code signing policy".
+3. **Multi-factor authentication** on your GitHub account (and later on SignPath) for everyone
+   who can push or approve.
+4. **Privacy.** The policy page states that Sevo sends nothing unless the user asks, and lists
+   model downloads, web lookup and update checks. Update checks are automatic, so they need to be
+   listed there and have an off switch in Settings.
+5. **Uninstall.** Already provided (Installed apps), and documented on the policy page.
+6. Optional but common: a `CODE_OF_CONDUCT.md` (Contributor Covenant).
+
+**The application** (signpath.org > Apply), in English:
+- Repository URL: `https://github.com/gagan100311/sevo`
+- Licence: MPL-2.0 (the `LICENSE` file)
+- Download URL: the releases page
+- Description: what Sevo does, that the Windows installer is built by GitHub Actions from this
+  repository, and which files are signed (`OpWin.exe`, `OpWin.dll`, `OpWinBridge.dll`, then `Setup.exe`)
+
+**Risks to know about.** The terms ask for "no proprietary or non-open-source components". The
+Windows app ships Microsoft's Windows App SDK, .NET and Visual C++ runtimes (redistributables
+signed by Microsoft). The Visual C++ runtime counts as a system library under the terms' GPLv3
+wording. The Windows App SDK is less clear. If SignPath declines because of it, the fallback is
+Certum Open Source Code Signing (about €49, below). The terms also require that only our own
+binaries are signed (third-party DLLs ship as their projects release them, already the case) and
+that signed files carry fixed metadata: product name "Sevo" and the release version.
+
+**After approval**
+1. In SignPath, create project slug `sevo` (any), artifact configurations `app` and
    `installer` from `Apps/OpWin/Packaging/signpath/app.xml` and `installer.xml`, and signing
    policies `test-signing` and `release-signing`. Link the GitHub repo as a trusted build system.
-3. In GitHub: secret `SIGNPATH_API_TOKEN`; repository variables `SIGNPATH_ORGANIZATION_ID`
+2. In GitHub: secret `SIGNPATH_API_TOKEN`; repository variables `SIGNPATH_ORGANIZATION_ID`
    and `SIGNPATH_PROJECT_SLUG` (optional `SIGNPATH_SIGNING_POLICY` to override).
-4. Run the workflow by hand. SignPath signs `OpWin.exe`, `OpWin.dll` and `OpWinBridge.dll`,
+3. Run the workflow by hand. SignPath signs `OpWin.exe`, `OpWin.dll` and `OpWinBridge.dll`,
    then `Setup.exe`. The uninstaller inside it stays unsigned on this route (Inno Setup
    signs it only with a local signing tool).
 

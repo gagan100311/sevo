@@ -1,0 +1,144 @@
+name: Windows eval
+
+# The eval task set on Windows: Qwen3.5-4B (GGUF Q4_K_M, the Windows default model) through the
+# same llama.cpp build the Windows app ships, on GitHub's Windows runners (CPU only, so slow:
+# the tasks are split over parallel shards and merged into one report). Run by hand:
+# Actions > Windows eval > Run workflow. The report is kept as an artifact and printed in the log.
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Parallel jobs (each runs every Nth task)"
+        default: "6"
+      tasks:
+        description: "Optional comma-separated task ids (default: all)"
+        default: ""
+      model:
+        description: "Catalogue model id (llama.cpp)"
+        default: "qwen3.5-4b-q4km"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.shards.outputs.list }}
+    steps:
+      - id: shards
+        env:
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          n=$(( SHARDS > 0 && SHARDS <= 20 ? SHARDS : 6 ))
+          echo "list=$(python3 -c "import json; print(json.dumps(list(range($n))))")" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    runs-on: windows-2022
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      OP_MODELS_DIR: ${{ github.workspace }}\..\models
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sevo  # SwiftPM path dependencies use the folder name
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
+        with:
+          branch: swift-6.2.4-release
+          tag: 6.2.4-RELEASE
+      - name: Cached llama.cpp Windows build
+        uses: actions/cache@v4
+        with:
+          path: sevo/vendor/llama
+          key: llama-win-x64-${{ hashFiles('sevo/scripts/fetch_llama_windows.py') }}
+      - name: Fetch llama.cpp
+        shell: pwsh
+        run: if (-not (Test-Path sevo/vendor/llama/win-x64/lib/llama.lib)) { python -I sevo/scripts/fetch_llama_windows.py }
+      - name: Cached model
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}\..\models
+          key: eval-model-${{ inputs.model }}-${{ hashFiles('sevo/catalogue/models.v0.json') }}
+      - name: Download the model (pinned revision, SHA-256 checked)
+        shell: pwsh
+        env:
+          MODEL: ${{ inputs.model }}
+        run: python -I sevo/scripts/fetch_eval_model.py $env:MODEL $env:OP_MODELS_DIR
+      - name: Build op-eval
+        shell: pwsh
+        working-directory: sevo/Tools/OpEval
+        run: |
+          swift build -c release
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+      - name: Run this shard
+        shell: pwsh
+        working-directory: sevo/Tools/OpEval
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+          TASKS: ${{ inputs.tasks }}
+        run: |
+          $env:Path = "$PWD\..\..\vendor\llama\win-x64\bin;" + $env:Path
+          $ids = python -I ../../scripts/eval_shard.py ../.. $env:SHARD $env:SHARDS $env:TASKS
+          $model = Get-ChildItem "$env:OP_MODELS_DIR\gguf" -Recurse -Filter *.gguf | Select-Object -First 1
+          New-Item -ItemType Directory -Force runs | Out-Null
+          .build/release/op-eval.exe run --runtime llama.cpp --model $model.FullName --out "runs/shard-$env:SHARD.json" --repo ../.. --tasks $ids
+          if ($LASTEXITCODE -ne 0) { throw "op-eval failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-shard-${{ matrix.shard }}
+          path: sevo/Tools/OpEval/runs/
+          retention-days: 14
+
+  report:
+    needs: run
+    if: always()
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sevo
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
+        with:
+          branch: swift-6.2.4-release
+          tag: 6.2.4-RELEASE
+      - name: Cached llama.cpp Windows build
+        uses: actions/cache@v4
+        with:
+          path: sevo/vendor/llama
+          key: llama-win-x64-${{ hashFiles('sevo/scripts/fetch_llama_windows.py') }}
+      - name: Fetch llama.cpp and PDFium (the end-state stage runs the real PDF tools)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path sevo/vendor/llama/win-x64/lib/llama.lib)) { python -I sevo/scripts/fetch_llama_windows.py }
+          python -I sevo/scripts/fetch_pdfium.py win-x64
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: eval-shard-*
+          path: shards
+          merge-multiple: true
+      - name: Merge the shards and write the report (plan, answer and end-state stages)
+        shell: pwsh
+        working-directory: sevo/Tools/OpEval
+        run: |
+          $env:Path = "$PWD\..\..\vendor\llama\win-x64\bin;" + $env:Path
+          $env:OP_PDFIUM_PATH = "$PWD\..\..\vendor\pdfium\win-x64\pdfium.dll"
+          New-Item -ItemType Directory -Force runs, out | Out-Null
+          python -I ../../scripts/eval_shard.py --merge ../../../shards runs/llama.cpp--Qwen3.5-4B.json
+          swift build -c release
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          $date = Get-Date -Format yyyy-MM-dd
+          .build/release/op-eval.exe report --runs runs --json "out/windows-eval-$date.json" --md "out/windows-eval-$date.md" --repo ../.. --title "Windows eval (GitHub runner, CPU), $date"
+          if ($LASTEXITCODE -ne 0) { throw "report failed" }
+          Get-Content "out/windows-eval-$date.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-eval-report
+          path: sevo/Tools/OpEval/out/
+          retention-days: 30

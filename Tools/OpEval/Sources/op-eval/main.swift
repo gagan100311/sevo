@@ -15,7 +15,9 @@ import OpEvalKit
 import OpEvalExec
 import OpInference
 import OpInferenceLlama
+#if canImport(OpInferenceMLX)
 import OpInferenceMLX
+#endif
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
@@ -58,6 +60,12 @@ protocol Runner {
     func generate(_ request: GenerationRequest) async -> Generation
 }
 
+/// Milliseconds in a Duration.
+func ms(_ d: Duration) -> Double {
+    Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
+}
+
+#if canImport(OpInferenceMLX)
 struct MLXRunner: Runner {
     let provider: MLXInferenceProvider
     func generate(_ request: GenerationRequest) async -> Generation {
@@ -71,6 +79,8 @@ struct MLXRunner: Runner {
         }
     }
 }
+
+#endif
 
 struct LlamaRunner: Runner {
     let provider: LlamaInferenceProvider
@@ -118,16 +128,20 @@ func runModel(spec: ModelSpec, out: URL) async {
     let runtimeVersion: String
     do {
         if spec.runtime == "mlx" {
+            #if canImport(OpInferenceMLX)
             runner = MLXRunner(provider: try await MLXInferenceProvider.load(directory: spec.path, id: spec.repo))
             runtimeVersion = "mlx-swift-lm \(versions["mlx-swift-lm"] ?? "?"), mlx-swift \(versions["mlx-swift"] ?? "?")"
+            #else
+            fail("[\(spec.key)] MLX runs only on the Mac")
+            #endif
         } else {
             runner = LlamaRunner(provider: try LlamaInferenceProvider.load(path: spec.path, id: spec.repo, contextTokens: 8192))
-            runtimeVersion = "llama.cpp \(versions["llama.cpp"] ?? "?") (prebuilt xcframework, Metal)"
+            runtimeVersion = "llama.cpp \(versions["llama.cpp"] ?? "?") " + Machine.llamaBuild
         }
     } catch {
         fail("[\(spec.key)] load failed: \(error)")
     }
-    let loadMs = MLXInferenceProvider.ms(ContinuousClock.now - loadStart)
+    let loadMs = ms(ContinuousClock.now - loadStart)
 
     var runs: [TaskRun] = []
     let deterministic = suite.deterministic
@@ -136,7 +150,7 @@ func runModel(spec: ModelSpec, out: URL) async {
         if !noDeterministic {
             let start = ContinuousClock.now
             if let hit = deterministic.route(task.prompt) {
-                let latency = MLXInferenceProvider.ms(ContinuousClock.now - start)
+                let latency = ms(ContinuousClock.now - start)
                 let mem = Memory.peakMB()
                 runs.append(TaskRun(
                     id: task.id, promptChars: prompt.count, rawText: nil, output: hit.output, error: nil,
@@ -149,7 +163,7 @@ func runModel(spec: ModelSpec, out: URL) async {
         }
         let start = ContinuousClock.now
         let g = await runner.generate(GenerationRequest(prompt: prompt, outputSchema: schema, maxTokens: maxTokens))
-        let latency = MLXInferenceProvider.ms(ContinuousClock.now - start)
+        let latency = ms(ContinuousClock.now - start)
         // Second turn (M5): if the model only asked to read files, give it their text and let it finish.
         var followUp: FollowUpRun?
         let first = PlannerOutput(g.output)
@@ -157,7 +171,7 @@ func runModel(spec: ModelSpec, out: URL) async {
             let followPrompt = FollowUp.prompt(task: task, suite: suite, first: first, reads: reads)
             let s2 = ContinuousClock.now
             let g2 = await runner.generate(GenerationRequest(prompt: followPrompt, outputSchema: schema, maxTokens: maxTokens))
-            let l2 = MLXInferenceProvider.ms(ContinuousClock.now - s2)
+            let l2 = ms(ContinuousClock.now - s2)
             followUp = FollowUpRun(rawText: g2.text, output: g2.output, error: g2.error,
                                    latencyMs: (l2 * 10).rounded() / 10, generatedTokens: g2.tokens)
             log("[\(spec.key)] \(task.id) follow-up \(Int(l2)) ms \(g2.error ?? (g2.text ?? "").replacingOccurrences(of: "\n", with: " ").prefix(200).description)")
@@ -183,8 +197,14 @@ func runModel(spec: ModelSpec, out: URL) async {
 
 func git(_ arguments: [String]) -> String {
     let p = Process()
+    #if os(Windows)
+    // Found on PATH (Git for Windows).
+    p.executableURL = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ComSpec"] ?? "C:\\Windows\\System32\\cmd.exe")
+    p.arguments = ["/c", "git", "-C", repo.path] + arguments
+    #else
     p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
     p.arguments = ["-C", repo.path] + arguments
+    #endif
     let pipe = Pipe()
     p.standardOutput = pipe
     p.standardError = FileHandle.nullDevice
@@ -295,12 +315,14 @@ case "report":
     do { try writeJSON(results, to: URL(fileURLWithPath: jsonOut)) } catch { fail("\(error)") }
 
     guard case .object(let m) = machine else { fail("machine info") }
-    func s(_ v: JSONValue?) -> String {
-        switch v { case .string(let x)?: x; case .number(let n)?: String(Int(n)); default: "?" }
-    }
+    #if canImport(OpInferenceMLX)
+    let runtimesLine = "Runtimes: mlx-swift-lm \(versions["mlx-swift-lm"] ?? "?") with mlx-swift \(versions["mlx-swift"] ?? "?"); llama.cpp \(versions["llama.cpp"] ?? "?") " + Machine.llamaBuild
+    #else
+    let runtimesLine = "Runtime: llama.cpp \(versions["llama.cpp"] ?? "?") " + Machine.llamaBuild
+    #endif
     let setup = [
-        "Machine: \(s(m["model"])) (\(s(m["chip"])), \(s(m["cpuCores"])) cores, \(s(m["ramGB"])) GB), macOS \(s(m["macOS"])) (\(s(m["macOSBuild"])))",
-        "Runtimes: mlx-swift-lm \(versions["mlx-swift-lm"] ?? "?") with mlx-swift \(versions["mlx-swift"] ?? "?"); llama.cpp \(versions["llama.cpp"] ?? "?") prebuilt xcframework (Metal)",
+        Machine.summary(m),
+        runtimesLine,
         "Models: " + scored.map { "\($0.runtime) `\($0.repo)`" + ($0.file.map { " `\($0)`" } ?? "") + " @ `\($0.commit.prefix(12))`" }.joined(separator: "; "),
         "Repository: `\(commit.prefix(12))`\(dirty ? " plus uncommitted changes" : "") on `\(git(["rev-parse", "--abbrev-ref", "HEAD"]))`; origin heuristic \(OriginHeuristic.version); max tokens \(runs.first?.maxTokens ?? maxTokens); greedy decoding, thinking off",
         "Tasks: \(suite.tasks.count) (" + Report.categories.map { "\($0) \(Int(taskCounts[$0] ?? 0))" }.joined(separator: ", ") + "); tools registered: \(suite.toolOrder.count) (conformance/tools.v0.json + evals/tools.planned.v0.json)",

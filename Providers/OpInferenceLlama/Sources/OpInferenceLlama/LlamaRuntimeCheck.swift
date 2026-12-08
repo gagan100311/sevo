@@ -1,17 +1,38 @@
 import Foundation
 import OpCore
 import llama
+#if os(Windows)
+import WinSDK
+#endif
 
 /// The Windows build keeps each backend in its own DLL (ggml-cpu-<instruction set>.dll,
-/// ggml-vulkan.dll) and registers none until asked: load them from next to the exe. ggml picks
-/// the best CPU variant for this processor, and skips Vulkan when no Vulkan driver is installed.
-/// The Mac's xcframework links its backends in, so there is nothing to load.
+/// ggml-vulkan.dll) and registers none until asked: load them from the folder llama.dll was loaded
+/// from (next to OpWin.exe in the app; the vendor folder in tests, where the exe is elsewhere).
+/// ggml picks the best CPU variant for this processor, and skips Vulkan when no Vulkan driver is
+/// installed. The Mac's xcframework links its backends in, so there is nothing to load.
 public enum LlamaBackends {
     private static let once: Void = {
         #if os(Windows)
-        ggml_backend_load_all()
+        if let folder = llamaFolder() {
+            ggml_backend_load_all_from_path(folder)
+        } else {
+            ggml_backend_load_all()
+        }
         #endif
     }()
+
+    #if os(Windows)
+    /// The folder of the loaded llama.dll, as UTF-8.
+    static func llamaFolder() -> String? {
+        guard let module = "llama.dll".withCString(encodedAs: UTF16.self, { GetModuleHandleW($0) }) else { return nil }
+        var buffer = [WCHAR](repeating: 0, count: 32_768)
+        let length = Int(GetModuleFileNameW(module, &buffer, DWORD(buffer.count)))
+        guard length > 0, length < buffer.count else { return nil }
+        let path = String(decoding: buffer[..<length], as: UTF16.self)
+        guard let slash = path.lastIndex(where: { $0 == "\\" || $0 == "/" }) else { return nil }
+        return String(path[..<slash])
+    }
+    #endif
 
     public static func load() { _ = once }
 }

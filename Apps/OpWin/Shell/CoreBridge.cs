@@ -172,6 +172,13 @@ public sealed record TaskItem(string Id, double CreatedAt, string Input, string 
 
 /// Source-generated JSON for the few strings the shell encodes (trim-safe, no reflection).
 [System.Text.Json.Serialization.JsonSerializable(typeof(string))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(JsonElement))]
 internal partial class BridgeJson : System.Text.Json.Serialization.JsonSerializerContext
 {
+}
+
+internal partial class BridgeJson
+{
+    /// Indented output (Network Activity export).
+    public static BridgeJson Indented { get; } = new(new JsonSerializerOptions { WriteIndented = true });
 }
