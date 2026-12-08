@@ -87,6 +87,10 @@ for f in flows:
         if op.get("op") == "execute":
             o = op["expect"]["outcome"]
             if o not in OUTCOMES and not o.startswith("rejected:"): print("bad outcome", f["id"], o); fail += 1
+# The committed suites must be what their generators write (run here so CI needs no extra step).
+import subprocess
+if subprocess.run([sys.executable, "-I", str(pathlib.Path(__file__).resolve().parent / "check_generated.py"), str(root)]).returncode != 0:
+    fail += 1
 total = len(cases) + len(flows)
 if total < 300: print(f"conformance suite has {total} scenarios; the M5 gate is 300"); fail += 1
 print(f"{len(cases)} cases, {len(flows)} flows, {len(tools)} tool fixtures, {fail} failures")

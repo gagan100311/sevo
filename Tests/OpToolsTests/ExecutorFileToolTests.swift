@@ -163,6 +163,28 @@ final class ExecutorFileToolTests: XCTestCase {
         XCTAssertEqual(read("notes.txt"), "edited meanwhile, longer")
     }
 
+    /// A same-size edit that keeps the old modification time (same clock tick on Windows, or a
+    /// tool that restores times) must still invalidate the confirmation: the content is hashed.
+    func testConfirmationInvalidWhenSameSizeEditKeepsModificationTime() async throws {
+        try write("notes.txt", "v1")
+        try write("src.txt", "notes.txt")
+        let path = work + "/notes.txt"
+        // A whole-second time survives the round trip through the file system exactly.
+        let stamp = Date(timeIntervalSince1970: 1_796_000_000)
+        try FileManager.default.setAttributes([.modificationDate: stamp], ofItemAtPath: path)
+        let (exec, _, _) = try makeExecutor()
+        try await exec.propose(stepId: "s1", tool: "file.readText", arguments: ["path": .literal(.string("src.txt"))])
+        try await exec.propose(stepId: "s2", tool: "file.overwrite", arguments: ["target": .reference(.init(fromStep: "s1", path: "text")), "text": .literal(.string("v2"))])
+        _ = try await exec.execute("s1")
+        guard case .needsConfirmation(let record, _, _) = try await exec.execute("s2") else { return XCTFail() }
+        try await exec.confirmations.approve(record.confirmationId, by: .click)
+        try write("notes.txt", "v9")
+        try FileManager.default.setAttributes([.modificationDate: stamp], ofItemAtPath: path)
+        guard case .confirmationRejected(let reason, _) = try await exec.execute("s2", confirmationId: record.confirmationId) else { return XCTFail() }
+        XCTAssertEqual(reason, .scopeChanged)
+        XCTAssertEqual(read("notes.txt"), "v9")
+    }
+
     func testExpiredConfirmationWritesSkippedReceipt() async throws {
         try write("Inbox/a.txt", "x")
         try write("names.txt", "Inbox/a.txt")

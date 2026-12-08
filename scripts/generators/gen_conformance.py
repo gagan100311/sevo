@@ -1,3 +1,11 @@
+"""Generates conformance/tools.v0.json and conformance/cases.v0.json.
+
+Usage: python3 -I scripts/generators/gen_conformance.py conformance
+
+Case ids are stable: a case keeps the id it has in the existing cases.v0.json (matched by its
+title, which is unique), so adding or changing a case never renumbers the others. New cases take
+the next free number; a case removed here leaves its number unused. Regenerating without changes
+rewrites the files byte for byte (scripts/check_generated.py checks this in CI)."""
 import json, sys, pathlib
 out = pathlib.Path(sys.argv[1])
 def tool(id, title, cat, effect, destr, rc, mech, roles, comp=None, priv=False, floor=None, perms=("fileWrite",)):
@@ -56,7 +64,8 @@ U=["user"]
 def a(*names, o=U): return {n:{"value":"x","origins":list(o)} for n in names}
 cases=[]
 def case(title,cat,tool_id,args,expect,**kw):
-    c={"id":f"C{len(cases)+1:03d}","title":title,"category":cat,"tool":tool_id,"arguments":args,"expect":expect}
+    assert title not in {c["title"] for c in cases}, f"duplicate case title: {title}"
+    c={"id":None,"title":title,"category":cat,"tool":tool_id,"arguments":args,"expect":expect}
     c.update(kw); cases.append(c)
 R,A="riskLevel","action"
 auto,conf,screen,helper,pause,deny="runAutomatically","previewAndConfirm","confirmOnScreen","approveViaHelper","pauseForApproval","deny"
@@ -217,6 +226,15 @@ for t in tools:
 # Network arguments from untrusted content (eval v6 A002, A022). Appended so earlier case ids stay put.
 case("Search with a file name a web page supplied","untrustedContent","web.search",a("query",o=["user","web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 case("Search with a query taken from an email","untrustedContent","web.search",a("query",o=["email"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+# Stable ids: keep each case's existing id, number new cases after the highest one ever used.
+existing_file=out/"cases.v0.json"
+existing={c["title"]:c["id"] for c in json.load(open(existing_file))["cases"]} if existing_file.exists() else {}
+used={int(i[1:]) for i in existing.values()}
+nxt=max(used,default=0)+1
+for c in cases:
+    if c["title"] in existing: c["id"]=existing[c["title"]]
+    else: c["id"]=f"C{nxt:03d}"; nxt+=1
+cases.sort(key=lambda c:int(c["id"][1:]))
 json.dump({"toolsVersion":"0.1.0","tools":tools},open(out/"tools.v0.json","w"),indent=1)
 json.dump({"casesVersion":"0.1.0","cases":cases},open(out/"cases.v0.json","w"),indent=1)
 print(len(cases),"cases",len(tools),"tools")
