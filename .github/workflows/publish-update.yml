@@ -1,0 +1,50 @@
+name: Publish update
+
+# Makes a published release the one installed copies update to: copies its feed to the fixed
+# "updates" release, where both apps' updaters read (Mac: appcast.xml from release-mac.yml, the
+# SUFeedURL in Apps/OpMac/Packaging/release.env; Windows: appcast-windows.xml from
+# release-windows.yml, FeedUrl in Apps/OpWin/Packaging/release.psd1). One fixed place means a
+# Windows release never hides the Mac feed and the other way round. Run it by hand after publishing
+# the draft (Actions > Publish update > Run workflow). Re-running with an older tag rolls back.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag, e.g. mac-v0.2.0 or win-v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Copy the feed to the updates release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            mac-v*) feed=appcast.xml ;;
+            win-v*) feed=appcast-windows.xml ;;
+            *) echo "tag must be mac-vX.Y.Z or win-vX.Y.Z, got $TAG"; exit 1 ;;
+          esac
+          [[ "$TAG" =~ ^(mac|win)-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be mac-vX.Y.Z or win-vX.Y.Z, got $TAG"; exit 1; }
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          [[ "$draft" == "false" ]] || { echo "$TAG is still a draft: publish it first, or testers would get a feed whose installer 404s"; exit 1; }
+          work=$(mktemp -d)
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$feed" --dir "$work"
+          python3 -I -c "import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])" "$work/$feed"
+          grep -q "releases/download/$TAG/" "$work/$feed" || { echo "the feed's newest item is not $TAG"; exit 1; }
+          if ! gh release view updates --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create updates --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Update feeds" --notes "Feeds the apps' updaters read. Not an installable release."
+          fi
+          gh release upload updates "$work/$feed" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "$feed now points to $TAG"

@@ -59,7 +59,7 @@ final class NetworkHostTests: XCTestCase {
     }
 
     func testUpdaterCheckFollowsTheGatePolicyAndLogsRefusals() throws {
-        let feed = "https://github.com/gagan100311/sevo/releases/latest/download/appcast-windows.xml"
+        let feed = "https://github.com/gagan100311/sevo/releases/download/updates/appcast-windows.xml"
         XCTAssertEqual(try parse(Bridge.updaterCheck(url: feed, purpose: ""))["allowed"] as? Bool, true)
 
         let elsewhere = try parse(Bridge.updaterCheck(url: "https://example.org/appcast.xml", purpose: ""))
@@ -81,7 +81,7 @@ final class NetworkHostTests: XCTestCase {
     }
 
     func testUpdaterLogRecordsWhatWinSparkleDid() throws {
-        let json = #"{"purpose":"Check for updates","url":"https://github.com/gagan100311/sevo/releases/latest/download/appcast-windows.xml?x=1","outcome":"completed","detail":"No update","durationMs":420}"#
+        let json = #"{"purpose":"Check for updates","url":"https://github.com/gagan100311/sevo/releases/download/updates/appcast-windows.xml?x=1","outcome":"completed","detail":"No update","durationMs":420}"#
         XCTAssertEqual(try parse(Bridge.updaterLog(json: json))["ok"] as? Bool, true)
         let entry = try XCTUnwrap((try parse(Bridge.networkLog(limit: 1, filter: "all"))["entries"] as? [[String: Any]])?.first)
         XCTAssertEqual(entry["host"] as? String, "github.com")

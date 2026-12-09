@@ -122,8 +122,9 @@ jobs:
           tar -xJf "$RUNNER_TEMP/sparkle.tar.xz" -C "$tools"
           umask 077
           printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle-ed-key"
-          # Keep earlier entries: start from the feed of the latest published release, if any.
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --dir "$RUNNER_TEMP/previous" 2>/dev/null || true
+          # Keep earlier entries: start from the live feed (the "updates" release), if there is one yet.
+          mkdir -p "$RUNNER_TEMP/previous"
+          curl -fsSL "$OP_FEED_URL" -o "$RUNNER_TEMP/previous/appcast.xml" || rm -f "$RUNNER_TEMP/previous/appcast.xml"
           tag="${GITHUB_REF_NAME}"
           [[ "$GITHUB_REF_TYPE" == "tag" ]] || tag="mac-v${OP_VERSION}"
           SPARKLE_BIN="$tools/bin" SPARKLE_ED_KEY_FILE="$RUNNER_TEMP/sparkle-ed-key" \

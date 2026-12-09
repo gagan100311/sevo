@@ -215,7 +215,7 @@ jobs:
           "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Sevo is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Sevo'))"
 
       # The update feed (WinSparkle), signed with the Mac's Sparkle EdDSA key. Tag pushes only;
-      # it is attached to the draft and goes live when the owner runs "Publish Windows update".
+      # it is attached to the draft and goes live when the owner runs "Publish update".
       - name: Update feed (appcast-windows.xml)
         if: github.ref_type == 'tag'
         shell: pwsh
@@ -251,7 +251,7 @@ jobs:
         run: |
           $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
           # Installer, SHA256SUMS.txt and appcast-windows.xml (the feed goes live only through
-          # the "Publish Windows update" workflow, after the owner publishes this release).
+          # the "Publish update" workflow, after the owner publishes this release).
           $files = @(Get-ChildItem Apps/OpWin/out/release/* | ForEach-Object FullName)
           $notes = "Alpha installer for Windows 10 (2004) and later, x64. Installs for the current user, no administrator rights needed. You accept the end-user terms during setup."
           if ($env:SIGNING -eq "none") {

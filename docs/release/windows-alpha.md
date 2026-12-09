@@ -18,7 +18,7 @@ needs one of the options below, and the end-user terms need the owner's review.
 | Settings | App name, publisher, the fixed upgrade id (AppId), minimum Windows | `Packaging/release.psd1` |
 | CI | Tag `win-vX.Y.Z` builds and uploads a **draft** GitHub release. Manual runs keep the files as an artifact. PRs that touch packaging get an unsigned dry run | `.github/workflows/release-windows.yml` |
 
-| Updates | WinSparkle 0.9.4 reads `appcast-windows.xml` from the fixed `updates` release, checks the installer's EdDSA signature (the Mac's Sparkle key) and runs it silently with `/UPDATE=1`, which starts Sevo again. A `win-v` tag attaches a signed feed to the draft; after publishing the release, run **Actions > Publish Windows update** with the tag to make it live (re-run with an older tag to roll back). Needs the `SPARKLE_ED_PRIVATE_KEY` secret (already added for the Mac) | `Shell/Updater.cs`, `scripts/make_appcast_windows.py`, `.github/workflows/publish-windows-update.yml` |
+| Updates | WinSparkle 0.9.4 reads `appcast-windows.xml` from the fixed `updates` release, checks the installer's EdDSA signature (the Mac's Sparkle key) and runs it silently with `/UPDATE=1`, which starts Sevo again. A `win-v` tag attaches a signed feed to the draft; after publishing the release, run **Actions > Publish update** with the tag to make it live (re-run with an older tag to roll back). Needs the `SPARKLE_ED_PRIVATE_KEY` secret (already added for the Mac) | `Shell/Updater.cs`, `scripts/make_appcast_windows.py`, `.github/workflows/publish-update.yml` |
 
 Not yet: ARM64 installer (the build supports it; CI builds x64 only), MSIX for the Microsoft Store.
 
