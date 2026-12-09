@@ -1,8 +1,8 @@
-# M7 Recovery Centre: design (draft for owner approval)
+# M7 Recovery Centre: design (approved by the owner on 2026-12-09)
 
 PRD v2.4 acceptance for M7: a restore UI, receipts with recovery classes, and conflict-aware restore. Post-alpha workstream A (approved 2026-12-09) adds receipt history, restore of any past task, retention controls, and the UI on both Mac and Windows.
 
-This doc covers what exists, what is missing, the design, the decisions needed from you, and the PR plan. No code is written until you approve it.
+This doc covers what exists, what is missing, the design, the decisions, and the PR plan. The owner approved it on 2026-12-09, with all four decisions as recommended.
 
 ## What exists today (M5 and M6)
 
@@ -124,7 +124,7 @@ This doc covers what exists, what is missing, the design, the decisions needed f
   - **`TaskCenter` and `TaskRuns` undo:** these move onto `OpRecovery`.
 - The release build, PR 49 and the M6 eval are left alone.
 
-## Decisions for you
+## Decisions (approved as recommended on 2026-12-09)
 
 1. **Is restore itself undoable?** I propose that restores run as `recovery.restore` steps that capture the current state first, so a restore can be undone and shows in the history. This costs near nothing on APFS and a copy elsewhere. The alternative is a plain restore with only a receipt, which is simpler, but a mistaken restore can't be reversed.
 2. **How long are receipts kept?** I propose keeping receipts (the history, without copies) for 1 year, or until you press "Clear history", which starts a new chain and records that it did. The alternatives are to keep them forever (they are small) or to tie them to the 30-day copy window.
