@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "OpTools", targets: ["OpTools"]),
         .library(name: "OpSkills", targets: ["OpSkills"]),
         .library(name: "OpStorage", targets: ["OpStorage"]),
+        .library(name: "OpKnowledge", targets: ["OpKnowledge"]),
         .library(name: "OpInference", targets: ["OpInference"]),
         .library(name: "OpNetwork", targets: ["OpNetwork"]),
         .library(name: "OpWeb", targets: ["OpWeb"]),
@@ -59,6 +60,8 @@ let package = Package(
                 .define("SQLITE_DEFAULT_WAL_SYNCHRONOUS", to: "1"),
                 .define("SQLITE_LIKE_DOESNT_MATCH_BLOBS"),
                 .define("SQLITE_ENABLE_MATH_FUNCTIONS"),
+                // Folder knowledge search (docs/design/folder-knowledge.md).
+                .define("SQLITE_ENABLE_FTS5"),
             ],
             linkerSettings: [
                 .linkedLibrary("m", .when(platforms: [.linux])),
@@ -134,6 +137,16 @@ let package = Package(
             ]
         ),
         .target(name: "OpDocuments", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpTools", "CQPDFVendored"]),
+        // Folder knowledge: the full-text index of the user's chosen folders, in its own SQLite file.
+        .target(
+            name: "OpKnowledge",
+            dependencies: [
+                "OpCore",
+                "OpDocuments",
+                .target(name: "CSQLite3", condition: .when(platforms: systemSQLitePlatforms)),
+                .target(name: "CSQLiteVendored", condition: .when(platforms: vendoredSQLitePlatforms)),
+            ]
+        ),
         .target(name: "OpAgent", dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute", "OpJournal"]),
         .target(
             name: "OpEvalKit",
@@ -154,6 +167,7 @@ let package = Package(
         .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork", "OpCore"]),
         .testTarget(name: "OpWebTests", dependencies: ["OpWeb", "OpSafety", "OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
+        .testTarget(name: "OpKnowledgeTests", dependencies: ["OpKnowledge", "OpDocuments", "OpCore"]),
         .testTarget(name: "OpDocumentsTests", dependencies: ["OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
     ],
     cxxLanguageStandard: .cxx20
