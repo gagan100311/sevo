@@ -76,6 +76,8 @@ Do not edit it by hand.
 | [Microsoft Windows SDK Build Tools](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools) | 10.0.28000.3231 | LicenseRef-Microsoft-SDK-BuildTools |
 | [Microsoft Windows SDK Build Tools MSIX (via Windows App SDK Base)](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools.MSIX) | 1.7.251221100 | LicenseRef-Microsoft-SDK-BuildTools |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | 6.3+ or 7.x (whatever the build machine has) | LicenseRef-InnoSetup |
+| [llama.cpp server container image](https://github.com/ggml-org/llama.cpp) | server-b13024 (sha256:9e7c030bddeb…) | MIT |
+| [SmolLM2-360M-Instruct (GGUF, Q8_0)](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) | HuggingFaceTB/SmolLM2-360M-Instruct-GGUF@593b5a2e04c8 | Apache-2.0 |
 
 ## Licence texts
 
@@ -4578,6 +4580,34 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 This package also includes third-party software. See the licenses/ directory for their respective licenses.
 ```
 
+### llama.cpp server container image
+
+Copyright (c) 2023-2026 The ggml authors
+
+```text
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### Apache License 2.0
 
 These components are licensed under the Apache License, Version 2.0
@@ -4597,6 +4627,7 @@ These components are licensed under the Apache License, Version 2.0
 - Qwen3.5-4B (Qwen team, Alibaba Cloud) MLX 4-bit (mlx-community) and GGUF Q4_K_M (unsloth), revisions pinned in catalogue/models.v0.json: Copyright Alibaba Cloud (Qwen team); quantised by mlx-community and Unsloth
 - SmolLM3-3B (Hugging Face) MLX 4-bit (mlx-community) and GGUF Q4_K_M (ggml-org), revisions pinned in catalogue/models.v0.json: Copyright Hugging Face; quantised by mlx-community and ggml-org
 - qpdf 12.4.3: Copyright (c) 2005-2021 Jay Berkenbilt, 2022-2026 Jay Berkenbilt and Manfred Holger
+- SmolLM2-360M-Instruct (GGUF, Q8_0) HuggingFaceTB/SmolLM2-360M-Instruct-GGUF@593b5a2e04c8: Copyright (c) Hugging Face
 
 #### NOTICE: XGrammar (vendored in MLX Swift LM)
 

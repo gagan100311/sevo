@@ -30,12 +30,12 @@ concurrency:
 env:
   # llama.cpp server image, the same release as the bundled runtime (b13024). Test-only, never shipped.
   SERVER_IMAGE: ghcr.io/ggml-org/llama.cpp:server-b13024
-  SERVER_IMAGE_DIGEST: ""
+  SERVER_IMAGE_DIGEST: "sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167"
   # Test model: Apache-2.0, pinned by revision and SHA-256. Test-only, never shipped.
   MODEL_REPO: HuggingFaceTB/SmolLM2-360M-Instruct-GGUF
   MODEL_FILE: smollm2-360m-instruct-q8_0.gguf
-  MODEL_REVISION: ""
-  MODEL_SHA256: ""
+  MODEL_REVISION: "593b5a2e04c8f3e4ee880263f93e0bd2901ad47f"
+  MODEL_SHA256: "48ab3034d0dd401fbc721eb1df3217902fee7dab9078992d66431f09b7750201"
 
 jobs:
   llama-server:

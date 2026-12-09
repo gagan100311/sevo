@@ -705,6 +705,33 @@
         "build-only"
       ],
       "manual": "Installed on the build machine (preinstalled on GitHub's Windows images, else Chocolatey)."
+    },
+    {
+      "id": "llama-cpp-server-image",
+      "name": "llama.cpp server container image",
+      "version": "server-b13024 (sha256:9e7c030bddeb…)",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2023-2026 The ggml authors",
+      "homepage": "https://github.com/ggml-org/llama.cpp",
+      "usedBy": ".github/workflows/model-endpoint.yml (integration test for OpInferenceRemote)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "manual": "Pulled by digest in CI only; never shipped.",
+      "licenceFile": "llama-cpp.txt"
+    },
+    {
+      "id": "smollm2-360m-instruct-gguf",
+      "name": "SmolLM2-360M-Instruct (GGUF, Q8_0)",
+      "version": "HuggingFaceTB/SmolLM2-360M-Instruct-GGUF@593b5a2e04c8",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright (c) Hugging Face",
+      "homepage": "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct",
+      "usedBy": ".github/workflows/model-endpoint.yml (test model for the llama.cpp server)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "manual": "Downloaded in CI only, pinned by revision and SHA-256; never shipped."
     }
   ]
 }
