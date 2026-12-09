@@ -137,6 +137,8 @@ jobs:
         shell: pwsh
         run: |
           $W = "$env:RUNNER_TEMP\work"
-          $env:Path = "$PWD\vendor\llama\win-x64\bin;$W\b-spike\out;" + $env:Path
+          # As OpWin ships them (build.ps1): llama.cpp's DLLs next to the exe, where ggml looks for
+          # its backend DLLs (ggml-cpu-*.dll, ggml-vulkan.dll).
+          Copy-Item "$PWD\vendor\llama\win-x64\bin\*.dll" "$W\b-spike\out" -Force
           & "$W\b-spike\out\voice-spike.exe" "$W\ggml-tiny.en-q5_1.bin" "$W\whisper.cpp\samples\jfk.wav" "$env:CLIP_EXPECTED"
           if ($LASTEXITCODE -ne 0) { exit 1 }
