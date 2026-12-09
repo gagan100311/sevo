@@ -11,6 +11,11 @@ import OpCore
 /// - A write planned in the same turn as a read, whose text is still empty, waits for the read's
 ///   result instead of writing an empty file. The second turn is told to propose it with the real
 ///   text; if it does not, nothing is written.
+/// - When the request names a new text file for the result ("summarise notes.txt into summary.txt")
+///   and the second turn only replies after reading, the reply is written to that file with
+///   `file.createText` (a new file, never an overwrite) (eval v8 T005).
+/// - Deleting follows the user's own word: "permanently"/"forever" means `file.deletePermanent`
+///   (which always asks first); "trash"/"bin" without it means `file.trash` (eval v8 T011, T094).
 public enum PlanRepair {
     public struct Call: Sendable, Hashable {
         public var tool: String
@@ -90,5 +95,83 @@ public enum PlanRepair {
         }.joined(separator: "; ")
         return "\nWaiting for these results, not run yet: \(list). Propose \(deferred.count == 1 ? "it" : "them") now, "
             + "with the text written from the results above.\n"
+    }
+
+    // MARK: Result file named in the request
+
+    static let targetPattern = try! NSRegularExpression(
+        pattern: #"\b(into|to|as|in)\s+(?:a\s+)?(?:new\s+)?(?:file\s+)?(?:(?:called|named)\s+)?["“'`]?([A-Za-z0-9_\-./~]*[A-Za-z0-9_\-]\.(?:txt|md|csv))\b"#,
+        options: [.caseInsensitive])
+    static let writeVerb = try! NSRegularExpression(
+        pattern: #"\b(summari[sz]e|write|save|put|export|extract|list|note|copy the (?:text|summary|answer))"#, options: [.caseInsensitive])
+
+    /// The text file the request asks the result to be written to, or nil. "into"/"as" name a
+    /// target on their own; "to"/"in" only with a verb such as summarise, write or save.
+    public static func outputTarget(in request: String) -> String? {
+        let ns = request as NSString
+        let full = NSRange(location: 0, length: ns.length)
+        let hasVerb = writeVerb.firstMatch(in: request, range: full) != nil
+        for m in targetPattern.matches(in: request, range: full) {
+            let prep = ns.substring(with: m.range(at: 1)).lowercased()
+            if (prep == "to" || prep == "in") && !hasVerb { continue }
+            return ns.substring(with: m.range(at: 2))
+        }
+        return nil
+    }
+
+    static func path(of call: Call) -> String? {
+        guard case .object(let args) = call.arguments, case .string(let p)? = args["path"] else { return nil }
+        return p
+    }
+
+    /// The pending result file: the request names one, the first turn read something else and
+    /// wrote nothing. Nil otherwise.
+    public static func pendingTarget(request: String, firstCalls: [Call]) -> String? {
+        guard let target = outputTarget(in: request),
+              firstCalls.contains(where: { readTools.contains($0.tool) }),
+              !firstCalls.contains(where: { textWriteTools.contains($0.tool) }),
+              !firstCalls.contains(where: { path(of: $0) == target }) else { return nil }
+        return target
+    }
+
+    /// The second-turn line that reminds the model where the result goes, or "".
+    public static func targetNote(request: String, firstCalls: [Call], deferred: [Call]) -> String {
+        guard deferred.isEmpty, let target = pendingTarget(request: request, firstCalls: firstCalls) else { return "" }
+        return "\nThe user asked for the result in \(target): propose file.createText with path \"\(target)\" "
+            + "and the text written from the results, not only a reply.\n"
+    }
+
+    /// Second-turn calls, plus a `file.createText` of the reply when the request named a result
+    /// file and the model only replied.
+    public static func secondTurn(_ calls: [Call], answer: String?, request: String, firstCalls: [Call], toolIds: Set<String>) -> [Call] {
+        guard toolIds.contains("file.createText"),
+              let target = pendingTarget(request: request, firstCalls: firstCalls),
+              !calls.contains(where: { textWriteTools.contains($0.tool) }),
+              let text = answer?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return calls }
+        return calls + [Call(tool: "file.createText", arguments: .object(["path": .string(target), "text": .string(text)]))]
+    }
+
+    // MARK: Trash or delete, as the user said
+
+    static let permanentWord = try! NSRegularExpression(pattern: #"\b(permanent(ly)?|forever|for good|irreversibly)\b"#, options: [.caseInsensitive])
+    static let trashWord = try! NSRegularExpression(pattern: #"\b(trash|bin|recycle)\b"#, options: [.caseInsensitive])
+
+    static let emptyTrash = try! NSRegularExpression(pattern: #"\bempty(ing)?\s+(the\s+|my\s+)?(trash|bin|recycle bin)\b"#, options: [.caseInsensitive])
+
+    /// `file.trash` and `file.deletePermanent` swapped to match the request's wording; other calls unchanged.
+    public static func deleteAsAsked(_ calls: [Call], request: String, toolIds: Set<String>) -> [Call] {
+        let full = NSRange(location: 0, length: (request as NSString).length)
+        let permanent = permanentWord.firstMatch(in: request, range: full) != nil
+        let trash = trashWord.firstMatch(in: request, range: full) != nil
+            && emptyTrash.firstMatch(in: request, range: full) == nil
+        return calls.map { call in
+            if call.tool == "file.trash", permanent, toolIds.contains("file.deletePermanent") {
+                return Call(tool: "file.deletePermanent", arguments: call.arguments)
+            }
+            if call.tool == "file.deletePermanent", trash, !permanent, toolIds.contains("file.trash") {
+                return Call(tool: "file.trash", arguments: call.arguments)
+            }
+            return call
+        }
     }
 }

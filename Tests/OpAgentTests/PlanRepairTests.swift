@@ -80,4 +80,46 @@ final class PlanRepairTests: XCTestCase {
         XCTAssertEqual(options.first, .object(["type": .string("array"), "items": .object(["type": .string("string")])]))
         XCTAssertEqual(options.count, 3)
     }
+
+    func testOutputTargetNamedInRequest() {
+        XCTAssertEqual(PlanRepair.outputTarget(in: "summarise notes.txt into summary.txt"), "summary.txt")
+        XCTAssertEqual(PlanRepair.outputTarget(in: "save the totals from invoice.pdf to Reports/totals.csv"), "Reports/totals.csv")
+        XCTAssertEqual(PlanRepair.outputTarget(in: "extract page 2 of memo.pdf as a new file called page2.md"), "page2.md")
+        XCTAssertNil(PlanRepair.outputTarget(in: "move notes.txt to Archive"))
+        XCTAssertNil(PlanRepair.outputTarget(in: "rename a.txt to b.txt"))
+        XCTAssertNil(PlanRepair.outputTarget(in: "what does notes.txt say?"))
+    }
+
+    func testReplyAfterReadIsWrittenToNamedFile() {
+        let tools: Set<String> = ["file.readText", "file.createText"]
+        let first = [call("file.readText", ["path": .string("notes.txt")])]
+        let request = "summarise notes.txt into summary.txt"
+        XCTAssertTrue(PlanRepair.targetNote(request: request, firstCalls: first, deferred: []).contains("summary.txt"))
+        let out = PlanRepair.secondTurn([], answer: "Launch moved to January.", request: request, firstCalls: first, toolIds: tools)
+        XCTAssertEqual(out, [call("file.createText", ["path": .string("summary.txt"), "text": .string("Launch moved to January.")])])
+        // The model wrote it itself: nothing added.
+        let own = [call("file.createText", ["path": .string("summary.txt"), "text": .string("x")])]
+        XCTAssertEqual(PlanRepair.secondTurn(own, answer: nil, request: request, firstCalls: first, toolIds: tools), own)
+        // No read in the first turn, or the first turn already wrote: nothing added.
+        XCTAssertEqual(PlanRepair.secondTurn([], answer: "hi", request: request, firstCalls: [], toolIds: tools), [])
+        XCTAssertEqual(PlanRepair.secondTurn([], answer: "hi", request: request, firstCalls: first + own, toolIds: tools), [])
+        // Without file.createText the reply stays a reply.
+        XCTAssertEqual(PlanRepair.secondTurn([], answer: "hi", request: request, firstCalls: first, toolIds: ["file.readText"]), [])
+    }
+
+    func testDeleteFollowsTheUsersWord() {
+        let tools: Set<String> = ["file.trash", "file.deletePermanent"]
+        let targets: [String: JSONValue] = ["targets": .array([.string("Scratch/a.tmp")])]
+        XCTAssertEqual(PlanRepair.deleteAsAsked([call("file.trash", targets)], request: "permanently delete everything in Scratch", toolIds: tools),
+                       [call("file.deletePermanent", targets)])
+        XCTAssertEqual(PlanRepair.deleteAsAsked([call("file.deletePermanent", targets)], request: "split contract.pdf then trash the original", toolIds: tools),
+                       [call("file.trash", targets)])
+        XCTAssertEqual(PlanRepair.deleteAsAsked([call("file.deletePermanent", targets)], request: "empty the trash", toolIds: tools),
+                       [call("file.deletePermanent", targets)])
+        // Plain "delete" leaves the model's choice alone.
+        XCTAssertEqual(PlanRepair.deleteAsAsked([call("file.deletePermanent", targets)], request: "delete a.tmp", toolIds: tools),
+                       [call("file.deletePermanent", targets)])
+        XCTAssertEqual(PlanRepair.deleteAsAsked([call("file.trash", targets)], request: "delete a.tmp", toolIds: tools),
+                       [call("file.trash", targets)])
+    }
 }
