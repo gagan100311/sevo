@@ -58,6 +58,11 @@ def values():
         sys.exit("render_tester_guide: catalogue/models.v0.json must have exactly one default model")
     model = default[0]
     size = sum(f["size"] for f in model["files"]) / 1e9  # same rounding as the app's dialogs
+    # Windows runs llama.cpp only; its default is the catalogue's first llama.cpp model (ModelHost.swift).
+    win_model = next((m for m in catalogue["models"] if m.get("runtime") == "llama.cpp"), None)
+    if win_model is None:
+        sys.exit("render_tester_guide: catalogue/models.v0.json has no llama.cpp model for Windows")
+    win_size = sum(f["size"] for f in win_model["files"]) / 1e9
 
     return {
         "APP_NAME": mac_name,
@@ -70,6 +75,8 @@ def values():
         "STORE_FILE": store,
         "MODEL_NAME": model["name"],
         "MODEL_SIZE": f"{size:.1f} GB",
+        "WIN_MODEL_NAME": win_model["name"],
+        "WIN_MODEL_SIZE": f"{win_size:.1f} GB",
     }
 
 
