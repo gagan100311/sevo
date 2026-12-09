@@ -89,10 +89,9 @@ public final class MLXInferenceProvider: InferenceProvider, @unchecked Sendable 
     }
 
     public func generateMeasured(_ request: GenerationRequest) async throws -> MLXGenerationResult {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        guard let schema = String(data: try encoder.encode(request.outputSchema), encoding: .utf8)
-        else { throw MLXProviderError.invalidSchema("not UTF-8") }
+        // xgrammar emits properties in the order written: required order first, so the model
+        // names the tool before writing its arguments (SchemaText).
+        let schema = SchemaText.ordered(request.outputSchema)
         let prompt = request.prompt
         let maxTokens = request.maxTokens
         let grammarTokenizer = self.grammarTokenizer

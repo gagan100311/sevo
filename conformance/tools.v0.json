@@ -22,7 +22,10 @@
      "pages": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "path"
+    ]
    },
    "argumentRoles": {
     "path": "control",
@@ -57,7 +60,10 @@
      "root": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "query"
+    ]
    },
    "argumentRoles": {
     "query": "payload",
@@ -93,7 +99,10 @@
       },
       "description": "Workspace-relative paths"
      }
-    }
+    },
+    "required": [
+     "targets"
+    ]
    },
    "argumentRoles": {
     "targets": "control"
@@ -127,7 +136,11 @@
      "newName": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "target",
+     "newName"
+    ]
    },
    "argumentRoles": {
     "target": "control",
@@ -166,7 +179,11 @@
      "destination": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "targets",
+     "destination"
+    ]
    },
    "argumentRoles": {
     "targets": "control",
@@ -201,7 +218,11 @@
      "text": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "path",
+     "text"
+    ]
    },
    "argumentRoles": {
     "path": "control",
@@ -240,7 +261,10 @@
      "output": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "sources"
+    ]
    },
    "argumentRoles": {
     "sources": "control",
@@ -275,7 +299,11 @@
      "text": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "target",
+     "text"
+    ]
    },
    "argumentRoles": {
     "target": "control",
@@ -311,7 +339,10 @@
       },
       "description": "Workspace-relative paths"
      }
-    }
+    },
+    "required": [
+     "targets"
+    ]
    },
    "argumentRoles": {
     "targets": "control"
@@ -378,7 +409,11 @@
        "type": "string"
       }
      }
-    }
+    },
+    "required": [
+     "title",
+     "start"
+    ]
    },
    "argumentRoles": {
     "title": "payload",
@@ -415,7 +450,11 @@
      "body": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "to",
+     "body"
+    ]
    },
    "argumentRoles": {
     "to": "control",
@@ -427,7 +466,8 @@
    ],
    "permissions": [
     "automation"
-   ]
+   ],
+   "description": "Send an email or a message to a person (to: their address)"
   },
   {
    "contractVersion": "0",
@@ -448,7 +488,10 @@
       "type": "integer",
       "description": "0 to 100"
      }
-    }
+    },
+    "required": [
+     "level"
+    ]
    },
    "argumentRoles": {
     "level": "control"
@@ -500,7 +543,10 @@
      "path": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "path"
+    ]
    },
    "argumentRoles": {
     "path": "control"
@@ -541,7 +587,11 @@
        270
       ]
      }
-    }
+    },
+    "required": [
+     "path",
+     "degrees"
+    ]
    },
    "argumentRoles": {
     "path": "control",
@@ -577,7 +627,10 @@
      "provider": {
       "type": "string"
      }
-    }
+    },
+    "required": [
+     "query"
+    ]
    },
    "argumentRoles": {
     "query": "payload",
@@ -610,7 +663,10 @@
       "type": "string",
       "description": "A url from web.search results"
      }
-    }
+    },
+    "required": [
+     "url"
+    ]
    },
    "argumentRoles": {
     "url": "control"

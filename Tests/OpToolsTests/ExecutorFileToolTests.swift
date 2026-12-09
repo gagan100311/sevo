@@ -90,7 +90,14 @@ final class ExecutorFileToolTests: XCTestCase {
         try write("notes.txt", "v1")
         let (exec, _, journal) = try makeExecutor()
         try await exec.propose(stepId: "s1", tool: "file.overwrite", arguments: ["target": .literal(.string("notes.txt")), "text": .literal(.string("v2"))])
-        guard case .completed = try await exec.execute("s1") else { return XCTFail() }
+        // R013: an overwrite asks first, even though the journal can restore it.
+        guard case .needsConfirmation(let record, let decision, _) = try await exec.execute("s1") else { return XCTFail() }
+        XCTAssertEqual(decision.riskLevel, .consequential)
+        XCTAssertTrue(decision.rulesApplied.contains("R013"))
+        XCTAssertEqual(read("notes.txt"), "v1")
+        _ = try await exec.confirmations.approve(record.confirmationId, by: .click)
+        guard case .completed(let receipt, _) = try await exec.execute("s1", confirmationId: record.confirmationId) else { return XCTFail() }
+        XCTAssertTrue(receipt.restorable)
         XCTAssertEqual(read("notes.txt"), "v2")
         _ = try await journal!.restore(stepId: "s1")
         XCTAssertEqual(read("notes.txt"), "v1")

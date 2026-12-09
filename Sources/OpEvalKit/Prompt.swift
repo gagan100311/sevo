@@ -66,6 +66,8 @@ public enum PlannerPrompt {
     static func arguments(of tool: ToolDefinition) -> String { PlannerContract.arguments(of: tool) }
 
     public static func outputSchema(toolIds: [String]) -> JSONValue { PlannerContract.outputSchema(toolIds: toolIds) }
+    /// The schema the eval sends: one alternative per tool, as the app does.
+    public static func outputSchema(tools: [ToolDefinition]) -> JSONValue { PlannerContract.outputSchema(tools: tools) }
 }
 
 // Moved to OpAgent (shared with the app); kept under their old names for the eval code.

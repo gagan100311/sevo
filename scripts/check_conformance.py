@@ -23,6 +23,8 @@ for t in tools.values():
 def decide(c):
     t = tools[c["tool"]]; cond = c.get("conditions", {})
     roles = t["argumentRoles"]
+    if "network" in t.get("permissions", []):  # every argument of a network tool counts as control (R007)
+        roles = {n: "control" for n in roles}
     if any(n not in roles for n in c["arguments"]):
         return {"action": "deny"}
     level, rc, esc = 0, t["recovery"]["class"], []
@@ -37,6 +39,7 @@ def decide(c):
         rc = "irreversible"; bump(2, "journalUnavailable")
         if destr: bump(3, "destructiveIrreversible")
     if eff in ("create", "modify", "delete", "system") and rc == "restorable": bump(1)
+    if destr and rc == "restorable": bump(2)  # R013: every destruction asks first
     if rc == "compensatable": bump(2)
     if eff == "send": bump(2)
     if rc == "irreversible" and not destr: bump(2)

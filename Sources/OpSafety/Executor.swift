@@ -150,7 +150,7 @@ public actor StepExecutor {
         guard let planned = session.planned[stepId] else { throw ExecutorError.plan(.unknownStep(stepId)) }
         guard let tool = tools[planned.tool] else { throw ExecutorError.unknownTool(planned.tool) }
         let def = tool.definition
-        do { step = try session.resolve(stepId, roles: def.argumentRoles) } catch let e as PlanError { throw ExecutorError.plan(e) }
+        do { step = try session.resolve(stepId, roles: RiskEngine.effectiveRoles(of: def)) } catch let e as PlanError { throw ExecutorError.plan(e) }
         let arguments = step.arguments.mapValues(\.value)
 
         // Can the journal capture what this step changes? If not, the engine reclassifies it.

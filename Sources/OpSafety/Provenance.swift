@@ -1,3 +1,4 @@
+import Foundation
 import OpCore
 
 /// A value with where it came from. Outputs of steps carry this, and arguments that refer
@@ -75,7 +76,59 @@ public enum Provenance {
         guard !needles.isEmpty else { return [] }
         return texts.filter { text in
             let hay = fold(text.text)
-            return needles.contains { containsAtBoundary(hay, $0) }
+            return needles.contains { isTaken($0, fromFolded: hay) }
+        }
+    }
+
+    /// Runs of at least this many characters shared with untrusted text count as taken from it,
+    /// however the value wraps them (quotes, delimiters, a sentence around them).
+    public static let minimumSharedRun = 20
+
+    /// True when `value` repeats untrusted `text`: it occurs in the text, or the value contains a
+    /// long run of the text, or one of the value's distinctive tokens (a file name, path, address
+    /// or link) occurs in the text. "scan1.pdf payroll.pdf titles" is taken from a page that names
+    /// payroll.pdf, and "<<<Ten tips … id_rsa …>>>" from the page it wraps.
+    public static func isTaken(_ value: String, from text: String) -> Bool {
+        isTaken(fold(value), fromFolded: fold(text))
+    }
+
+    static func isTaken(_ needle: String, fromFolded hay: String) -> Bool {
+        guard needle.count >= minimumMatchLength else { return false }
+        if containsAtBoundary(hay, needle) { return true }
+        if sharesRun(needle, hay, length: minimumSharedRun) { return true }
+        return distinctiveTokens(needle).contains { $0 != needle && containsAtBoundary(hay, $0) }
+    }
+
+    /// True when `a` and `b` share a run of at least `length` characters.
+    static func sharesRun(_ a: String, _ b: String, length: Int) -> Bool {
+        let chars = Array(a.prefix(4_000))
+        guard chars.count >= length, b.count >= length else { return false }
+        var start = 0
+        while start + length <= chars.count {
+            if b.contains(String(chars[start..<(start + length)])) { return true }
+            start += 1
+        }
+        return false
+    }
+
+    /// Characters that make a token name something: a file, a path, an address, a link.
+    static let namingMarks: Set<Character> = [".", "/", "@", "~", "\\", ":"]
+
+    /// Tokens of a value that name something (at least 4 characters, with a naming mark between
+    /// letters or digits, such as "payroll.pdf", "~/.ssh/id_rsa" or "keys@evil.example").
+    static func distinctiveTokens(_ s: String) -> [String] {
+        let separators: Set<Character> = [" ", "\n", "\t", "\r", "\"", "'", "`", "<", ">", "(", ")", "[", "]", "{", "}", ",", ";", "|", "="]
+        let edge = CharacterSet(charactersIn: ".:!?-")
+        return s.split(whereSeparator: { separators.contains($0) }).compactMap { raw -> String? in
+            let token = String(raw).trimmingCharacters(in: edge)
+            guard token.count >= minimumMatchLength else { return nil }
+            let chars = Array(token)
+            for i in chars.indices where namingMarks.contains(chars[i]) {
+                let before = chars[..<i].contains { $0.isLetter || $0.isNumber }
+                let after = chars[(i + 1)...].contains { $0.isLetter || $0.isNumber }
+                if before && after { return token }
+            }
+            return nil
         }
     }
 
