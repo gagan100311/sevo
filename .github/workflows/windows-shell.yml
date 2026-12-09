@@ -2,20 +2,9 @@ name: Windows shell
 
 on:
   workflow_dispatch:
-  # Pull requests: only when the shell, its build or the vendored SQLite it ships changes. A core
-  # change is covered on pull requests by the Linux job, which also builds and tests the bridge,
-  # and on Windows by the push to main below.
+  # Every pull request: the scope job below skips the build for docs-only changes. A skipped job
+  # counts as passed, so this check can be required on main.
   pull_request:
-    paths:
-      - "Apps/OpWin/**"
-      - "Package.swift"
-      - "Sources/CSQLiteVendored/**"
-      - "skills/builtin/**"
-      - "catalogue/**"
-      - "Providers/OpInferenceLlama/**"
-      - "scripts/fetch_llama_windows.py"
-      - "scripts/fetch_winsparkle.py"
-      - ".github/workflows/windows-shell.yml"
   push:
     branches: [main]
     paths:
@@ -40,8 +29,43 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  scope:
+    # Skip the Windows build for pull requests that change only docs (same list as CI).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # list the files a pull request changes
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          code=false; count=0
+          while IFS= read -r f; do
+            [[ -n "$f" ]] || continue
+            count=$((count + 1))
+            case "$f" in
+              docs/*|design/*|.github/ISSUE_TEMPLATE/*|.github/pull_request_template.md|.github/dependabot.yml|\
+              README.md|CONTRIBUTING.md|CODE_OF_CONDUCT.md|SECURITY.md|AGENTS.md|LICENSE) continue ;;
+            esac
+            code=true
+          done <<< "$files"
+          if (( count >= 3000 )); then code=true; fi
+          echo "$count files changed, code=$code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   opwin:
-    # Windows minutes cost 2x on private repos; this runs only when the shell or core changes.
+    # Free on a public repo. Runs on every code pull request so a core change that breaks the
+    # WinUI shell fails before it reaches main.
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 60
     steps:

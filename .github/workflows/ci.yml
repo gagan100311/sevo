@@ -1,13 +1,14 @@
 name: CI
 
-# Minutes budget (private repo): macOS bills about 10x Linux and Windows about 2x, so pull requests
-# run only the platform jobs their files need. Pushes to main, the merge queue and manual runs run
-# everything, so main stays the full safety net.
+# The repository is public, so GitHub-hosted runners cost nothing. Pull requests still skip what
+# cannot be affected, mainly to keep them quick:
 # - Docs-only change: lint and contracts only.
 # - Linux build and tests: any change that is not docs.
-# - Mac core tests (swift test on macOS): any change that is not docs, Windows-only or lint-only.
-# - Mac app build (xcodebuild with MLX and llama.cpp, the slow part): Apps/OpMac, Providers, the
-#   sandbox probe, Package.swift or this file. A core change that breaks the app shows on main.
+# - Mac (swift test plus the full app build with MLX and llama.cpp): any change that is not docs,
+#   Windows-only or lint-only, so a core change that breaks the app fails on its own pull request.
+# Pushes to main, the merge queue and manual runs run everything.
+# If the repository ever goes private again, macOS bills about 10x Linux: scope the app build back
+# down (see PR 34) before that.
 # To run everything on a branch: Actions > CI > Run workflow, pick the branch.
 on:
   push:
@@ -66,17 +67,18 @@ jobs:
               scripts/third_party.py|scripts/validate_contracts.py) ;;
               *) mac_core=true ;;
             esac
-            case "$f" in
-              Apps/OpMac/*|Providers/*|spikes/appstore-sandbox/*|Package.swift|.github/workflows/ci.yml) mac_app=true ;;
-            esac
           done <<< "$files"
           # The files API lists at most 3,000 files; past that, run everything.
           if (( count >= 3000 )); then code=true; mac_core=true; mac_app=true; fi
+          # The Mac app is built whenever the Mac job runs.
+          mac_app="$mac_core"
           echo "$count files changed"
           printf 'code=%s\nmac_core=%s\nmac_app=%s\n' "$code" "$mac_core" "$mac_app" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - name: Network lint
         run: scripts/network_lint.sh
+      - name: Tester guide matches its templates
+        run: python3 -I scripts/render_tester_guide.py --check
       - name: Core portability lint
         run: scripts/core_portability_lint.sh
       - name: Third-party licences recorded and notices up to date
@@ -127,9 +129,9 @@ jobs:
         run: swift test
 
   macos:
-    # Private repos pay for macOS minutes (10x multiplier); keep this job lean.
+    # Free on a public repo. The free plan runs at most 5 macOS jobs at once, so busy days queue.
     needs: lint-and-contracts
-    if: needs.lint-and-contracts.outputs.mac_core == 'true' || needs.lint-and-contracts.outputs.mac_app == 'true'
+    if: needs.lint-and-contracts.outputs.mac_core == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     env:
