@@ -1,6 +1,6 @@
-# Folder knowledge (core of M11): design (draft for the owner's approval)
+# Folder knowledge (core of M11): design (approved by the owner on 2026-12-09, as proposed)
 
-Workstream B of the post-alpha roadmap, approved by the owner on 2026-12-09. Goal: ask questions across whole folders and get answers that cite the file and page, and lift the alpha's "one task folder, 200 files two levels deep" limit. No code is written until this design is approved.
+Workstream B of the post-alpha roadmap, approved by the owner on 2026-12-09. Goal: ask questions across whole folders and get answers that cite the file and page, and lift the alpha's "one task folder, 200 files two levels deep" limit. All four decisions below were approved as proposed.
 
 Scope from the roadmap: an opt-in SQLite FTS5 index across several folders (file names, text files, PDF text), incremental re-indexing, a search tool the planner can call, cited answers through AnswerGrounding, an index view, and evals over a 1,000-file fixture. Embeddings, memory with approval and Projects are later parts of M11 and stay out.
 
@@ -60,7 +60,7 @@ Scope from the roadmap: an opt-in SQLite FTS5 index across several folders (file
 - Memory with approval, Projects, and the rest of M11.
 - An App Store edition: indexing outside the task folder there would need security-scoped bookmarks per folder.
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-09: all approved as proposed)
 1. **Where the index lives.** Proposed: its own file, `knowledge.sqlite`. It can grow to hundreds of MB, is easy to delete and rebuild, and needs no `op.sqlite` schema change, so it never queues behind the Recovery Centre stream. Alternative: new tables in `op.sqlite` (one file, but a shared schema version and a much larger main database).
 2. **Read scope for indexed folders.** Proposed: tasks may read files in indexed folders (search, read text) but change files only in the task folder. Without this, search could name a file the planner cannot open. Alternative: search returns only snippets and paths, and the user moves files into the task folder to work on them.
 3. **Office documents.** Proposed: index the text of .docx, .xlsx and .pptx as the last PR of this stream (zip read with the vendored zlib, XML parsed in memory, no extraction to disk). They matter for the document-heavy professional persona. Alternative: names only for now, text later.
