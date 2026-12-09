@@ -1,0 +1,25 @@
+{
+  "$schema": "../v0/tool.schema.json",
+  "contractVersion": "0",
+  "id": "recovery.restore",
+  "version": "0.1.0",
+  "title": "Restore",
+  "description": "Applies a restore plan from the Recovery Centre. The journal captures the current state first, so a restore can itself be restored.",
+  "category": "files",
+  "effect": "modify",
+  "destructive": false,
+  "recovery": { "class": "restorable", "mechanism": "journalCopy" },
+  "input": {
+    "type": "object",
+    "required": ["plan"],
+    "properties": {
+      "plan": { "type": "object" },
+      "choices": { "type": "object", "additionalProperties": { "type": "string" } }
+    },
+    "additionalProperties": false
+  },
+  "argumentRoles": { "plan": "control", "choices": "control" },
+  "supportsDryRun": true,
+  "editions": ["direct", "appStore", "windows"],
+  "permissions": ["fileWrite"]
+}
