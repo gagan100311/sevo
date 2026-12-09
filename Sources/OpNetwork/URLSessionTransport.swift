@@ -31,6 +31,7 @@ public final class URLSessionTransport: NetworkTransport, @unchecked Sendable {
         u.httpBody = r.body
         for (k, v) in r.headers { u.setValue(v, forHTTPHeaderField: k) }
         if let range = r.range { u.setValue(range, forHTTPHeaderField: "Range") }
+        if let timeout = r.timeout { u.timeoutInterval = timeout }
         u.setValue("Sevo", forHTTPHeaderField: "User-Agent")
         return u
     }
@@ -73,12 +74,24 @@ final class TaskDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable 
         self.progress = progress
     }
 
+    private var task: URLSessionDataTask?
+    private var cancelled = false
+
     func run(_ request: URLRequest, configuration: URLSessionConfiguration) async throws -> NetworkResponse {
-        try await withCheckedThrowingContinuation { (c: CheckedContinuation<NetworkResponse, Error>) in
-            lock.lock(); continuation = c; lock.unlock()
-            let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-            session.dataTask(with: request).resume()
-            session.finishTasksAndInvalidate()
+        // Cancelling the Swift task cancels the transfer, so a long model generation stops when
+        // the user cancels the Sevo task (the server sees the connection close).
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<NetworkResponse, Error>) in
+                let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+                let dataTask = session.dataTask(with: request)
+                lock.lock(); continuation = c; task = dataTask; let wasCancelled = cancelled; lock.unlock()
+                dataTask.resume()
+                session.finishTasksAndInvalidate()
+                if wasCancelled { dataTask.cancel() }
+            }
+        } onCancel: {
+            lock.lock(); cancelled = true; let t = task; lock.unlock()
+            t?.cancel()
         }
     }
 
@@ -153,6 +166,11 @@ extension NetworkGate {
     /// The app's gate over the real transport. Apps create the gate here so that no file outside
     /// OpNetwork names a network API (scripts/network_lint.sh).
     public static func live(policy: NetworkPolicy, log: any NetworkLogSink) -> NetworkGate {
-        NetworkGate(policy: policy, transport: URLSessionTransport(), log: log)
+        NetworkGate(policy: policy, transport: URLSessionTransport(), log: log, hostResolver: liveResolver)
+    }
+
+    /// System name resolution (mDNS `.local` names included), off the caller's thread.
+    public static let liveResolver: @Sendable (String) async -> [String] = { name in
+        await Task.detached { Host(name: name).addresses }.value
     }
 }

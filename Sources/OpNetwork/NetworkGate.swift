@@ -18,8 +18,10 @@ public actor NetworkGate {
     public static let maxRedirects = 5
 
     public init(policy: NetworkPolicy, transport: any NetworkTransport, log: any NetworkLogSink,
-                clock: @escaping @Sendable () -> Date = { Date() }) {
+                clock: @escaping @Sendable () -> Date = { Date() },
+                hostResolver: (@Sendable (_ host: String) async -> [String])? = nil) {
         self.policy = policy; self.transport = transport; self.log = log; self.clock = clock
+        self.hostResolver = hostResolver
     }
 
     /// Checks that a request's `disclosureId` is an approved disclosure for its host (the safety
@@ -27,6 +29,13 @@ public actor NetworkGate {
     private var disclosureVerifier: (@Sendable (_ id: String, _ host: String) async -> Bool)?
     public func setDisclosureVerifier(_ verifier: (@Sendable (_ id: String, _ host: String) async -> Bool)?) {
         disclosureVerifier = verifier
+    }
+
+    /// Resolves a host name to its IP addresses, for the model-endpoint address check. Without
+    /// one, a model endpoint must be given as an IP address.
+    private var hostResolver: (@Sendable (_ host: String) async -> [String])?
+    public func setHostResolver(_ resolver: (@Sendable (_ host: String) async -> [String])?) {
+        hostResolver = resolver
     }
 
     public var isOffline: Bool { policy.offline }
@@ -73,7 +82,23 @@ public actor NetworkGate {
                 await log.record(entry(.blocked, detail: reason.rawValue))
                 throw NetworkBlocked(reason: reason, host: host)
             }
-            if current.carriesUserContent {
+            if case .modelEndpoint(let endpoint) = current.initiator {
+                // A name must resolve only to private addresses, checked before each request.
+                let bare = PrivateAddress.bare(host)
+                if !PrivateAddress.isLiteral(bare) {
+                    let tailscale = policy.modelEndpoints[endpoint]?.allowTailscale ?? false
+                    let addresses = await hostResolver?(bare) ?? []
+                    if addresses.isEmpty || !addresses.allSatisfy({ PrivateAddress.isPrivate($0, allowTailscale: tailscale) }) {
+                        let detail = addresses.isEmpty ? "\(BlockReason.notPrivateAddress.rawValue): name did not resolve"
+                                                       : BlockReason.notPrivateAddress.rawValue
+                        await log.record(entry(.blocked, detail: detail))
+                        throw NetworkBlocked(reason: .notPrivateAddress, host: host)
+                    }
+                }
+            }
+            if current.carriesUserContent, case .modelEndpoint = current.initiator {
+                // Covered by the consent given when the endpoint was added (checked by the policy).
+            } else if current.carriesUserContent {
                 let approved: Bool
                 if let verify = disclosureVerifier, let id = current.disclosureId { approved = await verify(id, host) } else { approved = false }
                 if !approved {
@@ -94,6 +119,13 @@ public actor NetworkGate {
                   let location = response.header("Location"),
                   let next = URL(string: location, relativeTo: current.url)?.absoluteURL else {
                 return response
+            }
+            if case .modelEndpoint = current.initiator {
+                await log.record(NetworkLogEntry(
+                    initiator: current.initiator.description, purpose: current.purpose, method: current.method.rawValue,
+                    host: next.host ?? "?", path: NetworkLogEntry.redactedPath(next), bytesSent: 0, bytesReceived: 0,
+                    payloadSummary: "", outcome: .blocked, detail: BlockReason.redirectRefused.rawValue, redirectedFrom: id))
+                throw NetworkBlocked(reason: .redirectRefused, host: next.host ?? "?")
             }
             if hop == Self.maxRedirects { break }
             // 303 (and 301/302 for POST, as browsers do) continue as GET without a body.

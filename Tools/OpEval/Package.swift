@@ -40,6 +40,8 @@ let package = Package(
                 .product(name: "OpEvalExec", package: "sevo"),
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpInference", package: "sevo"),
+                .product(name: "OpInferenceRemote", package: "sevo"),
+                .product(name: "OpNetwork", package: "sevo"),
                 .product(name: "OpInferenceLlama", package: "OpInferenceLlama"),
             ] + mlxProducts,
             linkerSettings: linker
