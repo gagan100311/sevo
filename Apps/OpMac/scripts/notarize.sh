@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Notarises an .app or .dmg with Apple and staples the ticket, so Gatekeeper accepts it offline.
-#   Apps/OpMac/scripts/notarize.sh build/Op.app
+#   Apps/OpMac/scripts/notarize.sh build/Sevo.app
 #   Apps/OpMac/scripts/notarize.sh build/Op-0.1.0.dmg
 # Credentials, either:
 #   OP_NOTARY_PROFILE   a profile saved with `xcrun notarytool store-credentials` (owner's Mac), or

@@ -9,7 +9,7 @@ struct AcknowledgementsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Op").font(.title2.weight(.semibold))
+                Text("Sevo").font(.title2.weight(.semibold))
                 Text("Version \(Acknowledgements.version)").foregroundStyle(.secondary)
                 Text("Free and open source under the Mozilla Public License 2.0. Built with the open-source software and models listed below, each under its own licence.")
                     .fixedSize(horizontal: false, vertical: true)

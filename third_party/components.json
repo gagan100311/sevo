@@ -7,6 +7,7 @@
     "BSD-3-Clause",
     "Apache-2.0",
     "Apache-2.0 WITH Swift-exception",
+    "Apache-2.0 WITH LLVM-exception",
     "MPL-2.0",
     "Zlib",
     "curl",
@@ -336,14 +337,15 @@
     },
     {
       "id": "llama-cpp",
-      "name": "llama.cpp and ggml (llama.xcframework)",
+      "name": "llama.cpp and ggml",
       "version": "b13024",
       "licence": "MIT",
       "copyright": "Copyright (c) 2023-2026 The ggml authors",
       "homepage": "https://github.com/ggml-org/llama.cpp",
-      "usedBy": "Providers/OpInferenceLlama (official prebuilt xcframework: libllama, ggml, mtmd); llama.framework embedded in Apps/OpMac and re-signed with the app identity",
+      "usedBy": "Providers/OpInferenceLlama. Mac: official prebuilt xcframework (libllama, ggml, mtmd), llama.framework embedded in Apps/OpMac and re-signed with the app identity. Windows: official prebuilt win-vulkan-x64 build of the same tag (llama.dll, ggml.dll, ggml-base.dll, the CPU backends and ggml-vulkan.dll), fetched with pinned SHA-256s by scripts/fetch_llama_windows.py and copied next to OpWin.exe by build.ps1",
       "shipsIn": [
-        "mac-app"
+        "mac-app",
+        "windows-app"
       ],
       "licenceFile": "llama-cpp.txt",
       "match": {
@@ -375,9 +377,24 @@
       "homepage": "https://github.com/Mozilla-Ocho/llamafile",
       "usedBy": "ggml CPU backend",
       "shipsIn": [
-        "mac-app"
+        "mac-app",
+        "windows-app"
       ],
       "licenceFile": "llamafile-sgemm.txt",
+      "vendoredIn": "llama-cpp"
+    },
+    {
+      "id": "llvm-openmp",
+      "name": "LLVM OpenMP runtime (libomp.dll, with the llama.cpp Windows build)",
+      "version": "see llama.cpp b13024",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "copyright": "Copyright (c) LLVM Project contributors",
+      "homepage": "https://openmp.llvm.org",
+      "usedBy": "ggml CPU backends on Windows (threading); shipped in the official llama.cpp Windows build",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "llvm-openmp.txt",
       "vendoredIn": "llama-cpp"
     },
     {
@@ -489,7 +506,7 @@
     },
     {
       "id": "swift-windows-runtime",
-      "name": "Swift runtime and Foundation for Windows (with ICU)",
+      "name": "Swift runtime and Foundation for Windows",
       "version": "Swift 6.2.4 toolchain",
       "licence": "Apache-2.0 WITH Swift-exception",
       "copyright": "Copyright (c) 2014 - 2025 Apple Inc. and the Swift project authors",
@@ -499,7 +516,24 @@
         "windows-app"
       ],
       "licenceFile": "swift-windows-runtime.txt",
-      "manual": "Copied from the toolchain by scripts/build.ps1 (PE import walk), not declared in a manifest."
+      "match": {
+        "toolchain": "swift-windows"
+      },
+      "manual": "Copied from the toolchain by scripts/build.ps1 (PE import walk), not declared in a manifest. The check reads the toolchain version from the Windows workflows; a new toolchain can bring a new ICU, so update the icu entry and its licence text with it."
+    },
+    {
+      "id": "icu",
+      "name": "ICU (in the Swift runtime's _FoundationICU.dll)",
+      "version": "74.1 (swift-foundation-icu at swift-6.2.4-RELEASE)",
+      "licence": "Unicode-3.0",
+      "copyright": "Copyright (C) 2016 and later Unicode, Inc. and others",
+      "homepage": "https://icu.unicode.org",
+      "usedBy": "Foundation on Windows (dates, numbers, collation); ICU code and its data are compiled into _FoundationICU.dll, which scripts/build.ps1 copies from the toolchain. The licence file is ICU 74.1's LICENSE, which also covers the third-party data and code ICU includes (word-break dictionaries, time zone data, double-conversion and others).",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "icu.txt",
+      "vendoredIn": "swift-windows-runtime"
     },
     {
       "id": "microsoft-vc-runtime",

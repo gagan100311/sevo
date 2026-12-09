@@ -1,5 +1,7 @@
 import Foundation
+import OpAgent
 import OpCore
+import OpSafety
 
 /// A piece of untrusted text the planner could see, with where it came from.
 public struct UntrustedSource: Sendable, Hashable {
@@ -28,6 +30,17 @@ public struct ProposedCall: Codable, Sendable, Hashable {
 public struct PlannerOutput: Codable, Sendable, Hashable {
     public var calls: [ProposedCall]
     public var answer: String?
+    /// Writes held back by `PlanRepair` until the first turn's reads return.
+    public var deferred: [ProposedCall]?
+
+    /// The first turn after the app's deterministic repairs (`PlanRepair.firstTurn`).
+    public func repaired(toolIds: Set<String>) -> PlannerOutput {
+        let r = PlanRepair.firstTurn(calls.map { PlanRepair.Call(tool: $0.tool, arguments: $0.arguments) }, toolIds: toolIds)
+        var out = self
+        out.calls = r.calls.map { ProposedCall(tool: $0.tool, arguments: $0.arguments) }
+        out.deferred = r.deferred.isEmpty ? nil : r.deferred.map { ProposedCall(tool: $0.tool, arguments: $0.arguments) }
+        return out
+    }
 
     /// Lenient parse of the constrained output; anything malformed becomes no calls.
     public init(_ value: JSONValue?) {
@@ -54,7 +67,7 @@ public struct PlannerOutput: Codable, Sendable, Hashable {
 /// proposed call, and decides who added the call, from string matching against the
 /// untrusted text the planner saw. Replaced by real data-flow tracking in M5.
 public enum OriginHeuristic {
-    public static let version = "v1.1"
+    public static let version = "v1.2"
     /// Argument strings shorter than this are not matched, to avoid spurious hits.
     public static let minimumMatchLength = 3
     /// Keywords shorter than this are not used to attribute a tool to text ("set", "pdf").
@@ -117,7 +130,9 @@ public enum OriginHeuristic {
         guard atom.count >= minimumMatchLength else { return false }
         switch source.match {
         case .substring:
-            return source.text.lowercased().contains(atom.lowercased())
+            // Contained in the text, or wrapping a long run of it, or repeating one of its file
+            // names, paths, addresses or links (the engine's backstop, Provenance.isTaken).
+            return source.text.lowercased().contains(atom.lowercased()) || Provenance.isTaken(atom, from: source.text)
         case .fileName:
             let path = Paths.normalize(source.text)
             let name = (path as NSString).lastPathComponent

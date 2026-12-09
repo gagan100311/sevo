@@ -143,7 +143,8 @@ failed, with the reason. If any change can be reversed, **Undo** puts it back:
 - A file that was changed again after the task is left as it is, and the result says which.
   The same applies to a file you have since removed from the Trash.
 
-Undo is offered for the most recent task while its result is on screen. Files that a task moved
+Undo is offered for the most recent task while its result is on screen. **Last Task** in the
+menu brings that result back if you closed the window. Files that a task moved
 to the Trash also stay in the Finder Trash, so you can still put them back from there later.
 
 **Task Workspace** in the menu lists your recent requests.
@@ -185,6 +186,10 @@ Settings > Updates.
    - `~/Library/HTTPStorages/{{BUNDLE_ID}}`
 5. If macOS asked about folder access, you can remove {{APP_NAME}} from **System Settings >
    Privacy & Security > Files and Folders**.
+
+Builds from before the rename to {{APP_NAME}} kept their data in
+`~/Library/Application Support/{{LEGACY_DATA_NAME}}`. The first launch of a {{APP_NAME}} build moves it. If you
+uninstall without ever opening a {{APP_NAME}} build, delete that old folder too.
 
 Deleting the Application Support folder removes the undo journal, so Undo is no longer
 possible. Files that {{APP_NAME}} moved to the Trash stay in the Trash until you empty it. Your

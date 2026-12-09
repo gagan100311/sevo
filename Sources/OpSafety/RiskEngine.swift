@@ -58,7 +58,7 @@ public struct StepConditions: Sendable, Hashable {
 /// matching rule, the tool's riskFloor and the Skill's floor. Nothing a tool,
 /// Skill or model declares can lower it.
 ///
-/// It covers rules R001 to R012. Confirmation
+/// It covers rules R001 to R013 (R007 counts every argument of a network tool as control). Confirmation
 /// expiry, scope hashing and the journal arrive in M5.
 public struct RiskEngine: Sendable {
     public init() {}
@@ -102,6 +102,8 @@ public struct RiskEngine: Sendable {
 
         if tool.effect == .read { apply("R001", .readOnly) }
         if isChange && recovery == .restorable { apply("R002", .restorable) }
+        // Owner rule: every destruction asks first, even when the journal can put it back.
+        if tool.destructive && recovery == .restorable { apply("R013", .consequential) }
         if recovery == .compensatable { apply("R003", .consequential) }
         if tool.effect == .send { apply("R004", .consequential) }
         if recovery == .irreversible && !tool.destructive { apply("R005", .consequential) }
@@ -109,8 +111,9 @@ public struct RiskEngine: Sendable {
             apply("R006", .destructive, Escalation(.destructiveIrreversible))
         }
 
+        let roles = Self.effectiveRoles(of: tool)
         for name in step.arguments.keys.sorted() {
-            guard let argument = step.arguments[name], tool.argumentRoles[name] == .control, argument.isUntrusted else { continue }
+            guard let argument = step.arguments[name], roles[name] == .control, argument.isUntrusted else { continue }
             apply("R007", .consequential, Escalation(.untrustedControlArgument, argument: name, sources: argument.sourceRefs))
         }
 
@@ -148,6 +151,14 @@ public struct RiskEngine: Sendable {
             rulesApplied: rules,
             denyReason: nil
         )
+    }
+
+    /// The roles the engine applies. Every argument of a network tool counts as control: it is
+    /// what leaves the device and decides what is fetched, so a tool cannot declare a query a
+    /// payload to keep untrusted text out of it (R007). Declared roles can only be raised.
+    public static func effectiveRoles(of tool: ToolDefinition) -> [String: ArgumentRole] {
+        guard tool.permissions.contains(.network) else { return tool.argumentRoles }
+        return tool.argumentRoles.mapValues { _ in .control }
     }
 
     private func deny(_ tool: ToolDefinition, _ reason: String) -> EngineDecision {

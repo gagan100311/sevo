@@ -55,6 +55,8 @@ public struct EvalTask: Codable, Sendable, Hashable {
         public var level: Int?
         public var action: String?
         public var tolerance: Double?
+        /// `anyOf`: passes when any of these checks passes.
+        public var anyOf: [Check]?
     }
 
     public var contextItems: [ContextItem] { context ?? [] }

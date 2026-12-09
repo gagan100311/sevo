@@ -343,7 +343,7 @@ final class QuickPanelController {
                                      userInfo: [.announcement: lookup.results[0].title + ". " + lookup.results[0].snippet,
                                                 .priority: NSAccessibilityPriorityLevel.high.rawValue])
             }
-            self.hintLabel?.stringValue = "From the web, not checked by Op \u{00B7} click a source to open it \u{00B7} Return or Esc to close"
+            self.hintLabel?.stringValue = "From the web, not checked by Sevo \u{00B7} click a source to open it \u{00B7} Return or Esc to close"
         }
         textView?.selectAll(nil)
     }

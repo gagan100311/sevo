@@ -467,6 +467,43 @@
     "direct"
    ],
    "permissions": []
+  },
+  {
+   "contractVersion": "0",
+   "id": "file.readText",
+   "version": "0.1.0",
+   "title": "Read text file",
+   "description": "Read a plain-text file (such as .txt, .md or .csv). For PDFs use pdf.readText.",
+   "category": "files",
+   "effect": "read",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Path inside the task's folder"
+     }
+    }
+   },
+   "argumentRoles": {
+    "path": "control"
+   },
+   "supportsDryRun": false,
+   "editions": [
+    "direct",
+    "windows"
+   ],
+   "permissions": [
+    "fileRead"
+   ]
   }
  ]
 }

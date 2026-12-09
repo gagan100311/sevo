@@ -14,7 +14,13 @@ internal sealed class TrayHost : IDisposable
     public event Action? HotKeyPressed;
     public event Action? OpenWorkspace;
     public event Action? OpenAbout;
+    public event Action? OpenLastTask;
+    public event Action? OpenSettings;
+    public event Action? OpenNetworkActivity;
+    public event Action? OpenFirstRun;
     public event Action? Quit;
+    /// The menu offers "Last Task" once a task has run since launch.
+    public Func<bool>? HasLastTask { get; set; }
     public Func<double?>? LastOpenMs { get; set; }
 
     public const string ShortcutLabel = "Ctrl+Alt+Space";
@@ -22,7 +28,8 @@ internal sealed class TrayHost : IDisposable
     private const int HotKeyId = 0x4F50; // "OP"
     private const uint TrayId = 1;
     private const uint WM_APP_TRAY = Win32.WM_APP + 1;
-    private const uint CmdOpen = 1, CmdWorkspace = 2, CmdQuit = 3, CmdAbout = 4;
+    private const uint CmdOpen = 1, CmdWorkspace = 2, CmdQuit = 3, CmdAbout = 4, CmdLastTask = 5, CmdSettings = 6,
+        CmdNetwork = 7, CmdFirstRun = 8;
 
     private static readonly string ClassName = "OpWin.TrayHost." + Environment.ProcessId;
     private readonly Win32.WndProc _proc; // Kept alive for the window's lifetime.
@@ -47,12 +54,12 @@ internal sealed class TrayHost : IDisposable
             lpszClassName = ClassName,
         };
         Win32.RegisterClassEx(ref wc);
-        _hwnd = Win32.CreateWindowEx(0, ClassName, "Op", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+        _hwnd = Win32.CreateWindowEx(0, ClassName, "Sevo", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
 
         _hotKeyRegistered = Win32.RegisterHotKey(_hwnd, HotKeyId, Win32.MOD_CONTROL | Win32.MOD_ALT | Win32.MOD_NOREPEAT, Win32.VK_SPACE);
         if (!_hotKeyRegistered)
         {
-            System.Diagnostics.Debug.WriteLine($"Op: could not register {ShortcutLabel} (error {Marshal.GetLastWin32Error()}); another app may be using it");
+            System.Diagnostics.Debug.WriteLine($"Sevo: could not register {ShortcutLabel} (error {Marshal.GetLastWin32Error()}); another app may be using it");
         }
         AddIcon();
     }
@@ -63,7 +70,7 @@ internal sealed class TrayHost : IDisposable
         data.uFlags = Win32.NIF_MESSAGE | Win32.NIF_ICON | Win32.NIF_TIP;
         data.uCallbackMessage = WM_APP_TRAY;
         data.hIcon = TrayIcon();
-        data.szTip = _hotKeyRegistered ? $"Op ({ShortcutLabel})" : "Op (shortcut unavailable)";
+        data.szTip = _hotKeyRegistered ? $"Sevo ({ShortcutLabel})" : "Sevo (shortcut unavailable)";
         Win32.Shell_NotifyIcon(Win32.NIM_ADD, ref data);
         data.uVersion = Win32.NOTIFYICON_VERSION_4;
         Win32.Shell_NotifyIcon(Win32.NIM_SETVERSION, ref data);
@@ -129,7 +136,11 @@ internal sealed class TrayHost : IDisposable
     {
         var menu = Win32.CreatePopupMenu();
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdOpen, $"Open Quick Panel\t{ShortcutLabel}");
+        if (HasLastTask?.Invoke() == true) Win32.AppendMenu(menu, Win32.MF_STRING, CmdLastTask, "Last Task");
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdWorkspace, "Task Workspace");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdNetwork, "Network Activity");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdSettings, "Settings…");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdFirstRun, "Set Up Sevo…");
         Win32.AppendMenu(menu, Win32.MF_SEPARATOR, 0, null);
         if (App.StoreError is { } error)
         {
@@ -140,7 +151,7 @@ internal sealed class TrayHost : IDisposable
             Win32.AppendMenu(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, $"Last panel open: {ms:0} ms");
         }
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdAbout, "About and Acknowledgements");
-        Win32.AppendMenu(menu, Win32.MF_STRING, CmdQuit, "Quit Op");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdQuit, "Quit Sevo");
 
         Win32.GetCursorPos(out var point);
         Win32.SetForegroundWindow(_hwnd); // Lets the menu close when the user clicks elsewhere.
@@ -152,6 +163,10 @@ internal sealed class TrayHost : IDisposable
             case CmdOpen: OpenQuickPanel?.Invoke(); break;
             case CmdWorkspace: OpenWorkspace?.Invoke(); break;
             case CmdAbout: OpenAbout?.Invoke(); break;
+            case CmdLastTask: OpenLastTask?.Invoke(); break;
+            case CmdSettings: OpenSettings?.Invoke(); break;
+            case CmdNetwork: OpenNetworkActivity?.Invoke(); break;
+            case CmdFirstRun: OpenFirstRun?.Invoke(); break;
             case CmdQuit: Quit?.Invoke(); break;
         }
     }

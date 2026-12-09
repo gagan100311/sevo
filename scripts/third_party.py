@@ -89,11 +89,28 @@ def find_deps(root):
     if os.path.exists(fetch):
         v = re.search(r'^VERSION = "([^"]+)"', open(fetch).read(), re.M)
         deps.append(("vendored", "pdfium", f"chromium/{v.group(1)}" if v else None, "scripts/fetch_pdfium.py"))
+    # The Swift toolchain whose runtime DLLs (and ICU) the Windows app ships, as pinned
+    # in the Windows workflows (compnerd/gha-setup-swift "tag: X-RELEASE").
+    wf_dir = os.path.join(root, ".github", "workflows")
+    if os.path.isdir(wf_dir):
+        for name in sorted(os.listdir(wf_dir)):
+            p = os.path.join(wf_dir, name)
+            if not name.endswith((".yml", ".yaml")):
+                continue
+            text = open(p).read()
+            if "setup-swift" not in text:
+                continue
+            for v in re.findall(r"^\s*tag:\s*['\"]?(\d+(?:\.\d+)+)-RELEASE", text, re.M):
+                deps.append(("toolchain", "swift-windows", f"Swift {v} toolchain", rel(root, p)))
     cat = os.path.join(root, "catalogue", "models.v0.json")
     if os.path.exists(cat):
         for m in json.load(open(cat))["models"]:
             deps.append(("model", m["id"], m.get("licence"), "catalogue/models.v0.json"))
     return deps
+
+
+# Licences whose text (with the copyright line) must ship with binaries.
+NEEDS_TEXT = ("MIT", "MIT-0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "curl", "Unicode-3.0", "IJG", "Zlib")
 
 
 def match_keys(entry):
@@ -118,7 +135,7 @@ def check(root, reg):
         for f in ("licenceFile", "noticeFile"):
             if c.get(f) and not os.path.exists(os.path.join(lic_dir, c[f])):
                 errors.append(f"{c['id']}: {f} third_party/licences/{c[f]} is missing")
-        if c["licence"] in ("MIT", "BSD-2-Clause", "BSD-3-Clause", "MIT-0") and not c.get("licenceFile"):
+        if c["licence"] in NEEDS_TEXT and not c.get("licenceFile"):
             errors.append(f"{c['id']}: {c['licence']} needs its licence text with the copyright line (licenceFile)")
         if c.get("vendoredIn") and c["vendoredIn"] not in ids:
             errors.append(f"{c['id']}: vendoredIn {c['vendoredIn']!r} is not a registry id")

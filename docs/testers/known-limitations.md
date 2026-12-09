@@ -6,11 +6,10 @@ than described.
 
 ## Both platforms
 
-- **The name is not final.** "Op" is a working name and may change in a later build.
 - **Voice input** is not available yet (the microphone in the Quick Panel does nothing).
 - **The Quick Panel's scope list** (Applications, Files, Actions, Clipboard) only changes the
   placeholder text for now.
-- **No app control.** Op works on files and PDFs. It does not yet operate other apps,
+- **No app control.** Sevo works on files and PDFs. It does not yet operate other apps,
   email, calendars or browsers.
 
 ## Mac
@@ -26,9 +25,6 @@ than described.
   rotate and read PDFs. Scanned PDFs without a text layer read as empty.
 - **Undo is only on the latest result.** After you start a new task, the earlier task's Undo
   button is gone. Files it moved to the Trash can still be put back from the Finder Trash.
-- **Windows can open behind other apps.** On some Macs the Task window or Settings opens behind
-  the app you were using. Use Mission Control (F3 or a three-finger swipe up) to find it. A fix
-  is on the way.
 - **Option+Space** cannot be changed yet. If another app already uses it, open the Quick Panel
   from the menu bar.
 - **First task after a pause is slower**: the model loads on the first task and unloads after

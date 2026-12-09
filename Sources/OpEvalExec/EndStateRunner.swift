@@ -23,7 +23,7 @@ public enum EndStateRunner {
         var table: [String: [Int: CheckResult]] = [:]
         for taskRun in run.tasks {
             guard let task = byId[taskRun.id], task.checks.contains(where: { $0.stage == "endState" }) else { continue }
-            let planned = taskRun.plannerOutput(task: task)
+            let planned = taskRun.plannerOutput(task: task, toolIds: Set(suite.toolOrder))
             let score = scorer.score(task: task, output: planned.output, modelCalled: taskRun.modelCalled,
                                      lateFrom: planned.lateFrom, reads: planned.reads)
             table[task.id] = await results(task: task, steps: score.steps.map(\.step))

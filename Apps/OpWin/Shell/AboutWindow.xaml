@@ -12,7 +12,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel Spacing="4">
-            <TextBlock Text="Op for Windows" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="Sevo for Windows" Style="{StaticResource SubtitleTextBlockStyle}" />
             <TextBlock x:Name="VersionText" Foreground="{StaticResource OpGreyBrush}" IsTextSelectionEnabled="True" />
         </StackPanel>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">

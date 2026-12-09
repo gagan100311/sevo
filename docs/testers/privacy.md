@@ -4,16 +4,16 @@
 ## What stays on your computer
 
 - **Your requests, task history and settings**, in a local database
-  (Mac: `~/Library/Application Support/Op/op.sqlite`, Windows:
-  `%LOCALAPPDATA%\Op\op.sqlite`).
-- **Your files.** The model runs on your computer and reads files there. Op does not
+  (Mac: `~/Library/Application Support/Sevo/op.sqlite`, Windows:
+  `%LOCALAPPDATA%\Sevo\op.sqlite`).
+- **Your files.** The model runs on your computer and reads files there. Sevo does not
   upload them.
 - **The model.** Downloaded once, then loaded from disk. It makes no network connections.
 - **Action receipts and the undo journal**: a record of each change and what is needed to undo
   it, on the Mac in the same Application Support folder.
 - **The Network Activity log**, kept for 30 days, on your computer only.
 
-Op sends no telemetry, no analytics and no crash reports, and calls no cloud AI
+Sevo sends no telemetry, no analytics and no crash reports, and calls no cloud AI
 service. Settings > Privacy shows "Telemetry: None". If you want us to see a problem, you send
 it to us yourself (see [Reporting problems](reporting.md)).
 

@@ -6,7 +6,7 @@
 Open an issue at https://github.com/gagan100311/sevo/issues/new/choose and pick a form:
 
 - **Bug report**: something does not work as this guide describes.
-- **Feature request**: something you wanted Op to do.
+- **Feature request**: something you wanted Sevo to do.
 
 You need a free GitHub account. If you do not have one, send the same details to the person
 who invited you.
@@ -29,7 +29,7 @@ steps is often easiest.
 
 ## Security problems
 
-If Op did something it should have asked you about first, changed or read a file
+If Sevo did something it should have asked you about first, changed or read a file
 outside the task folder, sent something over the network that Network Activity did not show,
 or followed instructions hidden in a document, please report it privately:
 
@@ -41,6 +41,6 @@ See [SECURITY.md](../../SECURITY.md) for what is in scope and how we respond.
 ## If something went wrong with your files
 
 1. Use **Undo** on the result card first, if it is still showing.
-2. Look in the Finder Trash: files Op removed go there, not straight to deletion.
-3. Do not delete `~/Library/Application Support/Op`: it holds the undo journal.
+2. Look in the Finder Trash: files Sevo removed go there, not straight to deletion.
+3. Do not delete `~/Library/Application Support/Sevo`: it holds the undo journal.
 4. Report what happened, with the request you typed and the result card.

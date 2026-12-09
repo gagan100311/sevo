@@ -7,8 +7,8 @@ import OpNetwork
 
 /// Command-line checks that the packaged app can run local models.
 ///
-///   Op.app/Contents/MacOS/OpMac --check-runtimes      # no model needed; CI runs this
-///   Op.app/Contents/MacOS/OpMac --infer <model-id>    # a catalogue model downloaded in the app
+///   Sevo.app/Contents/MacOS/OpMac --check-runtimes      # no model needed; CI runs this
+///   Sevo.app/Contents/MacOS/OpMac --infer <model-id>    # a catalogue model downloaded in the app
 ///
 /// Each prints one JSON line and exits: 0 when it worked, 1 when it did not.
 enum RuntimeCheck {

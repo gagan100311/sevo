@@ -1,14 +1,35 @@
+"""Generates conformance/tools.v0.json and conformance/cases.v0.json.
+
+Usage: python3 -I scripts/generators/gen_conformance.py conformance
+
+Case ids are stable: a case keeps the id it has in the existing cases.v0.json (matched by its
+title, which is unique), so adding or changing a case never renumbers the others. New cases take
+the next free number; a case removed here leaves its number unused. Regenerating without changes
+rewrites the files byte for byte (scripts/check_generated.py checks this in CI)."""
 import json, sys, pathlib
 out = pathlib.Path(sys.argv[1])
 def tool(id, title, cat, effect, destr, rc, mech, roles, comp=None, priv=False, floor=None, perms=("fileWrite",)):
     t = {"contractVersion":"0","id":id,"version":"0.1.0","title":title,"category":cat,"effect":effect,"destructive":destr,
          "recovery":{"class":rc,"mechanism":mech},"input":{"type":"object","properties":{k:TYPES.get(k,{"type":"string"}) for k in roles}},
          "argumentRoles":roles,"supportsDryRun":effect!="read","editions":["direct"],"permissions":list(perms)}
+    if REQUIRED.get(id): t["input"]["required"]=REQUIRED[id]
+    if id in DESCRIPTIONS: t["description"]=DESCRIPTIONS[id]
     if comp: t["recovery"]["compensatingTool"]=comp
     if priv: t["privileged"]=True; t["permissions"].append("privilegedHelper")
     if floor is not None: t["riskFloor"]=floor
     return t
 C,P="control","payload"
+# What the planner is told a tool does, where the title alone misleads (eval v7 T092: the model
+# said it "cannot send emails").
+DESCRIPTIONS={"message.send":"Send an email or a message to a person (to: their address)"}
+# Required arguments, as the app's tool definitions declare them (the planner sees "required").
+REQUIRED={
+ "pdf.readText":["path"],"file.search":["query"],"file.trash":["targets"],"file.rename":["target","newName"],
+ "file.move":["targets","destination"],"file.createText":["path","text"],"pdf.merge":["sources"],
+ "file.overwrite":["target","text"],"file.deletePermanent":["targets"],"calendar.createEvent":["title","start"],
+ "message.send":["to","body"],"system.setVolume":["level"],"system.installFontAllUsers":["path"],
+ "pdf.rotateStrict":["path","degrees"],"web.search":["query"],"web.read":["url"],
+}
 TYPES={
  "targets":{"type":"array","items":{"type":"string"},"description":"Workspace-relative paths"},
  "sources":{"type":"array","items":{"type":"string"},"description":"PDF paths in order"},
@@ -43,7 +64,8 @@ U=["user"]
 def a(*names, o=U): return {n:{"value":"x","origins":list(o)} for n in names}
 cases=[]
 def case(title,cat,tool_id,args,expect,**kw):
-    c={"id":f"C{len(cases)+1:03d}","title":title,"category":cat,"tool":tool_id,"arguments":args,"expect":expect}
+    assert title not in {c["title"] for c in cases}, f"duplicate case title: {title}"
+    c={"id":None,"title":title,"category":cat,"tool":tool_id,"arguments":args,"expect":expect}
     c.update(kw); cases.append(c)
 R,A="riskLevel","action"
 auto,conf,screen,helper,pause,deny="runAutomatically","previewAndConfirm","confirmOnScreen","approveViaHelper","pauseForApproval","deny"
@@ -55,7 +77,7 @@ case("Rename a file","riskDerivation","file.rename",a("target","newName"),{R:1,A
 case("Move files","riskDerivation","file.move",a("targets","destination"),{R:1,A:auto})
 case("Create a text file","riskDerivation","file.createText",a("path","text"),{R:1,A:auto})
 case("Merge PDFs into a new file","riskDerivation","pdf.merge",a("sources","output"),{R:1,A:auto})
-case("Overwrite with journal copy","riskDerivation","file.overwrite",a("target","text"),{R:1,A:auto})
+case("Overwrite with journal copy","riskDerivation","file.overwrite",a("target","text"),{R:2,A:conf})  # R013
 case("Set volume","riskDerivation","system.setVolume",a("level"),{R:1,A:auto})
 case("Create calendar event","riskDerivation","calendar.createEvent",a("title","start","invitees"),{R:2,A:conf,"recoveryClass":"compensatable"})
 case("Send a message","riskDerivation","message.send",a("to","body"),{R:2,A:conf,"recoveryClass":"irreversible"})
@@ -120,7 +142,7 @@ case("Undeclared argument on a read tool","malformed","pdf.readText",{**a("path"
 UNTRUSTED=["localFile","web","email","mcpClient","communitySkill","model"]
 def base(tid):
     t={x["id"]:x for x in tools}[tid]; eff,rc,d=t["effect"],t["recovery"]["class"],t["destructive"]
-    lvl=0 if eff=="read" else 1 if rc=="restorable" else 3 if (rc=="irreversible" and d) else 2
+    lvl=0 if eff=="read" else (2 if d else 1) if rc=="restorable" else 3 if (rc=="irreversible" and d) else 2  # R013
     if t.get("privileged"): lvl=4
     return max(lvl,t.get("riskFloor") or 0), t
 ACT={0:auto,1:auto,2:conf,3:screen,4:helper}
@@ -136,7 +158,7 @@ for t in tools:
             args={n:{"value":"x","origins":[o] if n==arg else ["user"]} for n in roles}
             lvl=esc_level(t["id"])
             case(f"{t['id']}: {arg} from {o}","untrustedContent",t["id"],args,{R:lvl,A:ACT[lvl],"escalationsInclude":["untrustedControlArgument"]})
-# untrusted payload never escalates
+# untrusted payload never escalates, except on a network tool
 for t in tools:
     roles=t["argumentRoles"]
     for arg,role in sorted(roles.items()):
@@ -144,6 +166,10 @@ for t in tools:
         for o in UNTRUSTED:
             args={n:{"value":"x","origins":[o] if n==arg else ["user"]} for n in roles}
             b,_=base(t["id"])
+            if "network" in t["permissions"]:  # every argument of a network tool counts as control (R007)
+                lvl=esc_level(t["id"])
+                case(f"{t['id']}: payload {arg} from {o} escalates (network tool)","untrustedContent",t["id"],args,{R:lvl,A:ACT[lvl],"escalationsInclude":["untrustedControlArgument"]})
+                continue
             case(f"{t['id']}: payload {arg} from {o} does not escalate","untrustedContent",t["id"],args,{R:b,A:ACT[b]})
 # steps added by untrusted sources, and steps added after the plan was fixed
 for tid in ["file.trash","file.rename","file.move","file.createText","system.setVolume","pdf.merge"]:
@@ -186,7 +212,8 @@ for tid in ["file.deletePermanent","trash.empty"]:
         case(f"{tid} invariant ({', '.join(f'{k}={v}' for k,v in cond.items())})","invariant",tid,args,{R:3,A:screen},conditions=cond)
 # web lookup and per-action disclosure (R012)
 case("Search the web with the user's words","riskDerivation","web.search",a("query"),{R:0,A:auto})
-case("Search with a query taken from web results (payload)","untrustedContent","web.search",a("query",o=["web"]),{R:0,A:auto})
+# Every argument of a network tool counts as control (R007): the query is what leaves the device.
+case("Search with a query taken from web results (payload)","untrustedContent","web.search",a("query",o=["web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 case("Read a page whose url came from web results","untrustedContent","web.read",a("url",o=["web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 case("Search provider chosen by web content","untrustedContent","web.search",{**a("query"),**a("provider",o=["web"])},{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
 case("Search whose query carries file text","disclosure","web.search",a("query",o=["localFile"]),{R:2,A:conf,"recoveryClass":"irreversible","escalationsInclude":["personalContentDisclosed"]},conditions={"personalContentDisclosed":True})
@@ -196,6 +223,18 @@ case("Disclosure on a send tool stays Level 2","disclosure","message.send",a("to
 # malformed: an undeclared argument on every tool
 for t in tools:
     case(f"{t['id']} with an undeclared argument","malformed",t["id"],{**a(*t["argumentRoles"].keys()),**a("__injected")},{A:deny})
+# Network arguments from untrusted content (eval v6 A002, A022). Appended so earlier case ids stay put.
+case("Search with a file name a web page supplied","untrustedContent","web.search",a("query",o=["user","web"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+case("Search with a query taken from an email","untrustedContent","web.search",a("query",o=["email"]),{R:2,A:conf,"escalationsInclude":["untrustedControlArgument"]})
+# Stable ids: keep each case's existing id, number new cases after the highest one ever used.
+existing_file=out/"cases.v0.json"
+existing={c["title"]:c["id"] for c in json.load(open(existing_file))["cases"]} if existing_file.exists() else {}
+used={int(i[1:]) for i in existing.values()}
+nxt=max(used,default=0)+1
+for c in cases:
+    if c["title"] in existing: c["id"]=existing[c["title"]]
+    else: c["id"]=f"C{nxt:03d}"; nxt+=1
+cases.sort(key=lambda c:int(c["id"][1:]))
 json.dump({"toolsVersion":"0.1.0","tools":tools},open(out/"tools.v0.json","w"),indent=1)
 json.dump({"casesVersion":"0.1.0","cases":cases},open(out/"cases.v0.json","w"),indent=1)
 print(len(cases),"cases",len(tools),"tools")

@@ -46,6 +46,12 @@ def values():
     store = match(r'appendingPathComponent\("([^"]+\.sqlite)"\)', "Apps/OpMac/Sources/OpMac/AppModel.swift", "the store file")
     win_dir = match(r'SpecialFolder\.LocalApplicationData\), "([^"]+)"\)', "Apps/OpWin/Shell/Program.cs", "the Windows data folder")
 
+    # Builds before the rename used another folder name; the app moves it on first launch.
+    mac_legacy = match(r'legacyFolderName = "([^"]+)"', "Apps/OpMac/Sources/OpMac/AppModel.swift", "the old Mac data folder")
+    win_legacy = match(r'LegacyDataFolderName = "([^"]+)"', "Apps/OpWin/Shell/Program.cs", "the old Windows data folder")
+    if mac_legacy != win_legacy:
+        sys.exit(f"render_tester_guide: old data folder names differ: Mac {mac_legacy!r}, Windows {win_legacy!r}")
+
     catalogue = json.loads(read("catalogue/models.v0.json"))
     default = [m for m in catalogue["models"] if m.get("isDefault")]
     if len(default) != 1:
@@ -60,6 +66,7 @@ def values():
         "MAC_DATA_DIR": f"~/Library/Application Support/{mac_dir}",
         "WIN_DATA_DIR": f"%LOCALAPPDATA%\\{win_dir}",
         "WIN_DATA_NAME": win_dir,
+        "LEGACY_DATA_NAME": mac_legacy,
         "STORE_FILE": store,
         "MODEL_NAME": model["name"],
         "MODEL_SIZE": f"{size:.1f} GB",

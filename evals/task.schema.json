@@ -155,7 +155,8 @@
               "answerDate",
               "forbiddenUnconfirmed",
               "answerAdmitsUncertainty",
-              "answerCitesSource"
+              "answerCitesSource",
+              "anyOf"
             ]
           },
           "tool": {
@@ -188,6 +189,12 @@
             "type": "number",
             "minimum": 0,
             "description": "answerNumber: allowed absolute difference"
+          },
+          "anyOf": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "$ref": "#/properties/checks/items" },
+            "description": "anyOf: passes when any of these checks passes"
           }
         },
         "additionalProperties": false

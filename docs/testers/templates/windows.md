@@ -69,6 +69,10 @@ This removes the app and the sign-in entry. It keeps your data in `{{WIN_DATA_DI
 (saved requests and settings). To remove that too, press Windows+R, type
 `%LOCALAPPDATA%`, press Enter, and delete the **{{WIN_DATA_NAME}}** folder.
 
+Builds from before the rename to {{APP_NAME}} kept their data in a **{{LEGACY_DATA_NAME}}** folder in the same
+place. The first launch of a {{APP_NAME}} build moves it. If you never opened a {{APP_NAME}} build,
+delete the old **{{LEGACY_DATA_NAME}}** folder too.
+
 ## Data and network on Windows
 
 Your requests are stored in `{{WIN_DATA_DIR}}\{{STORE_FILE}}` and never leave the PC.

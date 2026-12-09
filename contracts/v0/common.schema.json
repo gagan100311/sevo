@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://contracts.op.invalid/v0/common.schema.json",
-  "title": "Op common definitions v0",
+  "title": "Sevo common definitions v0",
   "$defs": {
     "semver": {
       "type": "string",

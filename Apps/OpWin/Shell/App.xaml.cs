@@ -10,6 +10,10 @@ public partial class App : Application
     private QuickPanelWindow? _panel;
     private WorkspaceWindow? _workspace;
     private AboutWindow? _about;
+    private TaskWindow? _task;
+    private SettingsWindow? _settings;
+    private NetworkWindow? _network;
+    private FirstRunWindow? _firstRun;
 
     public static string? StoreError { get; private set; }
 
@@ -26,16 +30,23 @@ public partial class App : Application
         {
             StoreError = open.Error;
         }
+        CoreBridge.Configure();
+        TaskFolder.EnsureDefault();
 
         // Built once and kept hidden, so opening it is a show, not a build.
         _panel = new QuickPanelWindow();
-        _panel.Submitted += () => _workspace?.Reload();
+        _panel.Submitted += RunTask;
 
         _tray = new TrayHost();
         _tray.OpenQuickPanel += () => _panel.Toggle(QuickPanelWindow.Trigger.Menu);
         _tray.HotKeyPressed += () => _panel.Toggle(QuickPanelWindow.Trigger.HotKey);
         _tray.OpenWorkspace += ShowWorkspace;
         _tray.OpenAbout += ShowAbout;
+        _tray.OpenLastTask += () => { if (_task is not null) Ui.Activate(_task); };
+        _tray.HasLastTask = () => _task?.HasRun == true;
+        _tray.OpenSettings += ShowSettings;
+        _tray.OpenNetworkActivity += ShowNetwork;
+        _tray.OpenFirstRun += ShowFirstRun;
         _tray.Quit += Quit;
         _tray.LastOpenMs = () => _panel.LastOpenMs;
         _tray.Start();
@@ -43,6 +54,12 @@ public partial class App : Application
         if (_args.Contains("--show-panel"))
         {
             _panel.Show(QuickPanelWindow.Trigger.Menu); // For screenshots.
+        }
+
+        // Headless runs (benchmark, screenshot) skip the welcome window.
+        if (!_args.Any(a => a.StartsWith("--")) && FirstRunWindow.ShouldShow())
+        {
+            ShowFirstRun();
         }
 
         if (_args.Contains("--measure-open"))
@@ -60,6 +77,51 @@ public partial class App : Application
         }
         _workspace.Reload();
         _workspace.Activate();
+    }
+
+    /// Runs a Quick Panel request: the task window plans it, asks for confirmation when the core wants
+    /// one, and shows the result with Undo.
+    private void RunTask(string request)
+    {
+        if (_task is null || _task.IsClosed)
+        {
+            _task = new TaskWindow();
+            _task.Changed += () => _workspace?.Reload();
+        }
+        _task.Start(request);
+        _workspace?.Reload();
+    }
+
+    private void ShowSettings()
+    {
+        if (_settings is null)
+        {
+            _settings = new SettingsWindow();
+            _settings.OpenNetworkActivity += ShowNetwork;
+            _settings.Closed += (_, _) => _settings = null;
+        }
+        Ui.Activate(_settings);
+    }
+
+    private void ShowNetwork()
+    {
+        if (_network is null)
+        {
+            _network = new NetworkWindow();
+            _network.Closed += (_, _) => _network = null;
+        }
+        _network.Reload();
+        Ui.Activate(_network);
+    }
+
+    private void ShowFirstRun()
+    {
+        if (_firstRun is null)
+        {
+            _firstRun = new FirstRunWindow();
+            _firstRun.Closed += (_, _) => _firstRun = null;
+        }
+        Ui.Activate(_firstRun);
     }
 
     private void ShowAbout()
