@@ -1,4 +1,4 @@
-# M14 voice core: design (draft for owner review)
+# M14 voice core: design (approved by the owner on 2026-12-09, all five proposals)
 
 Post-alpha workstream D, approved by the owner on 2026-12-09. PRD v2.4 scope for M14: "push-to-talk, local STT and TTS, interruption". Rules that already bind it: Level 3 is never confirmed by voice (PRD safety section, `confirmation.schema.json`, `ConfirmationManager.approve`); speech-to-text stays within 1 GB of memory, loads on demand and unloads after 60 s idle (PRD memory budget); all downloads go through `NetworkGate`; local inference only; replies follow the Calm professional voice (`docs/design/voice.md`).
 
@@ -50,12 +50,14 @@ Not in this workstream: wake word (M15), Hindi and Hinglish (P3), dictation into
 - **Mishearing a confirmation:** limited to Level 2, which is restorable by definition, and only from the closed list while a card is on screen.
 - **Windows without a GPU:** turbo on CPU may miss the latency target; the eval decides whether Windows defaults to small q5_1.
 
-## Decisions for the owner
-1. **Push-to-talk gesture.** Proposal: hold the existing Quick Panel shortcut (tap opens, hold talks), plus the mic button as a toggle. Alternative: a separate push-to-talk shortcut, which is one more key combination to learn and to clash with other apps.
-2. **Default speech model.** Proposal: large-v3-turbo q5_0 (547 MiB, best accuracy) as default, small q5_1 (181 MiB) offered in Settings and used on Windows if the eval shows turbo is too slow there. Alternative: small q5_1 everywhere, faster to download but noticeably less accurate in noise.
-3. **Barge-in scope.** Proposal: barge-in by key, click or Escape only, so the microphone is never open unless you are holding the key or have clicked the mic. Alternative: also stop speech when you start talking, which needs the microphone open while Sevo speaks plus echo cancellation; better added in M15 alongside the wake word, which needs an open microphone anyway.
-4. **Level 2 by voice.** Proposal: on, as the PRD allows, from the closed phrase list and only while the card is on screen. Alternative: off for the first voice release, so every confirmation needs a click.
-5. **Apple's on-device speech (SpeechAnalyzer) on Mac.** The roadmap leaves this choice for later, from measured numbers. Proposal: build whisper.cpp first, since it is the only engine that serves both platforms, then add SpeechAnalyzer behind the same `SpeechToText` protocol as a Mac challenger and run both through the voice eval. A published English benchmark puts SpeechAnalyzer ahead of Whisper Small in both speed and accuracy, but its language models are downloaded by macOS outside the network log. You pick the Mac default after the eval.
+## Decisions (owner, 2026-12-09)
+All five proposals were approved as written.
+
+1. **Push-to-talk gesture.** DECIDED as proposed: hold the existing Quick Panel shortcut (tap opens, hold talks), plus the mic button as a toggle. Alternative: a separate push-to-talk shortcut, which is one more key combination to learn and to clash with other apps.
+2. **Default speech model.** DECIDED as proposed: large-v3-turbo q5_0 (547 MiB, best accuracy) as default, small q5_1 (181 MiB) offered in Settings and used on Windows if the eval shows turbo is too slow there. Alternative: small q5_1 everywhere, faster to download but noticeably less accurate in noise.
+3. **Barge-in scope.** DECIDED as proposed: barge-in by key, click or Escape only, so the microphone is never open unless you are holding the key or have clicked the mic. Alternative: also stop speech when you start talking, which needs the microphone open while Sevo speaks plus echo cancellation; better added in M15 alongside the wake word, which needs an open microphone anyway.
+4. **Level 2 by voice.** DECIDED as proposed: on, as the PRD allows, from the closed phrase list and only while the card is on screen. Alternative: off for the first voice release, so every confirmation needs a click.
+5. **Apple's on-device speech (SpeechAnalyzer) on Mac.** DECIDED as proposed; the Mac default is picked after the eval. The roadmap leaves this choice for later, from measured numbers. Proposal: build whisper.cpp first, since it is the only engine that serves both platforms, then add SpeechAnalyzer behind the same `SpeechToText` protocol as a Mac challenger and run both through the voice eval. A published English benchmark puts SpeechAnalyzer ahead of Whisper Small in both speed and accuracy, but its language models are downloaded by macOS outside the network log. You pick the Mac default after the eval.
 
 ## Work plan
 | Step | What | Checked by |
