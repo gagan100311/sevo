@@ -9,6 +9,19 @@
 //     -skipMacroValidation -skipPackagePluginValidation build
 import PackageDescription
 
+// On Windows only the llama.cpp provider exists (MLX is Mac-only): run
+// scripts/fetch_llama_windows.py first, then `swift build -c release` here.
+#if os(Windows)
+let mlxPackages: [Package.Dependency] = []
+let mlxProducts: [Target.Dependency] = []
+let linker: [LinkerSetting] = []
+#else
+let mlxPackages: [Package.Dependency] = [.package(path: "../../Providers/OpInferenceMLX")]
+let mlxProducts: [Target.Dependency] = [.product(name: "OpInferenceMLX", package: "OpInferenceMLX")]
+// llama.framework is copied next to the executable; xcodebuild's default rpath looks in ../lib only.
+let linker: [LinkerSetting] = [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path"])]
+#endif
+
 let package = Package(
     name: "OpEval",
     platforms: [.macOS("26.0")],
@@ -17,9 +30,8 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../.."),
-        .package(path: "../../Providers/OpInferenceMLX"),
         .package(path: "../../Providers/OpInferenceLlama"),
-    ],
+    ] + mlxPackages,
     targets: [
         .executableTarget(
             name: "op-eval",
@@ -28,12 +40,9 @@ let package = Package(
                 .product(name: "OpEvalExec", package: "sevo"),
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpInference", package: "sevo"),
-                .product(name: "OpInferenceMLX", package: "OpInferenceMLX"),
                 .product(name: "OpInferenceLlama", package: "OpInferenceLlama"),
-            ],
-            // llama.framework is copied next to the executable; xcodebuild's default rpath
-            // looks in ../lib only.
-            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path"])]
+            ] + mlxProducts,
+            linkerSettings: linker
         ),
     ],
     swiftLanguageModes: [.v5]

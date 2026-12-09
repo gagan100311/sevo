@@ -1,0 +1,12 @@
+// Windows only (see Package.swift): the headers fetched by scripts/fetch_llama_windows.py,
+// under the same module name as the Mac's llama.xcframework, so the provider's `import llama`
+// is the same on both.
+module llama [system] {
+    header "../../../../vendor/llama/win-x64/include/llama.h"
+    header "../../../../vendor/llama/win-x64/include/ggml-backend.h"
+    header "../../../../vendor/llama/win-x64/include/ggml-cpu.h"
+    link "llama"
+    link "ggml"
+    link "ggml-base"
+    export *
+}

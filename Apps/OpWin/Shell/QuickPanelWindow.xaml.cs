@@ -33,7 +33,8 @@ public sealed partial class QuickPanelWindow : Window
 
     private const double PanelWidth = 680, PanelHeight = 330;
 
-    public event Action? Submitted;
+    /// A request to run (the app starts the task and shows the task window).
+    public event Action<string>? Submitted;
     public double? LastOpenMs { get; private set; }
 
     private readonly IntPtr _hwnd;
@@ -219,15 +220,9 @@ public sealed partial class QuickPanelWindow : Window
     {
         var text = Input.Text;
         if (string.IsNullOrWhiteSpace(text)) return;
-        var reply = CoreBridge.Submit(text);
-        if (!reply.Ok)
-        {
-            Input.PlaceholderText = reply.Error ?? "Could not save the request";
-            return;
-        }
         Input.Text = "";
         if (_scope is { } s) ToggleScope(s);
         Hide();
-        Submitted?.Invoke();
+        Submitted?.Invoke(text.Trim());
     }
 }

@@ -9,10 +9,10 @@ needs one of the options below, and the end-user terms need the owner's review.
 | Piece | How | Where |
 | --- | --- | --- |
 | App | WinUI 3 shell plus the Swift core DLL, published **self-contained** and trimmed (unused .NET and Windows SDK projection code removed; English-only resources): the .NET 10 runtime, the Windows App SDK runtime (WinUI, Foundation, Base) and the Swift runtime DLLs sit next to `OpWin.exe`, so users install nothing else | `scripts/build.ps1 -SelfContained` |
-| Installer | Inno Setup (6.3+ or 7) `Setup.exe`, x64, Windows 10 2004 or later. Per-user install to `%LOCALAPPDATA%\Programs\Op`, no administrator prompt. Start menu shortcut; desktop shortcut and "start when I sign in" are opt-in. Asks to quit a running copy first | `Packaging/OpWin.iss` |
+| Installer | Inno Setup (6.3+ or 7) `Setup.exe`, x64, Windows 10 2004 or later. Per-user install to `%LOCALAPPDATA%\Programs\Sevo`, no administrator prompt. Start menu shortcut; desktop shortcut and "start when I sign in" are opt-in. Asks to quit a running copy first | `Packaging/OpWin.iss` |
 | End-user terms | Shown on the installer's licence page and must be accepted before anything installs. Also installed as `TERMS.txt` and shown first in About and Acknowledgements | `Packaging/TERMS.txt` |
 | Notices | `LICENSE`, `THIRD_PARTY_NOTICES.md` and the .NET runtime's `DOTNET_THIRD_PARTY_NOTICES.txt` next to the exe | `scripts/package.ps1` |
-| Uninstall | Apps > Installed apps, per user. Removes the app folder and the sign-in entry; keeps the user's data in `%LOCALAPPDATA%\Op` (tasks, settings, downloaded models) | Inno Setup |
+| Uninstall | Apps > Installed apps, per user. Removes the app folder and the sign-in entry; keeps the user's data in `%LOCALAPPDATA%\Sevo` (tasks, settings, downloaded models) | Inno Setup |
 | Inventory | `files.txt` lists every shipped file with its size and signer, kept with each CI run | `scripts/package.ps1` |
 | Icon | The Mac app's artwork (chosen 7 Dec 2026) as a multi-size `.ico` (16 to 256 px): embedded in `OpWin.exe`, used for Setup, the tray and window title bars | `Shell/Assets/AppIcon.ico`, `Packaging/icon/make_icon.py` |
 | Settings | App name, publisher, the fixed upgrade id (AppId), minimum Windows | `Packaging/release.psd1` |
@@ -60,14 +60,47 @@ user must choose More info > Run anyway. Fine for private testing, not for the a
 Every new certificate starts with no SmartScreen reputation; the warning fades as signed
 downloads build it up.
 
-### Setting up SignPath (when the repo is public)
-1. Apply at signpath.org for the Foundation programme (link the repo; MPL 2.0).
-2. In SignPath, create project slug `sevo` (any), artifact configurations `app` and
+### Applying to SignPath Foundation (owner steps, December 2026)
+SignPath Foundation's terms (signpath.org/terms) ask for these before and during the application:
+
+**Before applying**
+1. **A released Windows build.** The terms say the project "must already be released in the
+   form to be signed". Publish the unsigned alpha first: tag `win-v0.1.0`, let
+   `release-windows.yml` build the draft release, then publish it as a pre-release with the
+   SmartScreen note from the tester guide.
+2. **Code signing policy page.** Finish [code-signing-policy.md](code-signing-policy.md): fill in
+   the team table, then link it from the README and the release notes with the words
+   "Code signing policy".
+3. **Multi-factor authentication** on your GitHub account (and later on SignPath) for everyone
+   who can push or approve.
+4. **Privacy.** The policy page states that Sevo sends nothing unless the user asks, and lists
+   model downloads, web lookup and update checks. Update checks are automatic, so they need to be
+   listed there and have an off switch in Settings.
+5. **Uninstall.** Already provided (Installed apps), and documented on the policy page.
+6. Optional but common: a `CODE_OF_CONDUCT.md` (Contributor Covenant).
+
+**The application** (signpath.org > Apply), in English:
+- Repository URL: `https://github.com/gagan100311/sevo`
+- Licence: MPL-2.0 (the `LICENSE` file)
+- Download URL: the releases page
+- Description: what Sevo does, that the Windows installer is built by GitHub Actions from this
+  repository, and which files are signed (`OpWin.exe`, `OpWin.dll`, `OpWinBridge.dll`, then `Setup.exe`)
+
+**Risks to know about.** The terms ask for "no proprietary or non-open-source components". The
+Windows app ships Microsoft's Windows App SDK, .NET and Visual C++ runtimes (redistributables
+signed by Microsoft). The Visual C++ runtime counts as a system library under the terms' GPLv3
+wording. The Windows App SDK is less clear. If SignPath declines because of it, the fallback is
+Certum Open Source Code Signing (about €49, below). The terms also require that only our own
+binaries are signed (third-party DLLs ship as their projects release them, already the case) and
+that signed files carry fixed metadata: product name "Sevo" and the release version.
+
+**After approval**
+1. In SignPath, create project slug `sevo` (any), artifact configurations `app` and
    `installer` from `Apps/OpWin/Packaging/signpath/app.xml` and `installer.xml`, and signing
    policies `test-signing` and `release-signing`. Link the GitHub repo as a trusted build system.
-3. In GitHub: secret `SIGNPATH_API_TOKEN`; repository variables `SIGNPATH_ORGANIZATION_ID`
+2. In GitHub: secret `SIGNPATH_API_TOKEN`; repository variables `SIGNPATH_ORGANIZATION_ID`
    and `SIGNPATH_PROJECT_SLUG` (optional `SIGNPATH_SIGNING_POLICY` to override).
-4. Run the workflow by hand. SignPath signs `OpWin.exe`, `OpWin.dll` and `OpWinBridge.dll`,
+3. Run the workflow by hand. SignPath signs `OpWin.exe`, `OpWin.dll` and `OpWinBridge.dll`,
    then `Setup.exe`. The uninstaller inside it stays unsigned on this route (Inno Setup
    signs it only with a local signing tool).
 
@@ -85,7 +118,7 @@ downloads build it up.
 1. Merge to `main`.
 2. `git tag win-v0.1.0 && git push origin win-v0.1.0`.
 3. The workflow builds the self-contained app, signs it if signing is set up, builds
-   `Op-Setup-0.1.0-x64.exe`, installs it silently, runs `OpWin.exe --self-test` from the
+   `Sevo-Setup-0.1.0-x64.exe`, installs it silently, runs `OpWin.exe --self-test` from the
    installed copy with no .NET or Swift on PATH, uninstalls, and creates a draft release
    with the installer and `SHA256SUMS.txt`. Unsigned drafts say so in their notes.
 4. Install from the draft on a real Windows PC and run the smoke test below.
@@ -93,7 +126,7 @@ downloads build it up.
 
 Local build (Windows with Swift 6.2+, .NET 10 SDK and Inno Setup):
 ```powershell
-pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0          # out\release\Op-Setup-0.1.0-x64.exe
+pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0          # out\release\Sevo-Setup-0.1.0-x64.exe
 ```
 
 ## Smoke test on a real PC
@@ -101,7 +134,7 @@ pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0          # out\release\Op-Set
 - No administrator prompt; Start menu has the app; Ctrl+Alt+Space opens the Quick Panel.
 - Tray > About and Acknowledgements starts with the terms.
 - Run Setup again over the installed copy while the app is running: it asks to close it.
-- Uninstall from Installed apps: app folder gone, `%LOCALAPPDATA%\Op` still there.
+- Uninstall from Installed apps: app folder gone, `%LOCALAPPDATA%\Sevo` still there.
 
 ## Owner to-do
 - Read and approve `Packaging/TERMS.txt`, and set `Publisher` in `release.psd1`.

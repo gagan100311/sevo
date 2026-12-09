@@ -210,7 +210,7 @@ jobs:
           for ($i = 0; $i -lt 20 -and (Test-Path (Join-Path $appDir "OpWin.exe")); $i++) { Start-Sleep -Milliseconds 500 }
           if (Test-Path (Join-Path $appDir "OpWin.exe")) { throw "OpWin.exe still present after uninstall" }
           if (Test-Path $uninstallKey) { throw "uninstall entry still present" }
-          "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Op is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Op'))"
+          "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Sevo is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Sevo'))"
 
       - name: Keep the files
         uses: actions/upload-artifact@v4

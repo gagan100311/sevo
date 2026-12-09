@@ -18,10 +18,26 @@ final class AppModel: ObservableObject {
 
     static var storeURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("Op", isDirectory: true).appendingPathComponent("op.sqlite")
+        return base.appendingPathComponent("Sevo", isDirectory: true).appendingPathComponent("op.sqlite")
+    }
+
+    /// Before the product was named Sevo, the data folder was called "Op". Alpha builds from
+    /// then keep their tasks, settings and downloaded models by moving that folder once.
+    static let legacyFolderName = "Op"
+
+    static func moveLegacyFolderIfNeeded(fileManager: FileManager = .default) {
+        let folder = storeURL.deletingLastPathComponent()
+        let legacy = folder.deletingLastPathComponent().appendingPathComponent(legacyFolderName, isDirectory: true)
+        guard fileManager.fileExists(atPath: legacy.path), !fileManager.fileExists(atPath: folder.path) else { return }
+        do {
+            try fileManager.moveItem(at: legacy, to: folder)
+        } catch {
+            print("Sevo: could not move the old data folder \(legacy.path): \(error)")
+        }
     }
 
     func start() {
+        Self.moveLegacyFolderIfNeeded()
         do {
             try FileManager.default.createDirectory(at: Self.storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             store = try SQLiteStore(path: Self.storeURL.path)

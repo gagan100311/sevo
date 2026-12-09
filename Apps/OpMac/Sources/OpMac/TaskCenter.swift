@@ -63,7 +63,7 @@ final class TaskCenter: ObservableObject {
         panel.allowsMultipleSelection = false
         panel.directoryURL = folder
         panel.prompt = "Use This Folder"
-        panel.message = "Op plans and changes files only inside this folder."
+        panel.message = "Sevo plans and changes files only inside this folder."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         folder = url
         if let store = AppModel.shared.store { Task { try? await store.setSetting(Self.folderKey, url.path) } }
@@ -270,7 +270,7 @@ struct ConfirmationCardView: View {
             }
             ForEach(card.record.consequences, id: \.self) { Text("• \($0)").font(.callout) }
             if let sources = card.record.untrustedSources, !sources.isEmpty {
-                Label("Part of this came from content Op read (\(sources.compactMap { $0.path ?? $0.label }.joined(separator: ", "))), not from you. Check it before you confirm.",
+                Label("Part of this came from content Sevo read (\(sources.compactMap { $0.path ?? $0.label }.joined(separator: ", "))), not from you. Check it before you confirm.",
                       systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
@@ -360,7 +360,7 @@ struct TaskFolderSection: View {
                     Button("Change…") { tasks.chooseFolder() }.disabled(tasks.isBusy)
                 }
             }
-            Text("Op plans and changes files only inside this folder. Changes go through the safety engine, and most can be undone from the result.")
+            Text("Sevo plans and changes files only inside this folder. Changes go through the safety engine, and most can be undone from the result.")
                 .font(.caption).foregroundStyle(.secondary)
             LabeledContent("Planner", value: ModelHost.shared.installedModel()?.name ?? "No model installed")
         }

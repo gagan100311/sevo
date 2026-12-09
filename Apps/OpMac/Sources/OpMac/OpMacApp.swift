@@ -6,7 +6,7 @@ struct OpMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("Op", systemImage: "checkmark.shield") {
+        MenuBarExtra("Sevo", systemImage: "checkmark.shield") {
             MenuContent(model: AppModel.shared)
         }
         Window("Task Workspace", id: "workspace") {
@@ -17,7 +17,7 @@ struct OpMacApp: App {
             NetworkActivityView(center: NetworkCenter.shared)
         }
         .defaultSize(width: 960, height: 480)
-        Window("About Op", id: "acknowledgements") {
+        Window("About Sevo", id: "acknowledgements") {
             AcknowledgementsView()
         }
         .defaultSize(width: 640, height: 560)
@@ -69,7 +69,7 @@ struct MenuContent: View {
 
     var body: some View {
         Button("Open Quick Panel  ⌥Space") { QuickPanelController.shared.toggle(trigger: .menu) }
-        Button("Set Up Op…") { FirstRunController.shared.show() }
+        Button("Set Up Sevo…") { FirstRunController.shared.show() }
         if tasks.hasRun {
             Button("Last Task") { tasks.showWindow() }
         }

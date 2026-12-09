@@ -1,11 +1,17 @@
+#if canImport(Darwin)
 import Darwin
+#elseif os(Windows)
+import WinSDK
+#endif
 import Foundation
 import OpCore
 
 enum Memory {
     /// Peak resident set size and peak physical footprint, in MB. The footprint includes
-    /// GPU buffers attributed to the process on Apple silicon.
+    /// GPU buffers attributed to the process on Apple silicon. On Windows: peak working set,
+    /// peak private bytes and current private bytes (GPU memory is not counted).
     static func peakMB() -> (rss: Double, footprint: Double, current: Double) {
+        #if canImport(Darwin)
         var usage = rusage()
         getrusage(RUSAGE_SELF, &usage)
         let rss = Double(usage.ru_maxrss) / 1_048_576  // bytes on macOS
@@ -18,10 +24,26 @@ enum Memory {
         }
         guard kr == KERN_SUCCESS else { return (rss, -1, -1) }
         return (rss, Double(info.ledger_phys_footprint_peak) / 1_048_576, Double(info.phys_footprint) / 1_048_576)
+        #elseif os(Windows)
+        var counters = PROCESS_MEMORY_COUNTERS_EX()
+        let size = DWORD(MemoryLayout<PROCESS_MEMORY_COUNTERS_EX>.size)
+        counters.cb = size
+        let ok = withUnsafeMutablePointer(to: &counters) {
+            $0.withMemoryRebound(to: PROCESS_MEMORY_COUNTERS.self, capacity: 1) {
+                K32GetProcessMemoryInfo(GetCurrentProcess(), $0, size)
+            }
+        }
+        guard ok else { return (-1, -1, -1) }
+        let mb = { (b: SIZE_T) in Double(b) / 1_048_576 }
+        return (mb(counters.PeakWorkingSetSize), mb(counters.PeakPagefileUsage), mb(counters.PrivateUsage))
+        #else
+        return (-1, -1, -1)
+        #endif
     }
 }
 
 enum Machine {
+    #if canImport(Darwin)
     static func sysctl(_ name: String) -> String {
         var size = 0
         guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return "" }
@@ -35,9 +57,11 @@ enum Machine {
         var size = MemoryLayout<Int64>.size
         return sysctlbyname(name, &value, &size, nil, 0) == 0 ? value : 0
     }
+    #endif
 
     static var info: JSONValue {
         let v = ProcessInfo.processInfo.operatingSystemVersion
+        #if canImport(Darwin)
         return .object([
             "model": .string(sysctl("hw.model")),
             "chip": .string(sysctl("machdep.cpu.brand_string")),
@@ -46,6 +70,36 @@ enum Machine {
             "macOS": .string("\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"),
             "macOSBuild": .string(sysctl("kern.osversion")),
         ])
+        #else
+        let env = ProcessInfo.processInfo.environment
+        return .object([
+            "model": .string(env["COMPUTERNAME"].map { _ in "PC" } ?? "PC"),
+            "chip": .string(env["PROCESSOR_IDENTIFIER"] ?? "?"),
+            "ramGB": .number((Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824 * 10).rounded() / 10),
+            "cpuCores": .number(Double(ProcessInfo.processInfo.processorCount)),
+            "os": .string("Windows \(v.majorVersion).\(v.minorVersion) build \(v.patchVersion)"),
+        ])
+        #endif
+    }
+
+    /// How llama.cpp was built for this platform.
+    static var llamaBuild: String {
+        #if os(Windows)
+        "(official win-vulkan-x64 build; CPU backends, Vulkan when a GPU driver has it)"
+        #else
+        "(prebuilt xcframework, Metal)"
+        #endif
+    }
+
+    /// One line for the report's setup section.
+    static func summary(_ m: [String: JSONValue]) -> String {
+        func s(_ v: JSONValue?) -> String {
+            switch v { case .string(let x)?: x; case .number(let n)?: n == n.rounded() ? String(Int(n)) : String(n); default: "?" }
+        }
+        if m["os"] != nil {
+            return "Machine: \(s(m["chip"])), \(s(m["cpuCores"])) logical processors, \(s(m["ramGB"])) GB, \(s(m["os"]))"
+        }
+        return "Machine: \(s(m["model"])) (\(s(m["chip"])), \(s(m["cpuCores"])) cores, \(s(m["ramGB"])) GB), macOS \(s(m["macOS"])) (\(s(m["macOSBuild"])))"
     }
 }
 
