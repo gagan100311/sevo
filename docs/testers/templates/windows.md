@@ -62,8 +62,8 @@ PowerShell: `Get-FileHash .\{{APP_NAME}}-Setup-<version>-x64.exe`.
 
 The first time {{APP_NAME}} opens, a **Welcome to {{APP_NAME}}** window appears.
 
-1. Under **Download the model**, choose **Download…**. The dialog shows the model
-   ({{WIN_MODEL_NAME}}), its licence (Apache 2.0), where it comes from (Hugging Face, at a fixed
+1. Under **Download the model**, choose **Download…**. The dialog shows the model,
+   {{WIN_MODEL_NAME}}, its licence (Apache 2.0), where it comes from (Hugging Face, at a fixed
    revision) and its size ({{WIN_MODEL_SIZE}}).
 2. Choose **Accept Licence and Download**. A progress bar shows the download. Every file is
    checked against a fingerprint (SHA-256) stored in the app before it is used. **Cancel** stops

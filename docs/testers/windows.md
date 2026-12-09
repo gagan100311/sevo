@@ -63,8 +63,8 @@ PowerShell: `Get-FileHash .\Sevo-Setup-<version>-x64.exe`.
 
 The first time Sevo opens, a **Welcome to Sevo** window appears.
 
-1. Under **Download the model**, choose **Download…**. The dialog shows the model
-   (Qwen3.5-4B (GGUF Q4_K_M)), its licence (Apache 2.0), where it comes from (Hugging Face, at a fixed
+1. Under **Download the model**, choose **Download…**. The dialog shows the model,
+   Qwen3.5-4B (GGUF Q4_K_M), its licence (Apache 2.0), where it comes from (Hugging Face, at a fixed
    revision) and its size (2.7 GB).
 2. Choose **Accept Licence and Download**. A progress bar shows the download. Every file is
    checked against a fingerprint (SHA-256) stored in the app before it is used. **Cancel** stops
