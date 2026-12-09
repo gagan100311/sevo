@@ -2,10 +2,10 @@ import AppKit
 import OpNetwork
 import SwiftUI
 
-/// The guided first run (M6): explains what Op is, offers the default model through the
+/// The guided first run (M6): explains what Sevo is, offers the default model through the
 /// bundled catalogue and ModelDownloader (size, progress, SHA-256 check, Offline respected,
 /// every request in Network Activity), and shows how to open the Quick Panel. Shown at launch
-/// until the user finishes or skips it, and again from the menu ("Set Up Op…").
+/// until the user finishes or skips it, and again from the menu ("Set Up Sevo…").
 @MainActor
 final class FirstRunController: NSObject, NSWindowDelegate {
     static let shared = FirstRunController()
@@ -33,15 +33,14 @@ final class FirstRunController: NSObject, NSWindowDelegate {
         if window == nil {
             let hosting = NSHostingController(rootView: FirstRunView(center: NetworkCenter.shared) { [weak self] in self?.finish() })
             let w = NSWindow(contentViewController: hosting)
-            w.title = "Welcome to Op"
+            w.title = "Welcome to Sevo"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.center()
             window = w
         }
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        if let window { Foreground.show(window) }
     }
 
     /// Done or Skip: never shown again at launch. A running download carries on (Settings > Models shows it).
@@ -69,8 +68,8 @@ struct FirstRunView: View {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.shield").font(.system(size: 34)).foregroundStyle(Color(nsColor: QuickPanelTheme.coral))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Welcome to Op").font(.title2.weight(.semibold))
-                    Text("Op does tasks on this Mac. Your files and requests stay here.").foregroundStyle(.secondary)
+                    Text("Welcome to Sevo").font(.title2.weight(.semibold))
+                    Text("Sevo does tasks on this Mac. Your files and requests stay here.").foregroundStyle(.secondary)
                 }
             }
 
@@ -113,7 +112,7 @@ struct FirstRunView: View {
                     Text("\(Self.size(model.totalBytes)) · \(model.licence)").foregroundStyle(.secondary)
                     Spacer()
                 }
-                Text("Op uses it to plan tasks and answer questions. It runs on this Mac and is downloaded once from Hugging Face.")
+                Text("Sevo uses it to plan tasks and answer questions. It runs on this Mac and is downloaded once from Hugging Face.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if installed {
                     Label("Downloaded and verified", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -121,7 +120,7 @@ struct FirstRunView: View {
                     ProgressView(value: state.fraction)
                     Text(state.text).font(.caption).foregroundStyle(.secondary)
                 } else if center.offline {
-                    Text("Offline is on, so Op will not use the network. Turn it off to download the model.")
+                    Text("Offline is on, so Sevo will not use the network. Turn it off to download the model.")
                         .font(.callout).fixedSize(horizontal: false, vertical: true)
                     Button("Turn Off Offline") { center.setOffline(false) }
                 } else {

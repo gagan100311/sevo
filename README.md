@@ -6,9 +6,8 @@ paper?") and Sevo plans the steps, shows you what will change before it acts, re
 what it did, and restores what can be restored.
 
 > **Status: pre-alpha.** Milestones M0 to M5 are done and M6 (files and documents) is in
-> progress. There is no release yet, and nothing here is ready for everyday use. The name
-> "Sevo" is a working name; the app and the code use the neutral `Op` prefix until the
-> product name is final.
+> progress. There is no release yet, and nothing here is ready for everyday use. The app
+> is called Sevo; code modules keep the short `Op` prefix (OpCore, OpMac, OpWin and so on).
 
 ## What makes it different
 
@@ -80,7 +79,7 @@ python3 -I scripts/check_evals.py .
 Run the Mac app (ad-hoc signed, local only):
 
 ```sh
-Apps/OpMac/scripts/make-app.sh && open Apps/OpMac/build/Op.app
+Apps/OpMac/scripts/make-app.sh && open Apps/OpMac/build/Sevo.app
 ```
 
 Models are not in the repository. See [Providers/README.md](Providers/README.md) for where

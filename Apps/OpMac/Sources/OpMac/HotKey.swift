@@ -20,7 +20,7 @@ final class HotKey {
         let id = EventHotKeyID(signature: OSType(0x4F50_484B), id: 1) // "OPHK"
         let status = RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &ref)
         if status != noErr {
-            print("Op: could not register the global shortcut (status \(status)); another app may be using it")
+            print("Sevo: could not register the global shortcut (status \(status)); another app may be using it")
         }
     }
 

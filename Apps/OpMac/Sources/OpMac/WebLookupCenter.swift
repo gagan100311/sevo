@@ -250,9 +250,9 @@ struct WebLookupSection: View {
                 message: Text("""
                 What is sent: the words of your question, to \(p.host)\(p.needsKey ? ", with your API key" : ""). Nothing else: no files, no cookies, no account\(p.needsKey ? " other than your key" : "").
 
-                If a search would include text from a file, your selection or the clipboard, Op shows you the exact query and asks first.
+                If a search would include text from a file, your selection or the clipboard, Sevo shows you the exact query and asks first.
 
-                Results are treated as untrusted: a web page can't make Op do anything without asking. Every request appears in Network Activity.
+                Results are treated as untrusted: a web page can't make Sevo do anything without asking. Every request appears in Network Activity.
                 """),
                 primaryButton: .default(Text("Turn on")) { center.setEnabled(p.id, true) },
                 secondaryButton: .cancel())

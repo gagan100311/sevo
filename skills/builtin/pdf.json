@@ -5,7 +5,7 @@
   "version": "0.2.0",
   "name": "PDF tools",
   "description": "Read, merge, split and rotate PDFs, whole or by page ranges. Merge and split keep the originals; rotate keeps the previous file in the journal.",
-  "author": { "name": "Op contributors" },
+  "author": { "name": "Sevo contributors" },
   "license": "MPL-2.0",
   "builtIn": true,
   "editions": ["direct"],

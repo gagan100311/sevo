@@ -6,7 +6,7 @@ Plan and runbook for the **direct-download** Mac edition (the App Store edition 
 
 | Piece | How | Where |
 | --- | --- | --- |
-| App bundle | `xcodebuild` release build of the OpMac package wrapped in `Op.app` (menu-bar agent, `LSUIElement`), Apple Silicon only, macOS 26+. `xcodebuild` is needed because `swift build` does not compile MLX's Metal shaders | `Apps/OpMac/scripts/make-app.sh` |
+| App bundle | `xcodebuild` release build of the OpMac package wrapped in `Sevo.app` (menu-bar agent, `LSUIElement`), Apple Silicon only, macOS 26+. `xcodebuild` is needed because `swift build` does not compile MLX's Metal shaders | `Apps/OpMac/scripts/make-app.sh` |
 | Inference runtimes | MLX (mlx-swift, linked statically) with its Metal kernels in `Contents/Resources/mlx-swift_Cmlx.bundle/default.metallib`, where MLX looks first in an app; llama.cpp `b13024` as `Contents/Frameworks/llama.framework`, re-signed with our identity. `OpMac --check-runtimes` loads both without a model; `verify.sh` runs it | `make-app.sh`, `Sources/OpMac/RuntimeCheck.swift` |
 | App icon | Coral palette (graphite `#1A1A1A`, coral `#EC6957`), original artwork: ring and check. Regenerate with `python3 -I Apps/OpMac/Packaging/icon/make_icon.py` (needs Pillow, a build-time tool only) | `Packaging/AppIcon.icns` |
 | Code signing | Developer ID Application certificate, hardened runtime, secure timestamp, signed inside out (never `--deep`). Embedded frameworks are re-signed with our identity, so library validation stays on | `make-app.sh`, `Packaging/OpMac.entitlements` |
@@ -40,7 +40,7 @@ The same steps run on the owner's Mac without CI:
 OP_VERSION=0.1.0 OP_SIGN_IDENTITY="Developer ID Application: <Name> (<TEAMID>)" \
 OP_NOTARY_PROFILE=sevo-notary Apps/OpMac/scripts/release.sh
 SPARKLE_BIN=~/Downloads/Sparkle-2.10.1/bin Apps/OpMac/scripts/make-appcast.sh \
-  Apps/OpMac/build/Op-0.1.0.dmg mac-v0.1.0
+  Apps/OpMac/build/Sevo-0.1.0.dmg mac-v0.1.0
 ```
 
 ## Owner to-do (Gagan)
@@ -62,17 +62,17 @@ Nothing here can be done from the cloud: it needs your Apple ID, payment and Key
    | `APPLE_TEAM_ID` | Team ID (the release check compares it) |
    | `SPARKLE_ED_PRIVATE_KEY` | contents of `sparkle-private-key.txt` (then delete the file) |
 
-6. **Decide the bundle identifier** (now `dev.op.mac`) before the first signed build. Changing it later resets permission grants, the login item and settings, and Sparkle cannot update across it. A name-neutral one you control is safest, for example `io.github.gagan100311.sevo`.
+6. **Bundle identifier**: `in.co.gagan.sevo` (decided 2026-12-07, from the owner's domain gagan.co.in). Don't change it after the first signed release: that resets permission grants, the login item and settings, and Sparkle cannot update across it.
 7. **Make the repository public before the first update ships** (already planned before alpha). Sparkle cannot log in to read a private repo's release files. Alternative if the code must stay private: a separate public repo only for releases.
 8. **Smoke test each release** on your Mac, ideally in a second user account: open the DMG, drag to Applications, open it (no Gatekeeper warning), grant Accessibility / System & App Protection Override, turn on Open at login and log out and in, then install the previous version and check that Sparkle offers and installs the new one. Offline on: "Check for Updates…" must say it's blocked, and Network Activity must show the blocked entry.
 
 ## On-Mac runtime check
-CI proves the bundle loads both runtimes under the hardened runtime (ad-hoc signed). A real model run needs a Mac with the models, so run this once after a build (about 10 minutes, mostly the downloads; skip a download if the model is already in `~/Library/Application Support/Op/Models`):
+CI proves the bundle loads both runtimes under the hardened runtime (ad-hoc signed). A real model run needs a Mac with the models, so run this once after a build (about 10 minutes, mostly the downloads; skip a download if the model is already in `~/Library/Application Support/Sevo/Models`):
 
 ```sh
 cd ~/Projects/SevoByClaude/sevo && git pull
 OP_HARDENED_RUNTIME=1 Apps/OpMac/scripts/make-app.sh && Apps/OpMac/scripts/verify.sh
-B=Apps/OpMac/build/Op.app/Contents/MacOS/OpMac
+B=Apps/OpMac/build/Sevo.app/Contents/MacOS/OpMac
 $B --download-model qwen3.5-4b-mlx-4bit      # 3 GB, once
 $B --download-model qwen3.5-4b-q4km          # 2.7 GB, once
 $B --infer qwen3.5-4b-mlx-4bit               # expect "ok":true and "tool":"pdf.merge"
@@ -92,6 +92,6 @@ Each `--infer` prints one JSON line with load and generation times. The same che
 - **Runtimes in the UI**: the bundle carries and loads both runtimes, but the Quick Panel does not call a model yet (planner wiring is a later milestone).
 - **x86_64 slice in llama.framework**: the prebuilt framework is universal; thinning it to arm64 would save a few MB.
 - **macOS 27.3 permissions**: if Apple publishes an entitlement for app-control apps, add it to `OpMac.entitlements` (request it from Apple first) and update onboarding copy.
-- **Uninstall** notes for testers (app, `~/Library/Application Support/Op`, login item).
+- **Uninstall** notes for testers (app, `~/Library/Application Support/Sevo`, login item).
 - **Login item and background scheduler test** on a signed build in /Applications (open item in docs/feasibility).
 - Product name, trademark search and final bundle name.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds OpMac and wraps it in a signed .app bundle (menu-bar agent).
 #
-#   Apps/OpMac/scripts/make-app.sh && open Apps/OpMac/build/Op.app     # local build, ad-hoc signed
+#   Apps/OpMac/scripts/make-app.sh && open Apps/OpMac/build/Sevo.app     # local build, ad-hoc signed
 #   OP_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)" Apps/OpMac/scripts/make-app.sh
 #
 # Environment (all optional):

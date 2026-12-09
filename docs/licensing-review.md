@@ -44,13 +44,18 @@ not legal advice.
    brings InteractiveExperiences (same Microsoft terms) and the WebView2 SDK (BSD-3-Clause,
    recorded).
 3. **Swift runtime DLLs.** PR 5 ships only the DLLs the bridge imports (no test
-   frameworks). That set includes ICU (Unicode License v3, add its full text with the
-   release toolchain's version) and the Microsoft Visual C++ runtime (msvcp140,
+   frameworks). That set includes ICU 74.1 in `_FoundationICU.dll` (Unicode License v3;
+   its full LICENSE, with the third-party data and code ICU includes, is recorded as the
+   `icu` entry) and the Microsoft Visual C++ runtime (msvcp140,
    vcruntime140, vcruntime140_1). The C++ runtime is Distributable Code under the
    Visual Studio licence terms: ship it unmodified, and cover it in the same end-user
    terms as the Windows App SDK (or install the VC++ Redistributable instead).
    FoundationNetworking and FoundationXML are not shipped, so libcurl, libxml2 and zlib
-   are not distributed.
+   are not distributed from the toolchain (confirmed by the DLL list `build.ps1` prints in
+   the Windows shell workflow; the zlib in the notices is the PDF engine's copy). The
+   licence check reads the Swift version pinned in the Windows workflows and fails when
+   it moves away from the registry, so a toolchain update brings a review of the ICU
+   version and text with it.
 4. **.NET.** The installer ships the app self-contained, so the .NET 10 runtime (MIT)
    travels with it and its `ThirdPartyNotices.txt` ships as
    `DOTNET_THIRD_PARTY_NOTICES.txt`. `WinRT.Runtime.dll` (C#/WinRT, MIT) and
@@ -87,8 +92,11 @@ not legal advice.
   says that copied code must be recorded like any dependency.
 - **App Store edition.** MPL 2.0 is compatible with App Store distribution, unlike GPL.
   No change needed if proposal 16 goes ahead.
-- **Product name.** No trademark search has been done for "Sevo" or "Op". Do one before
-  the public alpha.
+- **Product name.** A knockout search for "Sevo" (USPTO and the WIPO Global Brand Database,
+  classes 9 and 42, December 2026) found no live mark for software or AI assistants in the US,
+  India, the EU or the UK. Before 1.0, a paid edition or the App Store, get a professional
+  clearance, in particular for the EU (Severin's SEVO, appliances) and Japan (SEVO+, classes 9
+  and 42). Not legal advice.
 
 ## How it is enforced
 

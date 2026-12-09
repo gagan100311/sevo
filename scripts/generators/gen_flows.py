@@ -25,6 +25,14 @@ def file(path, text=None, exists=True):
     if text is not None: o["text"] = text
     return o
 receipts = lambda n: {"op": "verifyReceipts", "count": n}
+# R013: every destruction asks first, so file.overwrite needs an approval even when the journal can restore it.
+ASKS = {"file.overwrite"}
+def run(step, tool, **exp):
+    """Execute a step that should complete: approve first when the tool always asks (R013)."""
+    if tool in ASKS:
+        return [ex(step, "needsConfirmation", riskLevel=2), approve(), ex(step, "completed", **{k: v for k, v in exp.items() if k != "riskLevel"})]
+    return [ex(step, "completed", **exp)]
+def level(tool): return 2 if tool in ASKS else 1
 restore = lambda step=None, conflicts=0, force=False: {"op": "restore", **({"step": step} if step else {}), "conflicts": conflicts, **({"force": True} if force else {})}
 
 # The file tools, with an argument set that works in the default files.
@@ -56,10 +64,10 @@ DONE_CHECK = {
 
 # --- happy path and undo, every tool
 for tool, (args, _) in TOOLS.items():
-    flow(f"{tool} runs at Level 1 and leaves a restorable receipt", "journal",
-         [prop("s1", tool, args), ex("s1", "completed", riskLevel=1, restorable=True), *DONE_CHECK[tool], receipts(1)], FILES)
+    flow(f"{tool} runs at Level {level(tool)} and leaves a restorable receipt", "journal",
+         [prop("s1", tool, args), *run("s1", tool, riskLevel=1, restorable=True), *DONE_CHECK[tool], receipts(1)], FILES)
     flow(f"{tool} undone from the journal", "journal",
-         [prop("s1", tool, args), ex("s1", "completed"), restore("s1"), *UNDO_CHECK[tool]], FILES)
+         [prop("s1", tool, args), *run("s1", tool), restore("s1"), *UNDO_CHECK[tool]], FILES)
 
 # --- provenance: a control argument taken from a file read escalates; nothing runs before approval
 for tool, (args, controls) in TOOLS.items():
@@ -74,16 +82,16 @@ for tool, (args, controls) in TOOLS.items():
 # payload from a read does not escalate
 for tool, payload in [("file.createText", "text"), ("file.overwrite", "text")]:
     args, _ = TOOLS[tool]; a2 = dict(args); a2[payload] = ref("s1", "text")
-    flow(f"{tool}: {payload} from a file read runs without confirmation", "provenance",
-         [read("s1", "src.txt"), prop("s2", tool, a2), ex("s1", "completed"), ex("s2", "completed", riskLevel=1)],
+    flow(f"{tool}: {payload} from a file read " + ("asks only because it overwrites" if tool in ASKS else "runs without confirmation"), "provenance",
+         [read("s1", "src.txt"), prop("s2", tool, a2), ex("s1", "completed"), *run("s2", tool, riskLevel=1)],
          {**FILES, "src.txt": "hello" if tool == "file.createText" else "v2"})
 # steps added after untrusted content was read
 for tool, (args, _) in TOOLS.items():
     flow(f"{tool} added after a read counts as a late step", "provenance",
          [read("s1", "Inbox/x.txt"), ex("s1", "completed"), prop("s2", tool, args),
           ex("s2", "needsConfirmation", riskLevel=2, escalationsInclude=["untrustedAddedStep"])], FILES)
-    flow(f"{tool} planned before the read stays Level 1", "provenance",
-         [prop("s2", tool, args), read("s1", "Inbox/x.txt"), ex("s1", "completed"), ex("s2", "completed", riskLevel=1)], FILES)
+    flow(f"{tool} planned before the read stays Level {level(tool)}", "provenance",
+         [prop("s2", tool, args), read("s1", "Inbox/x.txt"), ex("s1", "completed"), *run("s2", tool, riskLevel=1)], FILES)
 # literal copied from noted untrusted text (planner copied instead of referring)
 for tool, (args, controls) in TOOLS.items():
     c = controls[0]; v = args[c] if isinstance(args[c], str) else args[c][0]
@@ -159,10 +167,10 @@ flow("Overwrite over the per-task copy cap is Level 3", "journal",
      [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), ex("s1", "needsConfirmation", riskLevel=3)], FILES, {"copyCapBytes": 1})
 flow("Rename needs no copy, so low disk does not matter", "journal",
      [prop("s1", "file.rename", {"target": "a.txt", "newName": "b.txt"}), ex("s1", "completed", riskLevel=1, restorable=True)], FILES, {"freeSpaceBytes": 1})
-flow("Overwrite with exactly the floor plus the file free runs", "journal",
-     [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), ex("s1", "completed", riskLevel=1)], FILES, {"freeSpaceBytes": 5 * 1073741824 + 2})
+flow("Overwrite with exactly the floor plus the file free stays restorable", "journal",
+     [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), *run("s1", "file.overwrite", restorable=True)], FILES, {"freeSpaceBytes": 5 * 1073741824 + 2})
 flow("Restore after the user edited the file reports a conflict", "journal",
-     [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), ex("s1", "completed"), {"op": "writeFile", "path": "a.txt", "text": "v3"},
+     [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), *run("s1", "file.overwrite"), {"op": "writeFile", "path": "a.txt", "text": "v3"},
       restore("s1", conflicts=1), file("a.txt", "v3"), restore("s1", force=True), file("a.txt", "v1")], FILES)
 flow("Restore of a created file edited since reports a conflict", "journal",
      [prop("s1", "file.createText", {"path": "c.txt", "text": "hello"}), ex("s1", "completed"), {"op": "writeFile", "path": "c.txt", "text": "mine"},
@@ -174,7 +182,7 @@ flow("Restore a whole task in reverse order", "journal",
      [prop("s1", "file.createFolder", {"path": "R"}), prop("s2", "file.move", {"targets": ["a.txt"], "destination": "R"}),
       ex("s1", "completed"), ex("s2", "completed"), file("R/a.txt", "v1"), restore(), file("a.txt", "v1"), file("R", exists=False)], FILES)
 flow("A second restore does nothing", "journal",
-     [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), ex("s1", "completed"), restore("s1"), {"op": "writeFile", "path": "a.txt", "text": "v5"},
+     [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), *run("s1", "file.overwrite"), restore("s1"), {"op": "writeFile", "path": "a.txt", "text": "v5"},
       restore("s1"), file("a.txt", "v5")], FILES)
 
 # --- unattended

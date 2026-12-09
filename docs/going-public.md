@@ -84,8 +84,8 @@ Right after (status 7 December 2026; the repository went public that day):
       questions out of Issues.
 - [ ] Add a description, website and topics (`macos`, `swift`, `local-first`, `ai-agent`,
       `llm`) on the repository page.
-- [ ] Before the first signed release: the 7 release secrets are added; the Sparkle public key
-      goes into `Apps/OpMac/Packaging/release.env` with PR 37 (see `docs/release/mac-alpha.md`).
+- [x] Before the first signed release: the 7 release secrets are added and the Sparkle public
+      key is in `Apps/OpMac/Packaging/release.env` (see `docs/release/mac-alpha.md`).
 
 Done after going public: the third-party actions (`compnerd/gha-setup-swift` in the three
 Windows workflows, `signpath/github-action-submit-signing-request` in the release workflow) are
