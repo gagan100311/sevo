@@ -18,8 +18,9 @@ needs one of the options below, and the end-user terms need the owner's review.
 | Settings | App name, publisher, the fixed upgrade id (AppId), minimum Windows | `Packaging/release.psd1` |
 | CI | Tag `win-vX.Y.Z` builds and uploads a **draft** GitHub release. Manual runs keep the files as an artifact. PRs that touch packaging get an unsigned dry run | `.github/workflows/release-windows.yml` |
 
-Not yet: ARM64 installer (the build supports it; CI builds x64 only), automatic updates, MSIX
-for the Microsoft Store.
+| Updates | WinSparkle 0.9.4 reads `appcast-windows.xml` from the fixed `updates` release, checks the installer's EdDSA signature (the Mac's Sparkle key) and runs it silently with `/UPDATE=1`, which starts Sevo again. A `win-v` tag attaches a signed feed to the draft; after publishing the release, run **Actions > Publish Windows update** with the tag to make it live (re-run with an older tag to roll back). Needs the `SPARKLE_ED_PRIVATE_KEY` secret (already added for the Mac) | `Shell/Updater.cs`, `scripts/make_appcast_windows.py`, `.github/workflows/publish-windows-update.yml` |
+
+Not yet: ARM64 installer (the build supports it; CI builds x64 only), MSIX for the Microsoft Store.
 
 ## End-user terms (owner to review)
 
@@ -74,8 +75,8 @@ SignPath Foundation's terms (signpath.org/terms) ask for these before and during
 3. **Multi-factor authentication** on your GitHub account (and later on SignPath) for everyone
    who can push or approve.
 4. **Privacy.** The policy page states that Sevo sends nothing unless the user asks, and lists
-   model downloads, web lookup and update checks. Update checks are automatic, so they need to be
-   listed there and have an off switch in Settings.
+   model downloads, web lookup and update checks. Update checks are daily only after the user
+   agrees (asked once), have an off switch in Settings, and are blocked by Offline.
 5. **Uninstall.** Already provided (Installed apps), and documented on the policy page.
 6. Optional but common: a `CODE_OF_CONDUCT.md` (Contributor Covenant).
 

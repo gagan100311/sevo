@@ -82,6 +82,20 @@ internal static class SelfTest
             var runtimeOk = runtime.Ok && runtime["runtime"].GetProperty("ok").GetBoolean();
             Check("llamaRuntime", runtimeOk, runtime.Ok ? runtime["runtime"].ToString() : runtime.Error ?? "");
 
+            // The updater: WinSparkle.dll ships next to the exe and loads; the gate refuses update checks
+            // while Offline is on and allows the GitHub feed otherwise.
+            var sparkle = Path.Combine(AppContext.BaseDirectory, "WinSparkle.dll");
+            var sparkleLoads = System.Runtime.InteropServices.NativeLibrary.TryLoad(sparkle, out var sparkleHandle) &&
+                               System.Runtime.InteropServices.NativeLibrary.TryGetExport(sparkleHandle, "win_sparkle_set_eddsa_public_key", out _);
+            Check("winSparkleLoads", sparkleLoads, sparkle);
+            const string feed = "https://github.com/gagan100311/sevo/releases/download/updates/appcast-windows.xml";
+            var allowed = CoreBridge.UpdaterCheck(feed, "Self-test");
+            CoreBridge.SetOffline(true);
+            var refused = CoreBridge.UpdaterCheck(feed, "Self-test");
+            CoreBridge.SetOffline(false);
+            Check("updaterGate", allowed.Ok && allowed.Root.Bool("allowed") && refused.Ok && !refused.Root.Bool("allowed")
+                                 && refused.Root.Str("reason") == "offline", $"{allowed.Root} / {refused.Root}");
+
             var work = Path.Combine(Path.GetTempPath(), $"opwin-selftest-work-{Guid.NewGuid():N}");
             Directory.CreateDirectory(Path.Combine(work, "Archive"));
             File.WriteAllText(Path.Combine(work, "Archive", "old.txt"), "old");

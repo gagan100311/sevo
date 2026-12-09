@@ -17,4 +17,13 @@ if [[ -n "$cs_hits" ]]; then
   echo "$cs_hits"
   exit 1
 fi
+# The one Windows exception: WinSparkle (the updater), loaded only by Shell/Updater.cs, which asks the
+# core's gate before every check and logs what it did (docs/network-boundary.md).
+sparkle_hits=$(grep -rln 'WinSparkle\.dll\|win_sparkle_' Apps/OpWin --include='*.cs' --exclude-dir=bin --exclude-dir=obj 2>/dev/null \
+  | grep -v -e '^Apps/OpWin/Shell/Updater\.cs$' -e '^Apps/OpWin/Shell/SelfTest\.cs$' || true)
+if [[ -n "$sparkle_hits" ]]; then
+  echo "WinSparkle may be used only from Apps/OpWin/Shell/Updater.cs:"
+  echo "$sparkle_hits"
+  exit 1
+fi
 echo "network lint: ok"

@@ -15,7 +15,9 @@ import OpStorage
 /// 0.3.0: requests run (op_configure, op_task_start/state/answer/undo, op_setting_get/set).
 /// 0.4.0: the planner model through llama.cpp on Windows (op_models, op_runtime_check).
 /// 0.5.0: NetworkGate, Offline, Network Activity and model downloads (op_network_*, op_model_*).
-public let bridgeVersion = "0.5.0"
+/// 0.6.0: the updater asks before each check and logs what WinSparkle did (op_updater_check,
+///        op_updater_log); settings updaterAutoCheck and updaterLastCheck.
+public let bridgeVersion = "0.6.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -316,7 +318,7 @@ public enum Bridge {
         BridgeState.shared.run { _ in try Reply.ok("runtime", ModelHost.runtimeCheck()) }
     }
 
-    // MARK: Network (0.5.0)
+    // MARK: Network (0.5.0) and updater (0.6.0)
 
     struct NetworkState: Encodable {
         let ok = true
@@ -366,8 +368,53 @@ public enum Bridge {
         return (try? Reply.ok("cancelled", id)) ?? Reply.error("encode")
     }
 
+    /// Asks whether the updater may fetch `url` now. `{"ok":true,"allowed":false,"reason":...,"text":...}`
+    /// when the policy says no (already logged as blocked).
+    public static func updaterCheck(url: String, purpose: String) -> String {
+        struct Answer: Encodable {
+            let ok = true
+            let allowed: Bool
+            let reason: String?
+            let text: String?
+        }
+        return BridgeState.shared.run { _ in
+            guard let parsed = URL(string: url), parsed.host != nil else { throw BridgeError.badInput("not a URL: \(url)") }
+            switch try NetworkHost.shared.updaterDecision(parsed, purpose: purpose.isEmpty ? "Check for updates" : purpose) {
+            case .allow:
+                return try Reply.json(Answer(allowed: true, reason: nil, text: nil))
+            case .block(let reason):
+                let text = reason == .offline ? "Update checks are blocked while Offline is on."
+                    : "The update request to \(parsed.host ?? "an unknown host") was blocked (\(reason.rawValue))."
+                return try Reply.json(Answer(allowed: false, reason: reason.rawValue, text: text))
+            }
+        }
+    }
+
+    struct UpdaterLog: Decodable {
+        var purpose: String
+        var url: String?
+        var outcome: String
+        var detail: String?
+        var durationMs: Double?
+    }
+
+    /// Logs what WinSparkle did: `{"purpose","url","outcome":"completed|failed|blocked","detail","durationMs"}`.
+    public static func updaterLog(json: String) -> String {
+        BridgeState.shared.run { _ in
+            let entry = try JSONDecoder().decode(UpdaterLog.self, from: Data(json.utf8))
+            guard let outcome = NetworkLogEntry.Outcome(rawValue: entry.outcome) else {
+                throw BridgeError.badInput("unknown outcome \(entry.outcome)")
+            }
+            let duration = entry.durationMs ?? 0
+            try NetworkHost.shared.recordUpdater(purpose: entry.purpose, url: entry.url.flatMap(URL.init(string:)),
+                                                 outcome: outcome, detail: entry.detail, durationMs: duration,
+                                                 started: Date().addingTimeInterval(-duration / 1000))
+            return try Reply.ok("logged", true)
+        }
+    }
+
     /// Settings the shell may read and write. Others stay with the core.
-    static let shellSettings: Set<String> = [TaskRuns.folderKey, "firstRunCompleted"]
+    static let shellSettings: Set<String> = [TaskRuns.folderKey, "firstRunCompleted", "updaterAutoCheck", "updaterLastCheck"]
 
     public static func settingGet(key: String) -> String {
         BridgeState.shared.run { store in
@@ -484,6 +531,16 @@ public func op_network_log(_ limit: Int32, _ filter: UnsafePointer<CChar>?) -> U
 @_cdecl("op_model_download")
 public func op_model_download(_ id: UnsafePointer<CChar>?, _ licenceAccepted: Int32) -> UnsafeMutablePointer<CChar> {
     makeCString(Bridge.modelDownload(id: string(id) ?? "", licenceAccepted: licenceAccepted != 0))
+}
+
+@_cdecl("op_updater_check")
+public func op_updater_check(_ url: UnsafePointer<CChar>?, _ purpose: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.updaterCheck(url: string(url) ?? "", purpose: string(purpose) ?? ""))
+}
+
+@_cdecl("op_updater_log")
+public func op_updater_log(_ json: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.updaterLog(json: string(json) ?? ""))
 }
 
 @_cdecl("op_model_cancel")

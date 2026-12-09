@@ -14,6 +14,7 @@ on:
       - "catalogue/**"
       - "Providers/OpInferenceLlama/**"
       - "scripts/fetch_llama_windows.py"
+      - "scripts/fetch_winsparkle.py"
       - ".github/workflows/windows-shell.yml"
   push:
     branches: [main]
@@ -25,6 +26,7 @@ on:
       - "skills/builtin/**"
       - "scripts/fetch_pdfium.py"
       - "scripts/fetch_llama_windows.py"
+      - "scripts/fetch_winsparkle.py"
       - "catalogue/**"
       - "Providers/OpInferenceLlama/**"
       - ".github/workflows/windows-shell.yml"

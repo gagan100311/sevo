@@ -63,9 +63,13 @@ that the caller frees with `op_string_free`.
 | `op_task_state(id)` | the run: `phase` (`loadingModel`, `planning`, `confirming`, `done`, `undone`), the confirmation `card` while confirming, the `outcome` (answer, steps, `canUndo`) when done, `undoText` |
 | `op_task_answer(id, json)` | `{"approve": bool, "by": "click" or "keypress"}`. A card with `clickOnly` (Level 3) refuses a keypress |
 | `op_task_undo(id, force)` | puts back what the task changed (files edited since are left unless `force`) |
-| `op_setting_get(key)`, `op_setting_set(key, value)` | the shell's settings: `taskFolder`, `firstRunCompleted` |
+| `op_setting_get(key)`, `op_setting_set(key, value)` | the shell's settings: `taskFolder`, `firstRunCompleted`, `updaterAutoCheck`, `updaterLastCheck` |
 | `op_models()` | the catalogue's llama.cpp models: size, licence, source, `installed`, `isDefault`; `active` is the one a request would use |
 | `op_runtime_check()` | loads llama.cpp's backends without a model: devices, `gpu`, `ok` (a CPU backend is enough) |
+| `op_network_state()`, `op_network_set_offline(on)`, `op_network_log(limit, filter)` | Offline (saved), running downloads, Network Activity (`all`, `blocked`, `failed`) |
+| `op_model_download(id, licenceAccepted)`, `op_model_cancel(id)` | downloads a catalogue model through the gate (licence accepted first, resumable, SHA-256 checked) |
+| `op_updater_check(url, purpose)` | whether the updater may fetch `url` now (the gate's policy: Offline, HTTPS, `github.com`/`githubusercontent.com`); refusals are logged |
+| `op_updater_log(json)` | `{"purpose","url","outcome","detail","durationMs"}`: logs what WinSparkle did |
 
 ### Tasks (bridge 0.3)
 A request runs the same way as on the Mac (`OpAgent.TaskSession`): skill patterns and the
@@ -90,12 +94,24 @@ models (`models.v0.json` ships next to the exe); the first GGUF entry, Qwen3.5-4
 default. `ModelHost` loads it on the first request that needs it and unloads it after 10 minutes,
 like the Mac. Models live in `%LOCALAPPDATA%\Sevo\Models\<id>\`, the Mac's layout.
 
+### Updates (bridge 0.6)
+Installed releases update with **WinSparkle 0.9.4** (owner's decision, 9 Dec 2026), the Windows
+counterpart of the Mac's Sparkle. `scripts/fetch_winsparkle.py` downloads the official release
+(SHA-256 pinned) and `build.ps1` copies `WinSparkle.dll` next to the exe; `package.ps1` writes
+`updater.json` (feed, EdDSA public key, version), and only builds with that file have an updater.
+WinSparkle opens its own connections, the one approved exception on Windows to "network only through
+OpNetwork" (`docs/network-boundary.md`), and only `Shell/Updater.cs` may load it
+(`scripts/network_lint.sh`). Its automatic checks are off: Sevo starts each check, asks
+`op_updater_check` first (so Offline stops it), and logs each check and each downloaded installer in
+Network Activity. Daily checks start only after the user agrees, asked once on the second launch;
+Settings and the tray ("Check for Updates…") offer the rest. The feed (`appcast-windows.xml`) is signed
+with the Mac's Sparkle EdDSA key by `scripts/make_appcast_windows.py` and served from the fixed
+`updates` release; the installer runs silently with `/UPDATE=1` and starts Sevo again.
+
 ## Not yet
 - One frosted plate instead of the Mac's separate glass pill and list: a WinUI
   window can't be cut into separate translucent shapes without extra libraries.
-- Network Activity, offline switch, Settings and the model downloader (OpNetwork
-  is not in the bridge yet). Code signing (the installer is built unsigned until a route is
-  chosen), automatic updates and MSIX.
+- Code signing (the installer is built unsigned until SignPath is set up) and MSIX.
 
 ## Installer
 `pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0` builds a self-contained, per-user

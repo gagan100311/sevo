@@ -89,6 +89,11 @@ def find_deps(root):
     if os.path.exists(fetch):
         v = re.search(r'^VERSION = "([^"]+)"', open(fetch).read(), re.M)
         deps.append(("vendored", "pdfium", f"chromium/{v.group(1)}" if v else None, "scripts/fetch_pdfium.py"))
+    # WinSparkle (the Windows updater): a pinned release fetched by scripts/fetch_winsparkle.py.
+    fetch = os.path.join(root, "scripts", "fetch_winsparkle.py")
+    if os.path.exists(fetch):
+        v = re.search(r'^VERSION = "([^"]+)"', open(fetch).read(), re.M)
+        deps.append(("vendored", "winsparkle", v.group(1) if v else None, "scripts/fetch_winsparkle.py"))
     # The Swift toolchain whose runtime DLLs (and ICU) the Windows app ships, as pinned
     # in the Windows workflows (compnerd/gha-setup-swift "tag: X-RELEASE").
     wf_dir = os.path.join(root, ".github", "workflows")

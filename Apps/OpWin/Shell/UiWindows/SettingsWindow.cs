@@ -42,7 +42,7 @@ internal sealed class SettingsWindow : Window
         {
             Header = "Offline",
             OnContent = "On: Sevo makes no network requests",
-            OffContent = "Off: only model downloads (and web lookup, when you use it) go out",
+            OffContent = "Off: only model downloads, update checks and web lookup go out",
             IsOn = CoreBridge.NetworkState() is { Ok: true } n && n.Root.Bool("offline"),
         };
         offline.Toggled += (_, _) => { CoreBridge.SetOffline(offline.IsOn); models.Refresh(); };
@@ -54,6 +54,24 @@ internal sealed class SettingsWindow : Window
         var startup = new ToggleSwitch { Header = "Start Sevo when I sign in", IsOn = StartupEntry.IsOn };
         startup.Toggled += (_, _) => StartupEntry.Set(startup.IsOn);
         _column.Children.Add(startup);
+
+        // Updates (installed release builds only)
+        _column.Children.Add(Ui.Section("Updates"));
+        if (Updater.IsAvailable)
+        {
+            var auto = new ToggleSwitch { Header = "Check for updates automatically", IsOn = Updater.AutomaticallyChecks == true };
+            auto.Toggled += (_, _) => Updater.AutomaticallyChecks = auto.IsOn;
+            _column.Children.Add(auto);
+            _column.Children.Add(Ui.Split(Ui.Text($"Version {Updater.Version}", color: Ui.Grey, wrap: false),
+                Ui.Button("Check Now", Updater.CheckNow)));
+            _column.Children.Add(Ui.Caption("Once a day Sevo asks GitHub whether a newer version exists; nothing about you or your files is sent. " +
+                                            "Updates are signed and checked before they install. Offline stops update checks, and each one shows in Network Activity." +
+                                            (Updater.LastResult is { } last ? $" Last check: {last}." : "")));
+        }
+        else
+        {
+            _column.Children.Add(Ui.Caption("This build has no updater. Installed releases check for updates; development builds do not."));
+        }
     }
 }
 

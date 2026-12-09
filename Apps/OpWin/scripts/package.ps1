@@ -53,6 +53,13 @@ if ($Step -in "all", "payload") {
     Get-ChildItem $payload -Directory | Where-Object { $_.Name -match '^[a-z]{2,3}(-[A-Za-z]+)+$' -and $_.Name -ne 'en-US' } |
         Remove-Item -Recurse -Force
     Render-Terms (Join-Path $payload "TERMS.txt")
+    # The updater's settings (Shell/Updater.cs). Builds without this file have no updater.
+    $macKey = (Select-String -Path (Join-Path $repo "Apps\OpMac\Packaging\release.env") -Pattern '^OP_SPARKLE_PUBLIC_KEY="([^"]*)"').Matches.Groups[1].Value
+    if ($macKey -ne $config.UpdateKey) { throw "UpdateKey in release.psd1 differs from OP_SPARKLE_PUBLIC_KEY in release.env" }
+    if (-not (Test-Path (Join-Path $payload "WinSparkle.dll"))) { throw "WinSparkle.dll is missing from the build output" }
+    $updater = [ordered]@{ feedUrl = $config.FeedUrl; publicKey = $config.UpdateKey; version = $Version
+                           appName = $config.AppName; publisher = $config.Publisher }
+    [IO.File]::WriteAllText((Join-Path $payload "updater.json"), ($updater | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
     foreach ($name in "LICENSE", "THIRD_PARTY_NOTICES.md") {
         if (-not (Test-Path (Join-Path $payload $name))) { throw "$name is missing from the build output" }
     }
