@@ -1,6 +1,6 @@
-# Network model provider: design (proposed 2026-12-09, awaiting owner approval)
+# Network model provider: design (approved 2026-12-09)
 
-Owner decision (2026-12-09): approve post-alpha workstream C, PRD proposal 4. Sevo may use a bigger model that runs on a machine the user owns on their local network, such as the Synology NAS, while staying local-first. No code is written until this design is approved.
+Owner decision (2026-12-09): approve post-alpha workstream C, PRD proposal 4. Sevo may use a bigger model that runs on a machine the user owns on their local network, such as the Synology NAS, while staying local-first. Gagan approved this design, with all five decisions as proposed, on 2026-12-09.
 
 ## What it delivers
 
@@ -102,7 +102,7 @@ A new initiator, `.modelEndpoint(id)`, with its own rules. Every other initiator
 
 The test image and model are test-only assets. They are recorded in `third_party/components.json` as test fixtures (MIT and Apache 2.0) and are not shipped.
 
-## Decisions for the owner
+## Decisions (all approved as proposed, 2026-12-09)
 
 1. **Plain HTTP on private addresses:** allow it, with a visible "Not encrypted" note (proposed). Almost every home setup (llama-server, Ollama and LM Studio all default to HTTP) would otherwise fail. The alternative is HTTPS only, which needs certificate setup on the NAS and certificate pinning in Sevo.
 2. **Address scope:** private, loopback and link-local ranges, plus an opt-in Tailscale toggle (proposed). No "allow any address" override, so Sevo can never call a cloud AI service. The alternatives are no Tailscale toggle, or an advanced override, which would break rule 7.
