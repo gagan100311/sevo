@@ -49,8 +49,12 @@ static bool read_wav(const char * path, std::vector<float> & out) {
 int main(int argc, char ** argv) {
     if (argc < 4) { std::fprintf(stderr, "usage: voice-spike model.bin clip.wav expected\n"); return 2; }
 
-    // llama.cpp first, as the app does: it loads the ggml backends both libraries then share.
+    // As the app does (LlamaRuntimeCheck): load the ggml backends once, then start llama.cpp.
+    // The Windows release builds backends as separate DLLs (GGML_BACKEND_DL), so without this
+    // there are no devices; the Mac framework has them built in and this is a no-op there.
+    ggml_backend_load_all();
     llama_backend_init();
+    if (ggml_backend_dev_count() == 0) { std::fprintf(stderr, "no ggml devices\n"); return 1; }
     std::printf("llama system info: %s\n", llama_print_system_info());
     for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
         ggml_backend_dev_t d = ggml_backend_dev_get(i);
