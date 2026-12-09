@@ -57,8 +57,14 @@ PowerShell: `Get-FileHash .\Sevo-Setup-<version>-x64.exe`.
 
 ## Updating
 
-There are no automatic updates on Windows yet. Run the new Setup over the installed copy. If
-Sevo is running, Setup asks to close it first. Your saved requests are kept.
+Installed releases can check for updates. The second time you open Sevo, it asks whether to
+check automatically (once a day). Checks go to GitHub only, send nothing about you or your files,
+are blocked while Offline is on and appear in Network Activity. Each update is signed, and the
+updater refuses one that is not. You can also choose **Check for Updates…** in the tray menu or in
+Settings > Updates. When you install an update, Sevo closes, updates and opens again.
+
+You can still update by hand: run the new Setup over the installed copy. If Sevo is
+running, Setup asks to close it first. Your saved requests are kept.
 
 ## Uninstall
 
@@ -66,7 +72,7 @@ Sevo is running, Setup asks to close it first. Your saved requests are kept.
    features**).
 2. Find **Sevo**, choose **…** > **Uninstall**, and confirm.
 
-This removes the app and the sign-in entry. It keeps your data in `%LOCALAPPDATA%\Sevo`
+This removes the app, the sign-in entry and the updater's settings. It keeps your data in `%LOCALAPPDATA%\Sevo`
 (saved requests and settings). To remove that too, press Windows+R, type
 `%LOCALAPPDATA%`, press Enter, and delete the **Sevo** folder.
 

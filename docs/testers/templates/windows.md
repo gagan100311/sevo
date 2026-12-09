@@ -56,8 +56,14 @@ PowerShell: `Get-FileHash .\{{APP_NAME}}-Setup-<version>-x64.exe`.
 
 ## Updating
 
-There are no automatic updates on Windows yet. Run the new Setup over the installed copy. If
-{{APP_NAME}} is running, Setup asks to close it first. Your saved requests are kept.
+Installed releases can check for updates. The second time you open {{APP_NAME}}, it asks whether to
+check automatically (once a day). Checks go to GitHub only, send nothing about you or your files,
+are blocked while Offline is on and appear in Network Activity. Each update is signed, and the
+updater refuses one that is not. You can also choose **Check for Updates…** in the tray menu or in
+Settings > Updates. When you install an update, {{APP_NAME}} closes, updates and opens again.
+
+You can still update by hand: run the new Setup over the installed copy. If {{APP_NAME}} is
+running, Setup asks to close it first. Your saved requests are kept.
 
 ## Uninstall
 
@@ -65,7 +71,7 @@ There are no automatic updates on Windows yet. Run the new Setup over the instal
    features**).
 2. Find **{{APP_NAME}}**, choose **…** > **Uninstall**, and confirm.
 
-This removes the app and the sign-in entry. It keeps your data in `{{WIN_DATA_DIR}}`
+This removes the app, the sign-in entry and the updater's settings. It keeps your data in `{{WIN_DATA_DIR}}`
 (saved requests and settings). To remove that too, press Windows+R, type
 `%LOCALAPPDATA%`, press Enter, and delete the **{{WIN_DATA_NAME}}** folder.
 

@@ -37,6 +37,6 @@ than described.
   or model downloads yet. Requests are saved but not carried out.
 - **Unsigned**: SmartScreen and your browser warn before running Setup (see
   [Windows](windows.md#getting-past-the-unsigned-build-warnings)).
-- **No automatic updates.** Run the new Setup to update.
+- **Updates need the first published release**: until then, run the new Setup to update.
 - **x64 only.** ARM PCs are not supported yet.
 - The Quick Panel is one frosted surface rather than the Mac's separate glass shapes.
