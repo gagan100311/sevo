@@ -178,7 +178,7 @@ final class KnowledgeHost: @unchecked Sendable {
     static let powerState: @Sendable () -> PowerState = {
         #if os(Windows)
         var status = SYSTEM_POWER_STATUS()
-        guard GetSystemPowerStatus(&status).boolValue else { return .pluggedIn }
+        guard GetSystemPowerStatus(&status) else { return .pluggedIn }
         let onBattery = status.ACLineStatus == 0
         let level: Double? = status.BatteryLifePercent <= 100 ? Double(status.BatteryLifePercent) / 100 : nil
         // SystemStatusFlag 1: Battery Saver is on.
