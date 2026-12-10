@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Microsoft.UI;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -43,7 +42,7 @@ public sealed partial class QuickPanelWindow : Window
 
     private const string FooterHelp = "Enter to submit · Shift+Enter for a new line · Esc to close · hold Ctrl+Alt+Space to talk";
     private static readonly Brush MicIdle = new SolidColorBrush(Windows.UI.Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF));
-    private DispatcherQueueTimer? _hintTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _hintTimer;
     public double? LastOpenMs { get; private set; }
 
     private readonly IntPtr _hwnd;
@@ -272,7 +271,7 @@ public sealed partial class QuickPanelWindow : Window
         _hintTimer.Start();
     }
 
-    private DispatcherQueueTimer CreateHintTimer()
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer CreateHintTimer()
     {
         var timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromSeconds(6);
