@@ -258,6 +258,21 @@ jobs:
           $code = $LASTEXITCODE
           Get-Content "$W\results\voice-eval-windows.md" -ErrorAction SilentlyContinue | Add-Content $env:GITHUB_STEP_SUMMARY
           exit $code
+      - name: Voice eval set with the light speech model (decode time on CPU)
+        shell: pwsh
+        working-directory: sevo
+        run: |
+          $W = "$env:RUNNER_TEMP\work"
+          $bin = (swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path).Trim()
+          python -I scripts/voice_clips.py model catalogue/models.v0.json whisper-small-q5_1 "$W\models"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:Path = "$env:GITHUB_WORKSPACE\sevo\vendor\llama\win-x64\bin;" + $env:Path
+          & "$bin\op-voice-eval.exe" --clips evals/voice/clips.v0.json --audio "$W\clips" `
+            --model "$W\models\whisper-small-q5_1\ggml-small-q5_1.bin" --vad "$W\ggml-silero-v5.1.2.bin" `
+            --skills skills/builtin --out "$W\results\voice-eval-windows-small" --label "Windows system voices, whisper-small-q5_1, CI runner (CPU)"
+          $code = $LASTEXITCODE
+          Get-Content "$W\results\voice-eval-windows-small.md" -ErrorAction SilentlyContinue | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
       - name: Keep the eval report
         if: always()
         uses: actions/upload-artifact@v4
