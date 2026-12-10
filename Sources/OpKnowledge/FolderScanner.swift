@@ -72,20 +72,25 @@ public struct FolderScanner: Sendable {
     public var rules: ScanRules
     public var extractors: ExtractorSet
     public var totalFileLimit: Int
+    /// Detects cloud files that are not downloaded; they are indexed by name only and never read.
+    public var isPlaceholder: @Sendable (String) -> Bool
     /// Small files modified this recently are also compared by content hash, which catches a
     /// same-size rewrite within one file-time tick (the PR 39 Windows case).
     public static let recentWindow: TimeInterval = 600
 
-    public init(rules: ScanRules, extractors: ExtractorSet = ExtractorSet(), totalFileLimit: Int = KnowledgeLimits.totalFiles) {
+    public init(rules: ScanRules, extractors: ExtractorSet = ExtractorSet(), totalFileLimit: Int = KnowledgeLimits.totalFiles,
+                isPlaceholder: @escaping @Sendable (String) -> Bool = CloudPlaceholder.isPlaceholder) {
         self.rules = rules
         self.extractors = extractors
         self.totalFileLimit = totalFileLimit
+        self.isPlaceholder = isPlaceholder
     }
 
     struct Seen {
         let path: String
         let size: Int64
         let modified: Double
+        let placeholder: Bool
     }
 
     /// Scans `folder`. `shouldContinue` is checked between files; returning false stops the
@@ -93,6 +98,7 @@ public struct FolderScanner: Sendable {
     public func scan(_ folder: KnowledgeFolder, index: KnowledgeIndex, now: Date = Date(),
                      shouldContinue: () -> Bool = { true }) throws -> ScanReport {
         var report = ScanReport()
+        CloudPlaceholder.preventDownloadsOnThisThread()
         // A folder that is missing or unreadable (an unplugged drive) is left as it is:
         // removing its files would throw the index away until the drive is back.
         guard (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) != nil else {
@@ -108,7 +114,9 @@ public struct FolderScanner: Sendable {
             let existing = known[item.path]
             if let existing, existing.size == item.size, existing.modified == item.modified {
                 let recent = now.timeIntervalSince1970 - item.modified < Self.recentWindow
-                if !(recent && existing.contentHash != nil && Self.hash(item.path, size: item.size) != existing.contentHash) {
+                let wasPlaceholder = existing.skipReason == CloudPlaceholder.skipReason
+                if wasPlaceholder == item.placeholder,
+                   item.placeholder || !(recent && existing.contentHash != nil && Self.hash(item.path, size: item.size) != existing.contentHash) {
                     report.unchanged += 1
                     continue
                 }
@@ -117,10 +125,12 @@ public struct FolderScanner: Sendable {
                 guard total < totalFileLimit else { report.limitReached = true; continue }
                 total += 1
             }
+            // A placeholder is never read, not even to hash it: that would download it.
             let fingerprint = KnowledgeIndex.Fingerprint(size: item.size, modified: item.modified,
-                                                         contentHash: Self.hash(item.path, size: item.size))
+                                                         contentHash: item.placeholder ? nil : Self.hash(item.path, size: item.size))
             try index.beginExtracting(item.path, folderId: folder.id, fingerprint: fingerprint, now: now)
-            let extraction = extractors.extract(path: item.path, size: item.size)
+            let extraction = item.placeholder ? .nameOnly(reason: CloudPlaceholder.skipReason)
+                : extractors.extract(path: item.path, size: item.size)
             try index.store(item.path, folderId: folder.id, fingerprint: fingerprint, extraction: extraction, now: now)
             if case .nameOnly(let reason?) = extraction, !reason.isEmpty { report.skipped += 1 }
             if existing == nil { report.added += 1 } else { report.updated += 1 }
@@ -159,7 +169,8 @@ public struct FolderScanner: Sendable {
                 // Links could point anywhere: never follow or index them.
                 guard type == .typeRegular, !rules.isExcluded(full) else { continue }
                 out.append(Seen(path: full, size: (attributes[.size] as? NSNumber)?.int64Value ?? 0,
-                                modified: (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0))
+                                modified: (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0,
+                                placeholder: isPlaceholder(full)))
             }
         }
         return out
