@@ -108,9 +108,11 @@ final class SearchToolTests: XCTestCase {
         for bad in [dir.path + "/private/secret.txt", docs + "/../private/secret.txt", "../private/secret.txt", "../docs/lease.txt"] {
             XCTAssertThrowsError(try scope.resolveForReading(bad), bad)
         }
+        #if !os(Windows)  // links need Developer Mode on Windows runners, as in FileScopeFuzzTests
         // A link inside an indexed folder must not lead out of it.
         try FileManager.default.createSymbolicLink(atPath: docs + "/escape.txt", withDestinationPath: dir.path + "/private/secret.txt")
         XCTAssertThrowsError(try scope.resolveForReading(docs + "/escape.txt"))
+        #endif
         XCTAssertThrowsError(try scope.resolve(docs + "/lease.txt"))
         XCTAssertTrue(scope.isReadOnly(docs + "/lease.txt"))
         XCTAssertFalse(scope.isReadOnly(work + "/todo.txt"))

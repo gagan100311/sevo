@@ -44,6 +44,17 @@ public struct FileScope: Sendable, Hashable {
 
     public func resolve(_ path: String) throws -> String {
         guard !path.isEmpty, !path.contains("\0") else { throw FileToolError.invalidName(path) }
+        #if os(Windows)
+        // "C:\Users\..." or "C:/Users/..." is absolute, not a name inside the root.
+        let slashedPath = Self.slashed(path)
+        if Self.hasDrive(slashedPath) {
+            let full = Self.normalize(slashedPath)
+            let base = Self.normalize(Self.slashed(root))
+            guard Self.sameOrInside(full, base) else { throw FileToolError.outsideScope(path) }
+            try checkLinks(full, original: path, root: base)
+            return Self.driveForm(full)
+        }
+        #endif
         let joined = path.hasPrefix("/") ? path : (root as NSString).appendingPathComponent(path)
         let full = Self.normalize(joined)
         guard full == root || full.hasPrefix(root.hasSuffix("/") ? root : root + "/") else { throw FileToolError.outsideScope(path) }
@@ -60,9 +71,9 @@ public struct FileScope: Sendable, Hashable {
             let slashed = Self.slashed(path)
             guard slashed.hasPrefix("/") || Self.hasDrive(slashed) else { throw FileToolError.outsideScope(path) }
             let full = Self.normalize(slashed)
-            for readRoot in readRoots where full == readRoot || full.hasPrefix(readRoot.hasSuffix("/") ? readRoot : readRoot + "/") {
+            for readRoot in readRoots where Self.sameOrInside(full, readRoot) {
                 try checkLinks(full, original: path, root: readRoot)
-                return full
+                return Self.driveForm(full)
             }
             throw FileToolError.outsideScope(path)
         }
@@ -70,8 +81,17 @@ public struct FileScope: Sendable, Hashable {
 
     /// True when `path` is inside a read root but not inside the task folder.
     public func isReadOnly(_ full: String) -> Bool {
-        let prefix = root.hasSuffix("/") ? root : root + "/"
-        return !(full == root || full.hasPrefix(prefix))
+        !Self.sameOrInside(Self.normalize(Self.slashed(full)), Self.normalize(Self.slashed(root)))
+    }
+
+    /// Lexical containment; case-insensitive on Windows, whose file names are.
+    static func sameOrInside(_ path: String, _ folder: String) -> Bool {
+        #if os(Windows)
+        let p = path.lowercased(), f = folder.lowercased()
+        #else
+        let p = path, f = folder
+        #endif
+        return p == f || p.hasPrefix(f.hasSuffix("/") ? f : f + "/")
     }
 
     /// Backslashes become slashes on Windows, where the index stores "C:/Users/..." paths.
@@ -81,6 +101,12 @@ public struct FileScope: Sendable, Hashable {
         #else
         return path
         #endif
+    }
+
+    /// "/C:/Users/x" -> "C:/Users/x", the form Windows file APIs take; other paths unchanged.
+    static func driveForm(_ path: String) -> String {
+        let rest = path.dropFirst()
+        return path.hasPrefix("/") && hasDrive(String(rest)) ? String(rest) : path
     }
 
     static func hasDrive(_ path: String) -> Bool {
