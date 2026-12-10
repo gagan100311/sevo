@@ -10,7 +10,10 @@ import PackageDescription
 // (Linux CI tests everything else), and ModelHost reports that.
 #if os(Windows)
 let runtimePackages: [Package.Dependency] = [.package(path: "../../../Providers/OpInferenceLlama")]
-let runtimeProducts: [Target.Dependency] = [.product(name: "OpInferenceLlama", package: "OpInferenceLlama")]
+let runtimeProducts: [Target.Dependency] = [
+    .product(name: "OpInferenceLlama", package: "OpInferenceLlama"),
+    .product(name: "OpSpeechWhisper", package: "OpInferenceLlama"),
+]
 #else
 let runtimePackages: [Package.Dependency] = []
 let runtimeProducts: [Target.Dependency] = []
@@ -38,6 +41,7 @@ let package = Package(
                 .product(name: "OpCompute", package: "sevo"),
                 .product(name: "OpAgent", package: "sevo"),
                 .product(name: "OpNetwork", package: "sevo"),
+                .product(name: "OpVoice", package: "sevo"),
             ] + runtimeProducts,
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
@@ -47,6 +51,7 @@ let package = Package(
                 "OpWinBridge",
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpInference", package: "sevo"),
+                .product(name: "OpVoice", package: "sevo"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),

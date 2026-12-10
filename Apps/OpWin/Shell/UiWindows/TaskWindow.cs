@@ -19,6 +19,12 @@ internal sealed class TaskWindow : Window
     private string? _taskId;
     private string _lastJson = "";
     private bool _closed;
+    /// The card voice was told about (its step id), so it hears once when it shows and once when it goes.
+    private string? _voiceCard;
+
+    /// Push-to-talk: told when a card shows or closes and when the task ends, so a spoken request
+    /// gets a spoken reply and a Level 2 card can be answered by voice.
+    internal VoiceController? Voice { get; set; }
 
     public event Action? Changed;
 
@@ -40,17 +46,24 @@ internal sealed class TaskWindow : Window
 
     public bool IsClosed => _closed;
 
-    /// Plans and runs `request` in the task folder, and shows the window.
-    public void Start(string request)
+    /// Plans and runs `request` in the task folder, and shows the window. `spoken`: it came from voice.
+    public void Start(string request, bool spoken = false)
     {
-        if (IsBusy) { Ui.Activate(this); return; }
-        var reply = CoreBridge.TaskStart(request);
+        if (IsBusy)
+        {
+            Ui.Activate(this);
+            if (spoken) Voice?.RequestFailed("Sevo is still on the last task.");
+            return;
+        }
+        var reply = CoreBridge.TaskStart(request, spoken: spoken);
         if (!reply.Ok)
         {
             RenderError(request, reply.Error ?? "Could not start the task.");
             Ui.Activate(this);
+            if (spoken) Voice?.RequestFailed(reply.Error ?? "Could not start the task.");
             return;
         }
+        _voiceCard = null;
         _taskId = reply["task"].Str("id");
         IsBusy = true;
         Render(reply["task"]);
@@ -76,6 +89,7 @@ internal sealed class TaskWindow : Window
         IsBusy = phase is "loadingModel" or "planning" or "confirming";
         if (!IsBusy) _timer.Stop();
         if (wasBusy != IsBusy) Changed?.Invoke();
+        TellVoice(task, phase, finished: wasBusy && !IsBusy);
 
         _column.Children.Clear();
         Header(task.Str("request") ?? "", task.Str("folder") ?? "");
@@ -91,6 +105,34 @@ internal sealed class TaskWindow : Window
                 break;
         }
         Footer();
+    }
+
+    private void TellVoice(JsonElement task, string? phase, bool finished)
+    {
+        if (Voice is null || _taskId is null) return;
+        var card = phase == "confirming" ? task.Obj("card")?.Str("stepId") : null;
+        if (card != _voiceCard)
+        {
+            if (_voiceCard is not null) Voice.CardClosed();
+            _voiceCard = card;
+            if (card is not null) Voice.CardShown(_taskId);
+        }
+        if (finished && phase == "done") Voice.TaskFinished(_taskId);
+    }
+
+    /// After a spoken answer to the card: picks the run up again.
+    public void Resume()
+    {
+        if (_taskId is null) return;
+        Poll();
+        if (IsBusy) _timer.Start();
+    }
+
+    /// A line from voice ("This one needs a click on the card…") above the card.
+    public void ShowVoiceNote(string text)
+    {
+        _column.Children.Insert(Math.Min(2, _column.Children.Count), Ui.Text(text, color: Ui.Coral));
+        Ui.Activate(this);
     }
 
     private void RenderEmpty()

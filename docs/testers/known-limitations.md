@@ -6,7 +6,9 @@ than described.
 
 ## Both platforms
 
-- **Voice input** is not available yet (the microphone in the Quick Panel does nothing).
+- **Voice input is new and English only.** Hold the Quick Panel shortcut to talk (or click the
+  microphone), after downloading a speech model in Settings > Voice. There is no wake word, and
+  speaking over a reply doesn't stop it: press the shortcut, click or press Esc.
 - **The Quick Panel's scope list** (Applications, Files, Actions, Clipboard) only changes the
   placeholder text for now.
 - **No app control.** Sevo works on files and PDFs. It does not yet operate other apps,

@@ -118,6 +118,9 @@ final class TaskRun: @unchecked Sendable {
 
     var state: RunState { lock.withLock { _state } }
 
+    /// The card waiting for an answer, for voice (which reads its record, not the shell's view).
+    var waitingCard: ConfirmationCard? { lock.withLock { pendingCard } }
+
     func update(_ change: (inout RunState) -> Void) { lock.withLock { change(&_state) } }
 
     /// Called by TaskSession: shows the card and waits for op_task_answer.
@@ -137,6 +140,7 @@ final class TaskRun: @unchecked Sendable {
         let c: CheckedContinuation<ConfirmationAnswer, Never> = try lock.withLock {
             guard let c = continuation, let card = pendingCard else { throw TaskRunError.notConfirming }
             if approve && card.needsClickOnCard && gesture != .click { throw TaskRunError.needsClick }
+            if approve && gesture == .voice && card.record.requiredGesture != .voiceOrScreen { throw TaskRunError.needsClick }
             continuation = nil
             pendingCard = nil
             _state.card = nil
@@ -201,7 +205,7 @@ final class TaskRuns: @unchecked Sendable {
 
     /// Records the task and starts planning it in `folder`. Returns the run's first state.
     func start(request: String, folder: String, store: SQLiteStore, environment: RunEnvironment,
-               now: Date = Date()) throws -> RunState {
+               inputMode: String = "text", now: Date = Date()) throws -> RunState {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw TaskRunError.noFolder(folder)
@@ -212,7 +216,7 @@ final class TaskRuns: @unchecked Sendable {
         let run = TaskRun(state: RunState(id: id, request: request, folder: folder, phase: .planning,
                                           card: nil, outcome: nil, undoText: nil, undoing: false))
         lock.withLock { runs[id] = run }
-        let record = TaskRecord(id: id, createdAt: now.timeIntervalSince1970, input: request, inputMode: "text", status: .running)
+        let record = TaskRecord(id: id, createdAt: now.timeIntervalSince1970, input: request, inputMode: inputMode, status: .running)
         // Receipts reference tasks(id): the row must exist before any step runs.
         try blocking { try await store.insert(record) }
 
