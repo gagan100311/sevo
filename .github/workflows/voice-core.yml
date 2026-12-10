@@ -5,6 +5,7 @@ name: Voice core
 # own provider (OpSpeechWhisper, SwiftPM) doing the same, with VAD and idle unload. Step 6: the
 # voice eval set (evals/voice) spoken by each OS's system voices, through the default speech model;
 # the report is the job summary and an artifact, and the job fails only if an adversarial clip does.
+# Step 7: the same set through Apple's SpeechAnalyzer on the Mac, as a measured challenger.
 on:
   workflow_dispatch:
   pull_request:
@@ -182,6 +183,16 @@ jobs:
             --model "$W/models/$VOICE_EVAL_MODEL/$VOICE_EVAL_FILE" --vad "$W/ggml-silero-v5.1.2.bin" \
             --skills skills/builtin --out "$W/results/voice-eval-macos" --label "macOS system voices, $VOICE_EVAL_MODEL, CI runner"
           cat "$W/results/voice-eval-macos.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Voice eval set with Apple's SpeechAnalyzer (challenger, design decision 5)
+        # The runner image may not have the system speech asset; CI lets macOS fetch it (the app never
+        # does this by itself). A failure here does not fail the job: it is a measurement.
+        continue-on-error: true
+        run: |
+          W="$RUNNER_TEMP/work"
+          bin=$(swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path)
+          "$bin/op-voice-eval" --engine apple --allow-asset-download --clips evals/voice/clips.v0.json --audio "$W/clips" \
+            --skills skills/builtin --out "$W/results/voice-eval-macos-speechanalyzer" --label "macOS system voices, SpeechAnalyzer, CI runner"
+          cat "$W/results/voice-eval-macos-speechanalyzer.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the eval report
         if: always()
         uses: actions/upload-artifact@v4

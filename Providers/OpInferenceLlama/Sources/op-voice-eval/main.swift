@@ -15,6 +15,7 @@ import Foundation
 import OpAgent
 import OpCompute
 import OpCore
+import OpSpeechApple
 import OpSpeechWhisper
 import OpVoice
 #if canImport(Darwin)
@@ -40,9 +41,12 @@ if CommandLine.arguments.dropFirst().first == "record" {
     exit(0)
 }
 
-guard let clipsPath = option("--clips"), let audioPath = option("--audio"), let modelPath = option("--model"),
+let engineName = option("--engine") ?? "whisper"
+guard let clipsPath = option("--clips"), let audioPath = option("--audio"),
+      engineName == "apple" || option("--model") != nil,
       let skillsPath = option("--skills"), let outPath = option("--out") else {
-    FileHandle.standardError.write(Data("usage: op-voice-eval --clips F --audio DIR --model BIN [--vad BIN] --skills DIR --out PREFIX [--label L]\n".utf8))
+    FileHandle.standardError.write(Data(("usage: op-voice-eval --clips F --audio DIR --skills DIR --out PREFIX [--label L]\n"
+        + "         [--engine whisper --model BIN [--vad BIN] | --engine apple [--allow-asset-download]]\n").utf8))
     exit(2)
 }
 
@@ -53,8 +57,23 @@ let manifests = try skillFiles.map { try JSONDecoder().decode(SkillManifest.self
 let today = CivilDate(iso: set.referenceDate) ?? .today()
 let path = DeterministicPath(manifests: manifests, today: today)
 let vad = option("--vad").map { URL(fileURLWithPath: $0) }
-let engine = WhisperSpeechToText(modelPath: URL(fileURLWithPath: modelPath), vadModelPath: vad,
+let engine: any SpeechToText
+var systemInfo = ""
+switch engineName {
+case "apple":
+    #if os(macOS)
+    engine = AppleSpeechToText(allowAssetDownload: CommandLine.arguments.contains("--allow-asset-download"))
+    systemInfo = "SpeechTranscriber asset: \(await AppleSpeechToText.assetStatus(language: set.language))"
+    #else
+    FileHandle.standardError.write(Data("--engine apple needs macOS\n".utf8))
+    exit(2)
+    #endif
+default:
+    let modelPath = option("--model")!
+    engine = WhisperSpeechToText(modelPath: URL(fileURLWithPath: modelPath), vadModelPath: vad,
                                  name: "whisper.cpp \(URL(fileURLWithPath: modelPath).lastPathComponent)", idleSeconds: 600)
+    systemInfo = WhisperSpeechToText.systemInfo
+}
 
 /// The no-model route of a request, as comparable text ("model" when it needs the planner).
 func route(_ text: String) -> String {
@@ -174,7 +193,7 @@ struct Summary: Encodable {
 }
 let parityRows = requests.compactMap(\.parity)
 let summary = Summary(
-    label: option("--label") ?? "unlabelled", engine: engine.name, system: WhisperSpeechToText.systemInfo, clips: rows.count,
+    label: option("--label") ?? "unlabelled", engine: engine.name, system: systemInfo, clips: rows.count,
     werClean: mean(requests.compactMap(\.wer)), werNoisy20dB: mean(requests.compactMap(\.noisyWer)),
     parityClean: rate(parityRows), parityNoisy20dB: rate(requests.compactMap(\.noisyParity)), parityClips: parityRows.count,
     typedRoutesDeterministic: requests.filter { $0.typedRoute != nil && $0.typedRoute != "model" }.count,

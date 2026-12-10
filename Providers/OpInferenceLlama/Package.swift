@@ -43,6 +43,8 @@ let package = Package(
         .library(name: "OpInferenceLlama", targets: ["OpInferenceLlama"]),
         // Speech to text (M14): whisper.cpp built here, against the same ggml as llama.cpp.
         .library(name: "OpSpeechWhisper", targets: ["OpSpeechWhisper"]),
+        // Apple's SpeechAnalyzer behind the same interface (macOS only; empty elsewhere). Eval challenger.
+        .library(name: "OpSpeechApple", targets: ["OpSpeechApple"]),
         .executable(name: "op-speech-smoke", targets: ["op-speech-smoke"]),
         // The voice eval set (evals/voice) through whisper.cpp and the push-to-talk session.
         .executable(name: "op-voice-eval", targets: ["op-voice-eval"]),
@@ -88,6 +90,10 @@ let package = Package(
                 .product(name: "OpVoice", package: "sevo"),
             ]
         ),
+        .target(
+            name: "OpSpeechApple",
+            dependencies: [.product(name: "OpVoice", package: "sevo")]
+        ),
         .executableTarget(
             name: "op-speech-smoke",
             dependencies: [
@@ -99,6 +105,7 @@ let package = Package(
             name: "op-voice-eval",
             dependencies: [
                 "OpSpeechWhisper",
+                "OpSpeechApple",
                 .product(name: "OpVoice", package: "sevo"),
                 .product(name: "OpAgent", package: "sevo"),
                 .product(name: "OpCompute", package: "sevo"),
