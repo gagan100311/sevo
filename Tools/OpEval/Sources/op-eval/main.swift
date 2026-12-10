@@ -4,6 +4,8 @@
 //   op-eval route TEXT                          what the deterministic path does with a prompt
 //   op-eval run --runtime mlx|llama.cpp --model PATH --out FILE [--tasks T001,A003] [--max-tokens N]
 //   op-eval all --out-dir DIR [--tasks ...] [--max-tokens N]   every model under $OP_MODELS_DIR, one child process each
+//   op-eval knowledge --runtime mlx|llama.cpp --model PATH --out FILE.json [--md FILE.md] [--tasks K001,K035]
+//                                               folder-knowledge evals: fixture indexed, tasks run through TaskSession
 //   op-eval report --runs DIR --json FILE --md FILE [--notes FILE] [--title TEXT] [--no-end-state]
 //
 // The repository is found by walking up from the current directory (or --repo).
@@ -13,6 +15,8 @@ import Foundation
 import OpCore
 import OpEvalKit
 import OpEvalExec
+import OpKnowledge
+import OpKnowledgeEval
 import OpInference
 import OpInferenceLlama
 #if canImport(OpInferenceMLX)
@@ -248,6 +252,38 @@ case "run":
     }
     let url = URL(fileURLWithPath: model, isDirectory: runtime == "mlx")
     await runModel(spec: ModelSpec.describe(runtime: runtime, path: url), out: URL(fileURLWithPath: out))
+
+case "knowledge":
+    // Unlike `run`, this executes the tools: answers depend on what the search returns.
+    guard let runtime = option("--runtime"), let model = option("--model"), let out = option("--out") else {
+        fail("usage: op-eval knowledge --runtime mlx|llama.cpp --model PATH --out FILE.json [--md FILE.md]")
+    }
+    let spec = ModelSpec.describe(runtime: runtime, path: URL(fileURLWithPath: model, isDirectory: runtime == "mlx"))
+    let provider: any InferenceProvider
+    do {
+        if runtime == "mlx" {
+            #if canImport(OpInferenceMLX)
+            provider = try await MLXInferenceProvider.load(directory: spec.path, id: spec.repo)
+            #else
+            fail("MLX runs only on the Mac")
+            #endif
+        } else {
+            provider = try LlamaInferenceProvider.load(path: spec.path, id: spec.repo, contextTokens: 8192)
+        }
+    } catch { fail("[\(spec.key)] load failed: \(error)") }
+    do {
+        let set = try JSONDecoder().decode(KnowledgeEvalSet.self, from: Data(contentsOf: repo.appending(path: "evals/knowledge/tasks.v0.json")))
+        let work = FileManager.default.temporaryDirectory.appending(path: "op-eval-knowledge-\(ProcessInfo.processInfo.processIdentifier)").path
+        let report = try await KnowledgeEvalRunner.run(set: set, provider: provider, model: spec.key, workDir: work,
+                                                       maxTokens: maxTokens, taskFilter: taskFilter) { log("[\(spec.key)] \($0)") }
+        try? FileManager.default.removeItem(atPath: work)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        try encoder.encode(report).write(to: URL(fileURLWithPath: out))
+        let md = KnowledgeEvalRunner.markdown(report, title: "Folder knowledge eval: \(spec.key)")
+        if let mdPath = option("--md") { try md.write(toFile: mdPath, atomically: true, encoding: .utf8) }
+        print(md)
+    } catch { fail("knowledge eval: \(error)") }
 
 case "all":
     guard let outDir = option("--out-dir") else { fail("usage: op-eval all --out-dir DIR") }

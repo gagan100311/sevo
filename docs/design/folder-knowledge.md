@@ -78,4 +78,9 @@ Scope from the roadmap: an opt-in SQLite FTS5 index across several folders (file
 | 7 | Office text (if decision 3 is yes) | Tests with generated .docx, .xlsx, .pptx |
 | 8 | Eval run on your Mac against the targets; a 10,000-file timing | Results file in `evals/results/` |
 
+Status (2026-12-10): steps 1 to 7 are built. Office files: Word text is chunked like text
+files; each sheet and slide is one chunk (with speaker notes), cited as "page N"; files up to
+100 MB, any one XML part up to 64 MiB, and a part that inflates past its declared size is not
+read. The eval runner is `op-eval knowledge` (see evals/knowledge/README.md).
+
 Steps 1 to 7 need no Mac. Step 8 needs your Mac for about an hour, plus a 15-minute hands-on check of the Knowledge pane.

@@ -52,6 +52,16 @@ public struct StepReport: Sendable, Equatable {
     public var output: JSONValue?
     public var restorable: Bool
     public var riskLevel: RiskLevel?
+
+    public init(stepId: String, tool: String, status: Status, output: JSONValue? = nil, restorable: Bool = false,
+                riskLevel: RiskLevel? = nil) {
+        self.stepId = stepId
+        self.tool = tool
+        self.status = status
+        self.output = output
+        self.restorable = restorable
+        self.riskLevel = riskLevel
+    }
 }
 
 public struct TaskOutcome: Sendable {

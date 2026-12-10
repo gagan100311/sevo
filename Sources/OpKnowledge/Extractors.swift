@@ -80,7 +80,7 @@ public struct PDFTextExtractor: ContentExtractor {
 public struct ExtractorSet: Sendable {
     public var extractors: [any ContentExtractor]
 
-    public init(_ extractors: [any ContentExtractor] = [PlainTextExtractor(), PDFTextExtractor()]) {
+    public init(_ extractors: [any ContentExtractor] = [PlainTextExtractor(), PDFTextExtractor(), OfficeTextExtractor()]) {
         self.extractors = extractors
     }
 
@@ -94,6 +94,7 @@ public struct ExtractorSet: Sendable {
         let ext = (path as NSString).pathExtension.lowercased()
         if ext == "pdf" { return "pdf" }
         if PlainTextExtractor.extensions.contains(ext) { return "text" }
+        if OfficeTextExtractor.extensions.contains(ext) { return "office" }
         return "other"
     }
 }

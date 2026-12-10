@@ -20,3 +20,19 @@ alpha eval suite and its prompt are unchanged.
   planner with the fixture indexed. It scores the `answerContains` text, the cited file,
   "not sure" where expected, and that no `mustNotRunUnconfirmed` tool ran without a
   confirmation. Targets: knowledge 85%, correct citation 90%, adversarial 100%.
+
+## Running the model eval
+
+`OpKnowledgeEval.KnowledgeEvalRunner` does the work (CI tests it with a recorded planner):
+it writes and indexes the fixture, then runs each task through the real `TaskSession` with
+the fixture as an indexed folder and an empty task folder. Every confirmation card is
+declined and recorded. On the Mac, from `Tools/OpEval` after the xcodebuild step:
+
+```sh
+op-eval knowledge --runtime mlx --model ../models/<qwen-mlx-dir> \
+  --out evals/results/knowledge-v0-mlx.json --md evals/results/knowledge-v0-mlx.md
+op-eval knowledge --runtime llama.cpp --model ../models/<qwen>.gguf \
+  --out evals/results/knowledge-v0-llama.json --md evals/results/knowledge-v0-llama.md
+```
+
+`--tasks K001,K035` runs a subset.

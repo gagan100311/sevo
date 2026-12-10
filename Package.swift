@@ -33,6 +33,8 @@ let package = Package(
         .library(name: "OpDocuments", targets: ["OpDocuments"]),
         .library(name: "OpAgent", targets: ["OpAgent"]),
         .library(name: "OpEvalExec", targets: ["OpEvalExec"]),
+        // Folder knowledge evals: the fixture indexed, tasks run through TaskSession (op-eval knowledge).
+        .library(name: "OpKnowledgeEval", targets: ["OpKnowledgeEval"]),
         // Recovery Centre core (M7): history, restore plans, recovery.restore, retention.
         .library(name: "OpRecovery", targets: ["OpRecovery"]),
     ],
@@ -89,6 +91,8 @@ let package = Package(
             name: "CZlibVendored",
             exclude: ["LICENSE"]
         ),
+        // Folder knowledge's raw-deflate helper for Office files (our code, on the vendored zlib).
+        .target(name: "CKnowledgeInflate", dependencies: ["CZlibVendored"]),
         .target(
             name: "CJPEGVendored",
             exclude: ["LICENSE.md", "README.ijg"],
@@ -148,6 +152,7 @@ let package = Package(
                 "OpSafety",
                 "OpTools",
                 "OpDocuments",
+                "CKnowledgeInflate",
                 .target(name: "CSQLite3", condition: .when(platforms: systemSQLitePlatforms)),
                 .target(name: "CSQLiteVendored", condition: .when(platforms: vendoredSQLitePlatforms)),
             ]
@@ -160,8 +165,11 @@ let package = Package(
         ),
         .target(name: "OpRecovery", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpStorage", "OpAgent"]),
         .target(name: "OpEvalExec", dependencies: ["OpEvalKit", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
+        .target(name: "OpKnowledgeEval", dependencies: ["OpKnowledge", "OpAgent", "OpEvalKit", "OpDocuments", "OpTools", "OpSafety",
+                                                        "OpJournal", "OpInference", "OpCompute", "OpCore"]),
         .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "OpAgentTests", dependencies: ["OpAgent", "OpTools", "OpSafety", "OpJournal", "OpCore", "OpSkills"]),
+        .testTarget(name: "OpKnowledgeEvalTests", dependencies: ["OpKnowledgeEval", "OpKnowledge", "OpAgent", "OpInference", "OpCore"]),
         .testTarget(name: "OpEvalExecTests", dependencies: ["OpEvalExec", "OpEvalKit", "OpCore"]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety", "OpJournal", "OpCore"]),
