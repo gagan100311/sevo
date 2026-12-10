@@ -199,6 +199,17 @@ final class RecoveryCenter: ObservableObject {
         }
     }
 
+    /// Call only after the on-screen confirmation (Level 3).
+    func clearHistory() {
+        guard let catalog else { return }
+        Task {
+            _ = try? await catalog.clearHistory()
+            selectedId = nil
+            await reload()
+            await AppModel.shared.reload()
+        }
+    }
+
     static func bytes(_ n: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
     }

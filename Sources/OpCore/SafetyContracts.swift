@@ -110,6 +110,17 @@ public enum ReclassificationReason: String, Sendable, Codable {
     case journalUnavailable, lowDiskSpace, journalSizeCap, unsupportedVolume, permissionDenied
 }
 
+/// Where a receipt chain starts after its oldest receipts were removed by history retention (M7):
+/// the sequence and hash of the last removed receipt. The first kept receipt links to it.
+public struct ReceiptCheckpoint: Sendable, Codable, Hashable {
+    public var sequence: Int
+    public var hash: String
+    public init(sequence: Int, hash: String) {
+        self.sequence = sequence
+        self.hash = hash
+    }
+}
+
 /// Append-only record of one executed (or skipped) step. Receipts are hash-chained.
 public struct ActionReceipt: Sendable, Codable, Hashable {
     public struct Reclassified: Sendable, Codable, Hashable {

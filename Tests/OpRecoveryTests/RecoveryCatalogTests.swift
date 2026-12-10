@@ -180,3 +180,65 @@ final class Clock: @unchecked Sendable {
         set { lock.lock(); value = newValue; lock.unlock() }
     }
 }
+
+/// History retention (decision 2): receipts and tasks kept a year, Clear history.
+final class HistoryRetentionTests: XCTestCase {
+    func receipt(_ task: String, _ n: Int) -> ActionReceipt {
+        ActionReceipt(receiptId: "r\(n)", taskId: task, stepId: "s1", tool: "file.rename", toolVersion: "0.1.0",
+                      startedAt: "2026-01-01T00:00:00Z", finishedAt: "2026-01-01T00:00:00Z", outcome: .succeeded,
+                      riskLevel: .restorable, recoveryClass: .restorable, objects: ObjectSummary(total: 0, groups: []), restorable: false)
+    }
+
+    func testPruneKeepsAVerifiableChain() async throws {
+        let store = try SQLiteStore(path: ":memory:")
+        let chain = ReceiptChain(sink: store)
+        let old = Date().addingTimeInterval(-400 * 86_400).timeIntervalSince1970
+        try await store.insert(TaskRecord(id: "old", createdAt: old, input: "old task"))
+        try await store.insert(TaskRecord(id: "new", createdAt: Date().timeIntervalSince1970, input: "new task"))
+        for n in 0..<3 { try await chain.append(receipt("old", n)) }
+        for n in 3..<5 { try await chain.append(receipt("new", n)) }
+        let removed = try await store.pruneHistory(olderThan: Date().addingTimeInterval(-365 * 86_400).timeIntervalSince1970)
+        XCTAssertEqual(removed, 3)
+        let kept = try await store.receipts()
+        XCTAssertEqual(kept.map(\.sequence), [3, 4])
+        let checkpoint = try await store.receiptCheckpoint()
+        XCTAssertEqual(checkpoint?.sequence, 2)
+        XCTAssertEqual(ReceiptChain.verify(kept, from: checkpoint), .valid(count: 2))
+        let tasks = try await store.recentTasks(limit: 10)
+        XCTAssertEqual(tasks.map(\.id), ["new"])
+        // New receipts keep linking after the prune.
+        try await ReceiptChain(sink: store).append(receipt("new", 5))
+        let all = try await store.receipts()
+        XCTAssertEqual(ReceiptChain.verify(all, from: checkpoint), .valid(count: 3))
+    }
+
+    func testPruneNeverEmptiesTheChain() async throws {
+        let store = try SQLiteStore(path: ":memory:")
+        let chain = ReceiptChain(sink: store)
+        let old = Date().addingTimeInterval(-400 * 86_400).timeIntervalSince1970
+        try await store.insert(TaskRecord(id: "old", createdAt: old, input: "old task"))
+        for n in 0..<3 { try await chain.append(receipt("old", n)) }
+        _ = try await store.pruneHistory(olderThan: Date().timeIntervalSince1970)
+        let kept = try await store.receipts()
+        XCTAssertEqual(kept.map(\.sequence), [2])
+        let checkpoint = try await store.receiptCheckpoint()
+        XCTAssertEqual(ReceiptChain.verify(kept, from: checkpoint), .valid(count: 1))
+    }
+
+    func testClearHistoryStartsANewChain() async throws {
+        let store = try SQLiteStore(path: ":memory:")
+        try await store.insert(TaskRecord(id: "t", createdAt: Date().timeIntervalSince1970, input: "task"))
+        try await ReceiptChain(sink: store).append(receipt("t", 0))
+        try await store.clearHistory()
+        let receipts = try await store.receipts()
+        XCTAssertTrue(receipts.isEmpty)
+        let tasks = try await store.recentTasks(limit: 10)
+        XCTAssertTrue(tasks.isEmpty)
+        let cleared = try await store.setting(SQLiteStore.historyClearedKey)
+        XCTAssertNotNil(cleared)
+        try await store.insert(TaskRecord(id: "u", createdAt: Date().timeIntervalSince1970, input: "next"))
+        let fresh = try await ReceiptChain(sink: store).append(receipt("u", 1))
+        XCTAssertEqual(fresh.sequence, 0)
+        XCTAssertEqual(fresh.prevHash, ActionReceipt.genesisHash)
+    }
+}

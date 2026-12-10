@@ -283,6 +283,17 @@ internal sealed class RecoveryWindow : Window
                     changed();
                 }
             })));
+        panel.Children.Add(Ui.Split(Ui.Caption("Tasks and their receipts are kept for a year."),
+            Ui.Button("Clear History…", async () =>
+            {
+                if (await Ui.Confirm(owner, "Clear the task history?",
+                        "Removes every past task, its receipts and its restore copies, and empties Sevo's Trash of items those tasks moved. " +
+                        "Nothing can be restored afterwards. This can't be undone.", "Clear History"))
+                {
+                    CoreBridge.RecoveryClearHistory();
+                    changed();
+                }
+            })));
         return panel;
     }
 }

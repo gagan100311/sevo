@@ -347,6 +347,7 @@ struct ConflictRow: View {
 struct RecoverySection: View {
     @ObservedObject var center = RecoveryCenter.shared
     @State private var confirmClear = false
+    @State private var confirmHistory = false
 
     var body: some View {
         Section("Recovery") {
@@ -361,8 +362,9 @@ struct RecoverySection: View {
                 Button("Open Recovery") { center.show() }
                 Spacer()
                 Button("Clear All Copies…", role: .destructive) { confirmClear = true }
+                Button("Clear History…", role: .destructive) { confirmHistory = true }
             }
-            Text("Oldest copies are removed first when either limit is reached. Tasks stay in the history after their copies are gone.")
+            Text("Oldest copies are removed first when either limit is reached. Tasks and their receipts stay in the history for a year after their copies are gone.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .confirmationDialog("Remove all restore copies?", isPresented: $confirmClear) {
@@ -371,6 +373,13 @@ struct RecoverySection: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("\(RecoveryCenter.bytes(center.usageBytes)). Past tasks can't be restored after this. \(Voice.irreversibleNotice)")
+        }
+        .confirmationDialog("Clear the task history?", isPresented: $confirmHistory) {
+            // Level 3: a click on this button, never a key.
+            Button("Clear History", role: .destructive) { center.clearHistory() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Removes every past task, its receipts and its restore copies. Nothing can be restored afterwards. \(Voice.irreversibleNotice)")
         }
         .task { await center.reload() }
     }

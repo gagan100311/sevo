@@ -148,3 +148,14 @@ The estimated total is two to three weeks of background work. About 2 hours of y
 - Pinning a task so it never expires (possible later).
 - An "undo that" voice or Quick Panel command (later, with workstream D).
 - Exporting receipts (possible later; the hash chain already makes exports checkable).
+
+## As built (notes for reviewers)
+- **The restore core shipped in #50, and the Mac and Windows UI in the PR after it.**
+- **Bug fixed along the way.** Journal lookups and sealing now use task id plus step id. Step ids repeat across tasks, so a receipt could pick up another task's journal entries.
+- **How a restore task is linked to the task it restored.** A restore task is stored with `inputMode = "restore:<task id>"`, so no schema change is needed.
+- **Windows bridge 0.6.0.**
+  - `op_recovery_restore` runs synchronously, because restores are quick.
+  - If the engine wants approval (the journal can't capture the current state), the restore doesn't run, and the reply says why.
+  - `op_task_undo` never overwrites. When a file changed since the task, it sets `needsRecovery`, and the shell opens Recovery.
+- **Confirmations.** "Forget copies", "Clear all copies" and "Clear history" each need a click on a confirmation dialog, on both platforms. On Windows they also delete the items those tasks moved to Sevo's Trash.
+- **History retention.** Tasks and receipts are kept for 365 days. Old receipts are removed from the start of the chain, and a checkpoint stored in `settings` (`receipts.checkpoint`) keeps the rest verifiable. The chain is never emptied. "Clear history" starts a new chain and records `history.clearedAt`.

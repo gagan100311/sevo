@@ -243,6 +243,14 @@ extension Bridge {
         }
     }
 
+    /// "Clear history": every task, receipt and restore copy. The shell confirms on screen first.
+    public static func recoveryClearHistory() -> String {
+        BridgeState.shared.run { store in
+            let catalog = try recoveryCatalog(store)
+            return try Reply.ok("report", RetentionResult(try blocking { try await catalog.clearHistory() }))
+        }
+    }
+
     public static func recoveryApplyRetention() -> String {
         BridgeState.shared.run { store in
             let catalog = try recoveryCatalog(store)
@@ -296,6 +304,11 @@ public func op_recovery_retention_set(_ days: Int32, _ gigabytes: Int32) -> Unsa
 @_cdecl("op_recovery_apply_retention")
 public func op_recovery_apply_retention() -> UnsafeMutablePointer<CChar> {
     makeCString(Bridge.recoveryApplyRetention())
+}
+
+@_cdecl("op_recovery_clear_history")
+public func op_recovery_clear_history() -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.recoveryClearHistory())
 }
 
 @_cdecl("op_recovery_forget")

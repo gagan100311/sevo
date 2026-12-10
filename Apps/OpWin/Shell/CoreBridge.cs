@@ -96,6 +96,9 @@ internal static class CoreBridge
     private static extern IntPtr op_recovery_forget([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_clear_history();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -163,6 +166,8 @@ internal static class CoreBridge
     public static Reply SetRecoveryRetention(int days, int gigabytes) => Call(() => op_recovery_retention_set(days, gigabytes));
     /// One task's copies, or all when `id` is empty (confirm "all" on screen first).
     public static Reply RecoveryForget(string id) => Call(() => op_recovery_forget(id));
+    /// Every task, receipt and copy (confirm on screen first).
+    public static Reply RecoveryClearHistory() => Call(op_recovery_clear_history);
 
     public static Reply SettingGet(string key) => Call(() => op_setting_get(key));
     public static Reply SettingSet(string key, string value) => Call(() => op_setting_set(key, value));
