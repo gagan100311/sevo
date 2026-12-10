@@ -426,7 +426,7 @@ public final class KnowledgeIndex: @unchecked Sendable {
     /// may. Name matches come first (at most 3), then text matches by BM25 rank, at most one
     /// hit per page or line range. `folder` limits the search to one indexed folder.
     public func search(_ query: String, folder: String? = nil, limit: Int = KnowledgeIndex.defaultHitLimit) throws -> [KnowledgeHit] {
-        let limit = max(1, min(limit, 50))
+        let limit = max(1, min(limit, 200))
         return try locked {
             var folderId: Int64?
             if let folder {
@@ -484,6 +484,15 @@ public final class KnowledgeIndex: @unchecked Sendable {
         return out
     }
 
+    /// Like `search`, limited to `path`: an indexed folder or any folder inside one. Nil when no
+    /// indexed folder covers `path`.
+    public func search(_ query: String, within path: String, limit: Int = KnowledgeIndex.defaultHitLimit) throws -> [KnowledgeHit]? {
+        let path = KnowledgePaths.normalize(path)
+        guard let folder = try folder(containing: path) else { return nil }
+        if folder.path == path { return try search(query, folder: folder.path, limit: limit) }
+        return try search(query, folder: folder.path, limit: 200).filter { KnowledgePaths.isInside($0.path, path) }.prefix(limit).map { $0 }
+    }
+
     /// The text of one indexed chunk: a PDF page or the line range a hit names.
     public func chunkText(path: String, page: Int? = nil, lineStart: Int? = nil) throws -> String? {
         try locked {
@@ -524,6 +533,10 @@ public enum KnowledgePaths {
             parts.append(part)
         }
         let joined = parts.joined(separator: "/")
+        // "/C:/Users" (how FileScope writes Windows paths) is the same place as "C:/Users".
+        if absolute, let first = parts.first, first.count == 2, first.first!.isLetter, first.last == ":" {
+            return parts.count == 1 ? joined + "/" : joined
+        }
         if absolute { return "/" + joined }
         // "C:" alone becomes "C:/" so it stays a root.
         if parts.count == 1, joined.hasSuffix(":") { return joined + "/" }

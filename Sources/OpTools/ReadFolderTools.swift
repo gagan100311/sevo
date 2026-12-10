@@ -95,15 +95,39 @@ public struct ListFolderTool: ExecutableTool {
     }
 }
 
+/// A full-text index of folders (folder knowledge, `OpKnowledge`). `file.search` uses it for a
+/// folder it covers: PDFs are searched too and the folder isn't walked again.
+public protocol FolderSearchIndex: Sendable {
+    /// Matches under `folder` by name or content, best first; nil when the index doesn't cover
+    /// `folder`, so the caller walks it as before.
+    func matches(for query: String, under folder: String, limit: Int) -> [FolderSearchMatch]?
+}
+
+public struct FolderSearchMatch: Sendable, Hashable {
+    /// Relative to the folder searched, with "/" separators.
+    public var path: String
+    public var onName: Bool
+    public var snippet: String
+    public init(path: String, onName: Bool, snippet: String) {
+        self.path = path
+        self.onName = onName
+        self.snippet = snippet
+    }
+}
+
 /// Finds files by name, and by content in plain-text files. Changes nothing.
 public struct SearchFilesTool: ExecutableTool {
     let s: FileToolSupport
+    let index: (any FolderSearchIndex)?
     public static let resultLimit = 200
     public static let scanLimit = 20_000
     public static let contentSizeLimit: Int64 = 2 * 1024 * 1024
     static let textExtensions: Set<String> = ["txt", "md", "markdown", "csv", "tsv", "json", "xml", "html", "htm", "log",
                                               "yaml", "yml", "ini", "rtf", "swift", "py", "js", "ts", "css", "sh"]
-    public init(scope: FileScope, fileSystem: any JournalFileSystem = LocalFileSystem()) { s = .init(scope: scope, fs: fileSystem) }
+    public init(scope: FileScope, fileSystem: any JournalFileSystem = LocalFileSystem(), index: (any FolderSearchIndex)? = nil) {
+        s = .init(scope: scope, fs: fileSystem)
+        self.index = index
+    }
 
     public var definition: ToolDefinition {
         FileToolSupport.readTool("file.search", "Search files", roles: ["query": .payload, "root": .control],
@@ -143,6 +167,9 @@ public struct SearchFilesTool: ExecutableTool {
         let query = try s.string(args, "query").trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { throw FileToolError.missingArgument("query") }
         let root = try s.folder(args, "root")
+        if let indexed = index?.matches(for: query, under: root, limit: Self.resultLimit) {
+            return indexedResult(query: query, root: root, matches: indexed)
+        }
         let walk = FolderWalker(scope: s.scope, limit: Self.scanLimit).items(in: root, recursive: true)
         let searchContent = query.count >= 3 && !query.contains("*") && !query.contains("?")
         var matches: [JSONValue] = []
@@ -168,6 +195,29 @@ public struct SearchFilesTool: ExecutableTool {
         }
         let truncated = walk.truncated || matches.count >= Self.resultLimit
         return ToolResult(output: .object(["query": .string(query), "matches": .array(matches), "truncated": .bool(truncated)]),
+                          origins: origins.sorted { $0.rawValue < $1.rawValue }, sources: [s.ref(root)] + sources)
+    }
+
+    /// The same output shape from the index. Paths it returns must still be inside the task
+    /// folder: anything else (an index out of step with the folder) is dropped.
+    func indexedResult(query: String, root: String, matches: [FolderSearchMatch]) -> ToolResult {
+        var out: [JSONValue] = []
+        var sources: [ObjectRef] = []
+        var origins: Set<Origin> = [FileOrigin.origin(of: root)]
+        for m in matches {
+            guard !m.path.hasPrefix("/"), let full = try? s.scope.resolve((root as NSString).appendingPathComponent(m.path)),
+                  s.fs.exists(full) else { continue }
+            var entry: [String: JSONValue] = ["path": .string(s.scope.display(full)), "kind": .string("file"),
+                                              "matchedOn": .string(m.onName ? "name" : "content")]
+            if !m.onName {
+                entry["snippet"] = .string(m.snippet)
+                sources.append(s.ref(full))
+                origins.insert(FileOrigin.origin(of: full))
+            }
+            out.append(.object(entry))
+        }
+        return ToolResult(output: .object(["query": .string(query), "matches": .array(out),
+                                           "truncated": .bool(matches.count >= Self.resultLimit)]),
                           origins: origins.sorted { $0.rawValue < $1.rawValue }, sources: [s.ref(root)] + sources)
     }
 }

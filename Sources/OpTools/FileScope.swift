@@ -29,11 +29,17 @@ public enum FileToolError: Error, Equatable, Sendable, CustomStringConvertible {
 
 /// The folder a task may change. Relative paths resolve inside it; absolute paths must be
 /// inside it; `..` cannot climb out. Files outside the scope are never touched.
+///
+/// `readRoots` are the folders the user indexed for folder knowledge (design decision 2):
+/// tools that only read may open files there through `resolveForReading`. Every tool that
+/// changes files uses `resolve`, which never accepts them.
 public struct FileScope: Sendable, Hashable {
     public let root: String
+    public let readRoots: [String]
 
-    public init(root: String) {
+    public init(root: String, readRoots: [String] = []) {
         self.root = Self.normalize(root)
+        self.readRoots = readRoots.map { Self.normalize(Self.slashed($0)) }
     }
 
     public func resolve(_ path: String) throws -> String {
@@ -45,11 +51,52 @@ public struct FileScope: Sendable, Hashable {
         return full
     }
 
+    /// For tools that only read: a path inside the task folder, or an absolute path inside
+    /// one of the read roots. Links must stay inside the root they start in.
+    public func resolveForReading(_ path: String) throws -> String {
+        do {
+            return try resolve(path)
+        } catch FileToolError.outsideScope {
+            let slashed = Self.slashed(path)
+            guard slashed.hasPrefix("/") || Self.hasDrive(slashed) else { throw FileToolError.outsideScope(path) }
+            let full = Self.normalize(slashed)
+            for readRoot in readRoots where full == readRoot || full.hasPrefix(readRoot.hasSuffix("/") ? readRoot : readRoot + "/") {
+                try checkLinks(full, original: path, root: readRoot)
+                return full
+            }
+            throw FileToolError.outsideScope(path)
+        }
+    }
+
+    /// True when `path` is inside a read root but not inside the task folder.
+    public func isReadOnly(_ full: String) -> Bool {
+        let prefix = root.hasSuffix("/") ? root : root + "/"
+        return !(full == root || full.hasPrefix(prefix))
+    }
+
+    /// Backslashes become slashes on Windows, where the index stores "C:/Users/..." paths.
+    static func slashed(_ path: String) -> String {
+        #if os(Windows)
+        return path.replacingOccurrences(of: "\\", with: "/")
+        #else
+        return path
+        #endif
+    }
+
+    static func hasDrive(_ path: String) -> Bool {
+        let c = Array(path.prefix(3))
+        return c.count >= 2 && c[0].isLetter && c[1] == ":"
+    }
+
     /// The lexical check above does not see links. A link inside the folder may point
     /// anywhere, and file APIs follow it, so every existing component below the root is
     /// checked: a link must lead back inside the folder, and a link whose target is missing
     /// (which a write would create outside) is refused.
     func checkLinks(_ full: String, original: String) throws {
+        try checkLinks(full, original: original, root: root)
+    }
+
+    func checkLinks(_ full: String, original: String, root: String) throws {
         guard full != root else { return }
         let fm = FileManager.default
         let realRoot = URL(fileURLWithPath: root).resolvingSymlinksInPath().path

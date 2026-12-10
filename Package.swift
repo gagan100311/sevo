@@ -142,6 +142,9 @@ let package = Package(
             name: "OpKnowledge",
             dependencies: [
                 "OpCore",
+                "OpJournal",
+                "OpSafety",
+                "OpTools",
                 "OpDocuments",
                 .target(name: "CSQLite3", condition: .when(platforms: systemSQLitePlatforms)),
                 .target(name: "CSQLiteVendored", condition: .when(platforms: vendoredSQLitePlatforms)),
@@ -167,7 +170,7 @@ let package = Package(
         .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork", "OpCore"]),
         .testTarget(name: "OpWebTests", dependencies: ["OpWeb", "OpSafety", "OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
-        .testTarget(name: "OpKnowledgeTests", dependencies: ["OpKnowledge", "OpDocuments", "OpCore"]),
+        .testTarget(name: "OpKnowledgeTests", dependencies: ["OpKnowledge", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpDocumentsTests", dependencies: ["OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
     ],
     cxxLanguageStandard: .cxx20

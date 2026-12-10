@@ -25,7 +25,8 @@ public enum PlanRepair {
     }
 
     /// Tools whose result goes back to the model for a second turn.
-    public static let readTools: Set<String> = ["pdf.readText", "file.readText", "file.list", "file.search", "web.search", "web.read"]
+    public static let readTools: Set<String> = ["pdf.readText", "file.readText", "file.list", "file.search", "web.search", "web.read",
+                                                "knowledge.search"]
     /// Tools that write text the model has to supply.
     public static let textWriteTools: Set<String> = ["file.createText", "file.overwrite"]
 

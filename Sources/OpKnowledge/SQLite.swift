@@ -14,6 +14,7 @@ public enum KnowledgeError: Error, Equatable, Sendable, CustomStringConvertible 
     case excluded(String)
     case alreadyCovered(folder: String, by: String)
     case notIndexed(String)
+    case nothingIndexed
 
     public var description: String {
         switch self {
@@ -24,6 +25,7 @@ public enum KnowledgeError: Error, Equatable, Sendable, CustomStringConvertible 
         case .excluded(let p): return "\(p) holds system or private data and can't be indexed"
         case .alreadyCovered(let folder, let by): return "\(folder) is already indexed as part of \(by)"
         case .notIndexed(let p): return "\(p) is not an indexed folder"
+        case .nothingIndexed: return "No folders are indexed yet. Add one in Settings > Knowledge."
         }
     }
 }
