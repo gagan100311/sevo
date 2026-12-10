@@ -1,20 +1,24 @@
-name: Voice core spike
+name: Voice core
 
-# Step 1 of docs/design/m14-voice-core.md: whisper.cpp built against the ggml that the pinned
-# llama.cpp release ships, both loaded in one process, transcribing one clip on each platform.
+# docs/design/m14-voice-core.md. Step 1 spike: whisper.cpp built with CMake against the ggml that
+# the pinned llama.cpp release ships, transcribing one clip on each platform. Step 3: the app's
+# own provider (OpSpeechWhisper, SwiftPM) doing the same, with VAD and idle unload.
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - "spikes/voice-ggml/**"
+      - "Sources/OpVoice/**"
+      - "Providers/OpInferenceLlama/**"
+      - "catalogue/models.v0.json"
       - "scripts/fetch_llama_windows.py"
-      - ".github/workflows/voice-spike.yml"
+      - ".github/workflows/voice-core.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: voice-spike-${{ github.event.pull_request.number || github.ref }}
+  group: voice-core-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -141,4 +145,59 @@ jobs:
           # its backend DLLs (ggml-cpu-*.dll, ggml-vulkan.dll).
           Copy-Item "$PWD\vendor\llama\win-x64\bin\*.dll" "$W\b-spike\out" -Force
           & "$W\b-spike\out\voice-spike.exe" "$W\ggml-tiny.en-q5_1.bin" "$W\whisper.cpp\samples\jfk.wav" "$env:CLIP_EXPECTED"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  provider-macos:
+    # The provider the app links: CWhisper compiled by SwiftPM against llama.framework's ggml.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the test model, VAD model and sample clip
+        run: python3 -I spikes/voice-ggml/fetch.py "$RUNNER_TEMP/work"
+      - name: Build op-speech-smoke
+        run: swift build --package-path Providers/OpInferenceLlama -c release --product op-speech-smoke
+      - name: Transcribe the sample clip (cold, warm, VAD, idle unload)
+        run: |
+          W="$RUNNER_TEMP/work"
+          bin=$(swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path)
+          "$bin/op-speech-smoke" "$W/ggml-tiny.en-q5_1.bin" "$W/whisper.cpp/samples/jfk.wav" "$CLIP_EXPECTED" \
+            "$W/ggml-silero-v5.1.2.bin"
+
+  provider-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sevo  # SwiftPM path dependencies use the folder name
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
+        with:
+          branch: swift-6.2.4-release
+          tag: 6.2.4-RELEASE
+      - name: Cached llama.cpp Windows build
+        uses: actions/cache@v4
+        with:
+          path: sevo/vendor/llama
+          key: llama-win-x64-${{ hashFiles('sevo/scripts/fetch_llama_windows.py') }}
+      - name: Fetch llama.cpp
+        shell: pwsh
+        run: if (-not (Test-Path sevo/vendor/llama/win-x64/lib/llama.lib)) { python -I sevo/scripts/fetch_llama_windows.py }
+      - name: Fetch the test model, VAD model and sample clip
+        shell: pwsh
+        run: python -I sevo/spikes/voice-ggml/fetch.py "$env:RUNNER_TEMP\work"
+      - name: Build op-speech-smoke
+        shell: pwsh
+        working-directory: sevo/Providers/OpInferenceLlama
+        run: |
+          swift build -c release --product op-speech-smoke
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Transcribe the sample clip (cold, warm, VAD, idle unload)
+        shell: pwsh
+        working-directory: sevo/Providers/OpInferenceLlama
+        run: |
+          $W = "$env:RUNNER_TEMP\work"
+          $bin = (swift build -c release --show-bin-path).Trim()
+          $env:Path = "$env:GITHUB_WORKSPACE\sevo\vendor\llama\win-x64\bin;" + $env:Path
+          & "$bin\op-speech-smoke.exe" "$W\ggml-tiny.en-q5_1.bin" "$W\whisper.cpp\samples\jfk.wav" "$env:CLIP_EXPECTED" "$W\ggml-silero-v5.1.2.bin"
           if ($LASTEXITCODE -ne 0) { exit 1 }

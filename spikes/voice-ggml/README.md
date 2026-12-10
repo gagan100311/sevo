@@ -13,7 +13,7 @@ are named `ggml.dll`)?
 - `voice_spike.cpp` starts llama.cpp, lists the ggml devices, then transcribes whisper.cpp's
   `samples/jfk.wav` and checks the transcript.
 
-`.github/workflows/voice-spike.yml` runs it on:
+`.github/workflows/voice-core.yml` runs it on:
 - **macOS:** the release `llama.xcframework`, whose `llama.framework` exports ggml with Metal.
 - **Windows:** the official `win-vulkan-x64` DLLs that OpWin ships, through `scripts/fetch_llama_windows.py`.
 - **Linux:** ggml built from the same tag. Linux isn't a ship target.

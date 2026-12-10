@@ -7,6 +7,9 @@ public struct ModelCatalogue: Sendable, Hashable, Codable {
     public var catalogueVersion: String
     public var note: String?
     public var models: [Model]
+    /// Speech-to-text and voice-activity models for voice (M14). Kept apart from `models`, which
+    /// lists planner models only, so nothing that picks a planner model can pick one of these.
+    public var speechModels: [Model]?
 
     public struct Model: Sendable, Hashable, Codable, Identifiable {
         public var id: String
@@ -19,6 +22,8 @@ public struct ModelCatalogue: Sendable, Hashable, Codable {
         public var repo: String
         public var revision: String
         public var isDefault: Bool?
+        /// Speech models only: "speechToText" or "voiceActivity".
+        public var role: String?
         public var files: [File]
 
         public var totalBytes: Int64 { files.reduce(0) { $0 + $1.size } }
@@ -46,6 +51,14 @@ public struct ModelCatalogue: Sendable, Hashable, Codable {
 
     /// The model the app uses unless the user picks another (first run downloads it).
     public var defaultModel: Model? { models.first { $0.isDefault == true } }
+
+    /// The speech-to-text model voice downloads on first use.
+    public var defaultSpeechModel: Model? {
+        (speechModels ?? []).first { $0.role == "speechToText" && $0.isDefault == true }
+    }
+
+    /// The voice-activity model whisper.cpp uses to drop silence.
+    public var voiceActivityModel: Model? { (speechModels ?? []).first { $0.role == "voiceActivity" } }
 
     /// Every file of `model` is in place under `root`/`model.id`. The downloader moves a file
     /// into place only after its size and SHA-256 matched, so presence means verified.
