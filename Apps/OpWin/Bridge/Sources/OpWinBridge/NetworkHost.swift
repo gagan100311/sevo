@@ -26,6 +26,8 @@ final class NetworkHost: @unchecked Sendable {
     var updaterDomains: [String] = []
 
     var offline: Bool { lock.withLock { _offline } }
+    /// The open gate (nil until the data folder opens), for the network model provider.
+    var currentGate: NetworkGate? { lock.withLock { gate } }
     var downloadStates: [String: Download] { lock.withLock { downloads } }
 
     /// Called when the data folder opens: reads the saved Offline choice and prunes the log.

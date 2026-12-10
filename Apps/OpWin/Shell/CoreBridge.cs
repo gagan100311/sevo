@@ -110,6 +110,21 @@ internal static class CoreBridge
     private static extern IntPtr op_voice_models();
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_endpoint_get();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_endpoint_save([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_endpoint_test();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_endpoint_set_active(int on);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_endpoint_remove();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -152,9 +167,10 @@ internal static class CoreBridge
 
     /// Starts a request in `folder` (null: the saved task folder). Poll TaskState for progress.
     /// `spoken`: the text came from voice (the task is saved with input mode "voice").
-    public static Reply TaskStart(string text, string? folder = null, bool spoken = false) =>
+    /// `local` skips the network model ("Run on this PC instead").
+    public static Reply TaskStart(string text, string? folder = null, bool spoken = false, bool local = false) =>
         Call(() => op_task_start("{\"text\":" + Quote(text) + (folder is null ? "" : ",\"folder\":" + Quote(folder))
-            + (spoken ? ",\"inputMode\":\"voice\"" : "") + "}"));
+            + (spoken ? ",\"inputMode\":\"voice\"" : "") + (local ? ",\"local\":true" : "") + "}"));
 
     // Voice (bridge 0.6.0): the core's VoiceSession decides; the shell performs the effects it returns.
 
@@ -178,6 +194,21 @@ internal static class CoreBridge
 
     /// The catalogue's speech models, whether each is downloaded, and the one voice uses now.
     public static Reply VoiceModels() => Call(op_voice_models);
+
+    // Network model provider (bridge 0.8, docs/design/network-model-provider.md). Each returns {"ok":true,"endpoint":{...}}.
+    public static Reply EndpointGet() => Call(op_endpoint_get);
+    /// `apiKey` null keeps the stored key. `consent` is the user's tick on the consent line.
+    public static Reply EndpointSave(string name, string address, string model, double timeoutSeconds, bool allowTailscale,
+        string? apiKey, bool consent) =>
+        Call(() => op_endpoint_save("{\"name\":" + Quote(name) + ",\"address\":" + Quote(address) + ",\"model\":" + Quote(model)
+            + ",\"timeoutSeconds\":" + timeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + ",\"allowTailscale\":" + (allowTailscale ? "true" : "false")
+            + (apiKey is null ? "" : ",\"apiKey\":" + Quote(apiKey))
+            + ",\"consent\":" + (consent ? "true" : "false") + "}"));
+    /// Blocks while the server answers: call off the UI thread.
+    public static Reply EndpointTest() => Call(op_endpoint_test);
+    public static Reply EndpointSetActive(bool on) => Call(() => op_endpoint_set_active(on ? 1 : 0));
+    public static Reply EndpointRemove() => Call(op_endpoint_remove);
 
     private static string Quote(string value) => JsonSerializer.Serialize(value, BridgeJson.Default.String);
 

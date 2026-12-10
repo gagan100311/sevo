@@ -45,6 +45,10 @@ internal sealed class SettingsWindow : Window
         var voice = new VoicePanel(this);
         voice.Changed += Build;
         _column.Children.Add(voice.View);
+        // Network model (a model server on the user's own network)
+        _column.Children.Add(Ui.Section("Network model"));
+        var endpoint = new EndpointPanel(this);
+        _column.Children.Add(endpoint.View);
 
         // Network
         _column.Children.Add(Ui.Section("Network"));

@@ -47,7 +47,7 @@ internal sealed class TaskWindow : Window
     public bool IsClosed => _closed;
 
     /// Plans and runs `request` in the task folder, and shows the window. `spoken`: it came from voice.
-    public void Start(string request, bool spoken = false)
+    public void Start(string request, bool spoken = false, bool local = false)
     {
         if (IsBusy)
         {
@@ -55,7 +55,7 @@ internal sealed class TaskWindow : Window
             if (spoken) Voice?.RequestFailed("Sevo is still on the last task.");
             return;
         }
-        var reply = CoreBridge.TaskStart(request, spoken: spoken);
+        var reply = CoreBridge.TaskStart(request, spoken: spoken, local: local);
         if (!reply.Ok)
         {
             RenderError(request, reply.Error ?? "Could not start the task.");
@@ -283,6 +283,15 @@ internal sealed class TaskWindow : Window
             body.Children.Add(Ui.Row(Ui.Icon(glyph, color), lines));
         }
         if (outcome.Str("deterministic") is not null) body.Children.Add(Ui.Caption("Done on this PC without the model."));
+        else if (task.Str("networkModel") is { } networkModel) body.Children.Add(Ui.Caption($"Planned with {networkModel} on your network."));
+        // No silent fallback: an unreachable network model stops the task and offers this instead.
+        if (outcome.Str("error") is not null && task.Str("networkModel") is not null && LocalModelInstalled())
+        {
+            var request = task.Str("request") ?? "";
+            var local = Ui.Button("Run on this PC instead", () => Start(request, local: true));
+            local.HorizontalAlignment = HorizontalAlignment.Right;
+            body.Children.Add(local);
+        }
         if (task.Str("undoText") is { } undoText) body.Children.Add(Ui.Text(undoText));
         if (outcome.Bool("canUndo") && !undone)
         {
@@ -294,6 +303,9 @@ internal sealed class TaskWindow : Window
         }
         return Ui.Card(body);
     }
+
+    private static bool LocalModelInstalled() =>
+        CoreBridge.Models() is { Ok: true } m && m.Root.Arr("models").Any(x => x.Bool("installed"));
 
     private void Undo()
     {

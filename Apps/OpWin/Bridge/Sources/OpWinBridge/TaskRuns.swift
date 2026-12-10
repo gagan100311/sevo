@@ -98,6 +98,8 @@ struct RunState: Encodable, Sendable {
     var outcome: Outcome?
     var undoText: String?
     var undoing: Bool
+    /// "qwen3-32b on NAS" when the network model plans this task.
+    var networkModel: String? = nil
 }
 
 enum TaskRunError: Error, CustomStringConvertible {
@@ -204,7 +206,12 @@ final class TaskRuns: @unchecked Sendable {
     private var runs: [String: TaskRun] = [:]
     private var journal: Journal?
     private var journalRoot: String?
-    var providerFactory: ProviderFactory = { env in try ModelHost.shared.provider(data: env.dataFolder) }
+    /// The network model when the user chose it in Settings, else the model on this computer.
+    var providerFactory: ProviderFactory = { env in
+        if let remote = ModelEndpointHost.shared.providerInUse() { return remote }
+        return try ModelHost.shared.provider(data: env.dataFolder)
+    }
+    static let localFactory: ProviderFactory = { env in try ModelHost.shared.provider(data: env.dataFolder) }
 
     func run(_ id: String) throws -> TaskRun {
         guard let run = lock.withLock({ runs[id] }) else { throw TaskRunError.unknownTask(id) }
@@ -217,7 +224,7 @@ final class TaskRuns: @unchecked Sendable {
 
     /// Records the task and starts planning it in `folder`. Returns the run's first state.
     func start(request: String, folder: String, store: SQLiteStore, environment: RunEnvironment,
-               inputMode: String = "text", now: Date = Date()) throws -> RunState {
+               inputMode: String = "text", now: Date = Date(), local: Bool = false) throws -> RunState {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw TaskRunError.noFolder(folder)
@@ -227,12 +234,14 @@ final class TaskRuns: @unchecked Sendable {
         let id = UUID().uuidString.lowercased()
         let run = TaskRun(state: RunState(id: id, request: request, folder: folder, phase: .planning,
                                           card: nil, outcome: nil, undoText: nil, undoing: false))
+        let networkModel = local ? nil : ModelEndpointHost.shared.view.inUse
+        run.update { $0.networkModel = networkModel }
         lock.withLock { runs[id] = run }
         let record = TaskRecord(id: id, createdAt: now.timeIntervalSince1970, input: request, inputMode: inputMode, status: .running)
         // Receipts reference tasks(id): the row must exist before any step runs.
         try blocking { try await store.insert(record) }
 
-        let factory = providerFactory
+        let factory = local ? Self.localFactory : providerFactory
         Task.detached {
             let outcome = await Self.plan(run: run, request: request, folder: folder, store: store,
                                           journal: journal, environment: environment, factory: factory)
@@ -247,7 +256,7 @@ final class TaskRuns: @unchecked Sendable {
                              environment: RunEnvironment, factory: ProviderFactory) async -> TaskOutcome {
         var provider: (any InferenceProvider)?
         if ComputeRouter(today: .today()).answer(request) == nil {
-            if !ModelHost.shared.isLoaded { run.update { $0.phase = .loadingModel } }
+            if !ModelHost.shared.isLoaded && run.state.networkModel == nil { run.update { $0.phase = .loadingModel } }
             do { provider = try await factory(environment) } catch {
                 return TaskOutcome(error: "The model could not be loaded: \(error)")
             }

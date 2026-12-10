@@ -17,7 +17,8 @@ import OpStorage
 /// 0.5.0: NetworkGate, Offline, Network Activity and model downloads (op_network_*, op_model_*).
 /// 0.6.0: voice (op_voice_*), task inputMode, voice answers to Level 2 cards, speech model downloads.
 /// 0.7.0: folder knowledge (op_knowledge_*); a task outcome lists its sources.
-public let bridgeVersion = "0.7.0"
+/// 0.8.0: network model provider (op_endpoint_*); op_task_start takes "local"; task state has networkModel.
+public let bridgeVersion = "0.8.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -144,6 +145,7 @@ public enum Bridge {
             try NetworkHost.shared.start(store: opened)
             VoiceHost.shared.load(replyAloud: try blocking { try await opened.setting(VoiceHost.replyAloudKey) },
                                   speechModel: try blocking { try await opened.setting(VoiceHost.speechModelKey) })
+            if let gate = NetworkHost.shared.currentGate { try ModelEndpointHost.shared.start(store: opened, gate: gate) }
             store = opened
             BridgeState.shared.dataFolder = folder
             // Knowledge is optional: if its index can't open, tasks still run without it.
@@ -224,6 +226,8 @@ public enum Bridge {
         var folder: String?
         /// "text" (typed) or "voice" (spoken, op_voice_* produced the text).
         var inputMode: String?
+        /// Skip the network model ("Run on this computer instead"). There is no silent fallback.
+        var local: Bool?
     }
 
     /// Starts planning a request in the task folder. Poll op_task_state for progress.
@@ -244,7 +248,8 @@ public enum Bridge {
             let environment = RunEnvironment(dataFolder: dataFolder, skillsFolder: BridgeState.shared.skillsFolder)
             let mode = request.inputMode == "voice" ? "voice" : "text"
             return try Reply.ok("task", TaskRuns.shared.start(request: text, folder: folder, store: store,
-                                                              environment: environment, inputMode: mode))
+                                                              environment: environment, inputMode: mode,
+                                                              local: request.local ?? false))
         }
     }
 
