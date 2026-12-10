@@ -88,6 +88,10 @@ jobs:
           # A PKCS#12 file is a DER SEQUENCE: first byte 0x30. Report size and that byte only.
           echo "Decoded certificate: $(wc -c < "$p12" | tr -d ' ') bytes, first byte 0x$(head -c 1 "$p12" | xxd -p)"
           [[ "$(head -c 1 "$p12" | xxd -p)" == "30" ]] || { echo "MAC_DEVELOPER_ID_P12_BASE64 is not a base64-encoded .p12 (export it from Keychain Access, then: base64 -i file.p12 | pbcopy)"; exit 1; }
+          if openssl x509 -inform der -in "$p12" -noout 2>/dev/null; then
+            echo "MAC_DEVELOPER_ID_P12_BASE64 holds a certificate (.cer) without its private key. Export a .p12 from Keychain Access: login > My Certificates, expand 'Developer ID Application', right-click the certificate > Export > Personal Information Exchange (.p12)."
+            exit 1
+          fi
           if ! security import "$p12" -k "$keychain" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign; then
             # .p12 files written with OpenSSL 3 defaults (AES-256, PBKDF2) can't be read by
             # macOS's importer. Re-pack with the legacy algorithms and try once more.
