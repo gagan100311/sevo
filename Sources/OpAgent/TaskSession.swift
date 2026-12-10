@@ -16,6 +16,16 @@ public struct ConfirmationCard: Sendable {
     public var preview: PreviewDiff
     public var decision: EngineDecision
 
+    public init(stepId: String, tool: String, toolTitle: String, record: ConfirmationRecord, preview: PreviewDiff,
+                decision: EngineDecision) {
+        self.stepId = stepId
+        self.tool = tool
+        self.toolTitle = toolTitle
+        self.record = record
+        self.preview = preview
+        self.decision = decision
+    }
+
     /// Level 3 needs a click on the card itself; Level 2 also accepts a keypress or voice.
     public var needsClickOnCard: Bool { record.requiredGesture != .voiceOrScreen }
 }
