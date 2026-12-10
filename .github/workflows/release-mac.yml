@@ -82,9 +82,24 @@ jobs:
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$kc_password" "$keychain"
           umask 077
-          printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
-          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign
-          rm -f "$RUNNER_TEMP/developer-id.p12"
+          p12="$RUNNER_TEMP/developer-id.p12"
+          # Tolerate line breaks or spaces pasted into the secret.
+          printf '%s' "$P12_BASE64" | tr -d '[:space:]' | base64 --decode > "$p12"
+          # A PKCS#12 file is a DER SEQUENCE: first byte 0x30. Report size and that byte only.
+          echo "Decoded certificate: $(wc -c < "$p12" | tr -d ' ') bytes, first byte 0x$(head -c 1 "$p12" | xxd -p)"
+          [[ "$(head -c 1 "$p12" | xxd -p)" == "30" ]] || { echo "MAC_DEVELOPER_ID_P12_BASE64 is not a base64-encoded .p12 (export it from Keychain Access, then: base64 -i file.p12 | pbcopy)"; exit 1; }
+          if ! security import "$p12" -k "$keychain" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign; then
+            # .p12 files written with OpenSSL 3 defaults (AES-256, PBKDF2) can't be read by
+            # macOS's importer. Re-pack with the legacy algorithms and try once more.
+            echo "Import failed; re-packing the .p12 with legacy encryption and retrying"
+            openssl3="$(brew --prefix openssl@3)/bin/openssl"
+            pem="$RUNNER_TEMP/developer-id.pem"
+            "$openssl3" pkcs12 -in "$p12" -passin env:P12_PASSWORD -nodes -out "$pem"
+            "$openssl3" pkcs12 -export -legacy -in "$pem" -out "$p12" -passout env:P12_PASSWORD
+            rm -f "$pem"
+            security import "$p12" -k "$keychain" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          fi
+          rm -f "$p12"
           security set-key-partition-list -S apple-tool:,apple: -k "$kc_password" "$keychain" >/dev/null
           # shellcheck disable=SC2046
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
