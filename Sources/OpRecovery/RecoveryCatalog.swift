@@ -250,12 +250,15 @@ public actor RecoveryCatalog {
     /// Applies retention from settings: removes expired copies, marks their receipts as no
     /// longer restorable, and empties expired items from Sevo's own Trash folder. Run at launch,
     /// after each task and once a day.
+    /// `history: false` leaves tasks and receipts alone (used while a data folder is being opened,
+    /// when an import of older tasks may have just run).
     @discardableResult
-    public func applyRetention() async throws -> RetentionReport {
+    public func applyRetention(history: Bool = true) async throws -> RetentionReport {
         let settings = try await RetentionSettings.load(from: store)
         let removed = try await journal.prune(maxAge: settings.maxAge, maxTotalBytes: settings.maxBytes)
         var report = try await finish(removed)
         // History (tasks and receipts) is kept a year, separately from the copies (decision 2).
+        guard history else { return report }
         let cutoff = now().addingTimeInterval(-Double(SQLiteStore.defaultHistoryRetentionDays) * 86_400)
         report.receiptsRemoved = try await store.pruneHistory(olderThan: cutoff.timeIntervalSince1970)
         return report

@@ -145,9 +145,10 @@ public enum Bridge {
             try NetworkHost.shared.start(store: opened)
             store = opened
             BridgeState.shared.dataFolder = folder
-            // Retention runs at launch (and after each task): expired copies go, receipts are marked,
-            // expired items leave Sevo's Trash. Best effort: a failure must not block opening.
-            if let catalog = try? recoveryCatalog(opened) { _ = try? blocking { try await catalog.applyRetention() } }
+            // Copy retention runs at launch: expired copies go, receipts are marked, expired items leave
+            // Sevo's Trash. History (a year) is pruned after tasks, not here, so an import of older
+            // tasks on this open is never removed straight away. Best effort: never blocks opening.
+            if let catalog = try? recoveryCatalog(opened) { _ = try? blocking { try await catalog.applyRetention(history: false) } }
             return try Reply.json(Opened(path: url.path, schemaVersion: version, importedTasks: imported))
         }
     }
