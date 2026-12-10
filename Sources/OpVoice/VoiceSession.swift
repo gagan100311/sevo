@@ -31,8 +31,8 @@ public struct VoiceConfirmation: Sendable, Equatable {
 public struct VoiceSession: Sendable, Equatable {
     public enum State: Sendable, Equatable {
         case idle
-        /// Shortcut held; capture already runs so the first word isn't lost. Becomes listening
-        /// after `holdThresholdMs`, or a tap (panel opens for typing) if released before.
+        /// Shortcut held, microphone still closed. Becomes listening after `holdThresholdMs`
+        /// (ticks), or a tap if released before: the panel opens for typing (or closes).
         case pressed(atMs: Int)
         /// Capturing. `byClick`: started with the mic button, stopped with another click.
         case listening(sinceMs: Int, byClick: Bool)
@@ -72,6 +72,8 @@ public struct VoiceSession: Sendable, Equatable {
         case decline(confirmationId: String)
         /// A line under the panel's field (also spoken when the request was spoken).
         case hint(String)
+        /// The shortcut was tapped, not held: the platform toggles the panel as before voice.
+        case tap
     }
 
     public static let holdThresholdMs = 300
@@ -80,6 +82,8 @@ public struct VoiceSession: Sendable, Equatable {
     public static let minRequestCharacters = 2
 
     public private(set) var state: State = .idle
+    /// Where a tap returns to (a running request stays running).
+    var beforePress: State = .idle
     public private(set) var pendingConfirmation: VoiceConfirmation?
     /// The current request was spoken, so replies may be spoken (`ReplyAloud.whenSpoken`).
     public private(set) var lastRequestWasSpoken = false
@@ -99,10 +103,11 @@ public struct VoiceSession: Sendable, Equatable {
 
     public mutating func handle(_ event: Event) -> [Effect] {
         switch (event, state) {
-        // Barge-in: the shortcut or the mic stops speech at once and starts listening.
+        // Barge-in: the shortcut or the mic stops speech at once; holding goes on to listen.
         case (.shortcutDown(let t), .speaking):
+            beforePress = .idle
             state = .pressed(atMs: t)
-            return [.stopSpeaking, .openPanel(listening: true), .startCapture]
+            return [.stopSpeaking]
         case (.micClicked(let t), .speaking):
             state = .listening(sinceMs: t, byClick: true)
             return [.stopSpeaking, .openPanel(listening: true), .startCapture]
@@ -114,30 +119,28 @@ public struct VoiceSession: Sendable, Equatable {
             return []
 
         case (.shortcutDown(let t), .idle):
+            beforePress = .idle
             state = .pressed(atMs: t)
-            return [.openPanel(listening: false), .startCapture]
+            return [.openPanel(listening: false)]
         case (.micClicked(let t), .idle):
             state = .listening(sinceMs: t, byClick: true)
             return [.openPanel(listening: true), .startCapture]
         // While a request runs, talking is allowed: to answer a card, or to start the next request.
         case (.shortcutDown(let t), .working):
+            beforePress = .working
             state = .pressed(atMs: t)
-            return [.startCapture]
+            return []
         case (.micClicked(let t), .working):
             state = .listening(sinceMs: t, byClick: true)
             return [.startCapture]
 
+        // The microphone opens only once the hold is recognised, so a tap never turns it on.
         case (.tick(let t), .pressed(let start)) where t - start >= Self.holdThresholdMs:
-            state = .listening(sinceMs: start, byClick: false)
-            return [.openPanel(listening: true)]
-        case (.shortcutUp(let t), .pressed(let start)):
-            if t - start >= Self.holdThresholdMs {
-                state = .transcribing
-                return [.stopCapture(send: true)]
-            }
-            // A tap: the panel stays open for typing; the short clip is dropped.
-            state = .idle
-            return [.stopCapture(send: false)]
+            state = .listening(sinceMs: t, byClick: false)
+            return [.openPanel(listening: true), .startCapture]
+        case (.shortcutUp, .pressed):
+            state = beforePress
+            return [.tap]
 
         case (.shortcutUp, .listening(_, byClick: false)),
              (.micClicked, .listening(_, byClick: true)):
@@ -189,6 +192,7 @@ public struct VoiceSession: Sendable, Equatable {
         case (.taskFinished, _):
             // The user is already talking again: say nothing over them.
             pendingConfirmation = nil
+            beforePress = .idle
             return []
 
         default:

@@ -17,27 +17,29 @@ final class VoiceSessionTests: XCTestCase {
 
     func testHoldToTalkSubmitsTheTranscript() {
         var s = VoiceSession()
-        XCTAssertEqual(s.handle(.shortcutDown(atMs: 0)), [.openPanel(listening: false), .startCapture])
+        XCTAssertEqual(s.handle(.shortcutDown(atMs: 0)), [.openPanel(listening: false)], "no microphone yet")
         XCTAssertEqual(s.handle(.tick(atMs: 100)), [])
-        XCTAssertEqual(s.handle(.tick(atMs: 300)), [.openPanel(listening: true)])
-        XCTAssertEqual(s.state, .listening(sinceMs: 0, byClick: false))
+        XCTAssertEqual(s.handle(.tick(atMs: 300)), [.openPanel(listening: true), .startCapture])
+        XCTAssertEqual(s.state, .listening(sinceMs: 300, byClick: false))
         XCTAssertEqual(s.handle(.shortcutUp(atMs: 2000)), [.stopCapture(send: true)])
         XCTAssertEqual(s.state, .transcribing)
         XCTAssertEqual(s.handle(.transcribed(" Merge the PDFs in Reports. ")), [.submitRequest("Merge the PDFs in Reports.")])
         XCTAssertEqual(s.state, .working)
     }
 
-    func testTapOpensThePanelForTypingAndDropsTheClip() {
+    func testTapNeverOpensTheMicrophone() {
         var s = VoiceSession()
-        _ = s.handle(.shortcutDown(atMs: 0))
-        XCTAssertEqual(s.handle(.shortcutUp(atMs: 120)), [.stopCapture(send: false)])
+        let effects = s.handle(.shortcutDown(atMs: 0)) + s.handle(.tick(atMs: 150)) + s.handle(.shortcutUp(atMs: 200))
+        XCTAssertFalse(effects.contains(.startCapture))
+        XCTAssertEqual(effects.last, .tap)
         XCTAssertEqual(s.state, .idle)
     }
 
-    func testReleaseAfterThresholdWithoutTickStillSends() {
+    func testTapWhileWorkingKeepsTheRequestRunning() {
         var s = VoiceSession()
-        _ = s.handle(.shortcutDown(atMs: 0))
-        XCTAssertEqual(s.handle(.shortcutUp(atMs: 900)), [.stopCapture(send: true)])
+        s.typedRequestStarted()
+        XCTAssertEqual(s.handle(.shortcutDown(atMs: 0)) + s.handle(.shortcutUp(atMs: 100)), [.tap])
+        XCTAssertEqual(s.state, .working)
     }
 
     func testMicButtonToggles() {
@@ -97,8 +99,9 @@ final class VoiceSessionTests: XCTestCase {
         var s = VoiceSession()
         _ = speak(&s, "Summarise report.pdf")
         _ = s.handle(.taskFinished(answer: "The report covers Q3 revenue."))
-        XCTAssertEqual(s.handle(.shortcutDown(atMs: 5000)), [.stopSpeaking, .openPanel(listening: true), .startCapture])
+        XCTAssertEqual(s.handle(.shortcutDown(atMs: 5000)), [.stopSpeaking])
         XCTAssertEqual(s.state, .pressed(atMs: 5000))
+        XCTAssertEqual(s.handle(.tick(atMs: 5300)), [.openPanel(listening: true), .startCapture])
 
         var t = VoiceSession()
         _ = speak(&t, "Summarise report.pdf")
