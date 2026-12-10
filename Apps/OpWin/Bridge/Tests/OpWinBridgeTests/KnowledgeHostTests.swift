@@ -15,10 +15,13 @@ final class KnowledgeHostTests: XCTestCase {
         for d in [work, notes] { try FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true) }
         try Data("Lease terms\nThe lease renews on 1 March 2027 unless either side gives notice.\n".utf8)
             .write(to: URL(fileURLWithPath: notes + "/lease.txt"))
+        // Temp is under AppData on Windows, which knowledge refuses to index; use a home elsewhere.
+        KnowledgeHost.home = base + "/no-such-home"
         XCTAssertEqual(try parse(Bridge.open(directory: data))["ok"] as? Bool, true)
     }
 
     override func tearDown() {
+        KnowledgeHost.home = NSHomeDirectory()
         TaskRuns.shared.providerFactory = { _ in nil }
         try? FileManager.default.removeItem(atPath: (data as NSString).deletingLastPathComponent)
     }

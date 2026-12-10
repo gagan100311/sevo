@@ -49,8 +49,12 @@ final class KnowledgeHost: @unchecked Sendable {
     private var pausedByUser = false
     private var home = NSHomeDirectory()
 
+    /// The home folder whose private parts (AppData, .ssh) are never indexed. Tests point it
+    /// elsewhere, because Temp is under AppData on Windows.
+    static var home = NSHomeDirectory()
+
     /// Called when the data folder opens. A failure leaves knowledge off; tasks still run.
-    func start(dataFolder: URL, home: String = NSHomeDirectory(), power: @escaping @Sendable () -> PowerState = KnowledgeHost.powerState,
+    func start(dataFolder: URL, home: String = KnowledgeHost.home, power: @escaping @Sendable () -> PowerState = KnowledgeHost.powerState,
                startScheduler: Bool = true) throws {
         stop()
         let service = try KnowledgeService.open(appData: dataFolder.path, home: home)
