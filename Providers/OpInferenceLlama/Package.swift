@@ -44,6 +44,8 @@ let package = Package(
         // Speech to text (M14): whisper.cpp built here, against the same ggml as llama.cpp.
         .library(name: "OpSpeechWhisper", targets: ["OpSpeechWhisper"]),
         .executable(name: "op-speech-smoke", targets: ["op-speech-smoke"]),
+        // The voice eval set (evals/voice) through whisper.cpp and the push-to-talk session.
+        .executable(name: "op-voice-eval", targets: ["op-voice-eval"]),
     ] + smokeProducts,
     dependencies: [
         .package(path: "../.."),
@@ -91,6 +93,16 @@ let package = Package(
             dependencies: [
                 "OpSpeechWhisper",
                 .product(name: "OpVoice", package: "sevo"),
+            ]
+        ),
+        .executableTarget(
+            name: "op-voice-eval",
+            dependencies: [
+                "OpSpeechWhisper",
+                .product(name: "OpVoice", package: "sevo"),
+                .product(name: "OpAgent", package: "sevo"),
+                .product(name: "OpCompute", package: "sevo"),
+                .product(name: "OpCore", package: "sevo"),
             ]
         ),
         .testTarget(

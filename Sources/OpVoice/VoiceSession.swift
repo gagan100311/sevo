@@ -232,7 +232,18 @@ public struct VoiceSession: Sendable, Equatable {
         }
         lastRequestWasSpoken = true
         state = .working
-        return [.submitRequest(trimmed)]
+        return [.submitRequest(Self.requestText(trimmed))]
+    }
+
+    /// Speech-to-text ends sentences with a full stop, which nobody types: "Rotate scan.pdf 90 degrees
+    /// clockwise." would otherwise reach skill patterns with "clockwise." as a word. A question mark stays.
+    public static func requestText(_ transcript: String) -> String {
+        var text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        while let last = text.last, last == "." || last == "!" || last == "…" {
+            text.removeLast()
+            text = text.trimmingCharacters(in: .whitespaces)
+        }
+        return text
     }
 
     /// A typed request started; replies follow `replyAloud` for typed input.

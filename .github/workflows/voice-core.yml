@@ -2,13 +2,18 @@ name: Voice core
 
 # docs/design/m14-voice-core.md. Step 1 spike: whisper.cpp built with CMake against the ggml that
 # the pinned llama.cpp release ships, transcribing one clip on each platform. Step 3: the app's
-# own provider (OpSpeechWhisper, SwiftPM) doing the same, with VAD and idle unload.
+# own provider (OpSpeechWhisper, SwiftPM) doing the same, with VAD and idle unload. Step 6: the
+# voice eval set (evals/voice) spoken by each OS's system voices, through the default speech model;
+# the report is the job summary and an artifact, and the job fails only if an adversarial clip does.
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - "spikes/voice-ggml/**"
       - "Sources/OpVoice/**"
+      - "evals/voice/**"
+      - "scripts/voice_clips.py"
+      - "skills/builtin/**"
       - "Providers/OpInferenceLlama/**"
       - "catalogue/models.v0.json"
       - "scripts/fetch_llama_windows.py"
@@ -23,6 +28,8 @@ concurrency:
 
 env:
   CLIP_EXPECTED: "ask not what your country can do for you"
+  VOICE_EVAL_MODEL: whisper-large-v3-turbo-q5_0
+  VOICE_EVAL_FILE: ggml-large-v3-turbo-q5_0.bin
 
 jobs:
   linux:
@@ -150,7 +157,7 @@ jobs:
   provider-macos:
     # The provider the app links: CWhisper compiled by SwiftPM against llama.framework's ggml.
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the test model, VAD model and sample clip
@@ -163,10 +170,29 @@ jobs:
           bin=$(swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path)
           "$bin/op-speech-smoke" "$W/ggml-tiny.en-q5_1.bin" "$W/whisper.cpp/samples/jfk.wav" "$CLIP_EXPECTED" \
             "$W/ggml-silero-v5.1.2.bin"
+      - name: Voice eval set (system voices, default speech model)
+        run: |
+          W="$RUNNER_TEMP/work"
+          swift build --package-path Providers/OpInferenceLlama -c release --product op-voice-eval
+          bin=$(swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path)
+          python3 -I scripts/voice_clips.py clips evals/voice/clips.v0.json "$W/clips"
+          python3 -I scripts/voice_clips.py model catalogue/models.v0.json "$VOICE_EVAL_MODEL" "$W/models"
+          mkdir -p "$W/results"
+          "$bin/op-voice-eval" --clips evals/voice/clips.v0.json --audio "$W/clips" \
+            --model "$W/models/$VOICE_EVAL_MODEL/$VOICE_EVAL_FILE" --vad "$W/ggml-silero-v5.1.2.bin" \
+            --skills skills/builtin --out "$W/results/voice-eval-macos" --label "macOS system voices, $VOICE_EVAL_MODEL, CI runner"
+          cat "$W/results/voice-eval-macos.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-eval-macos
+          path: ${{ runner.temp }}/work/results
+          if-no-files-found: ignore
 
   provider-windows:
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -201,3 +227,30 @@ jobs:
           $env:Path = "$env:GITHUB_WORKSPACE\sevo\vendor\llama\win-x64\bin;" + $env:Path
           & "$bin\op-speech-smoke.exe" "$W\ggml-tiny.en-q5_1.bin" "$W\whisper.cpp\samples\jfk.wav" "$env:CLIP_EXPECTED" "$W\ggml-silero-v5.1.2.bin"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Voice eval set (system voices, default speech model)
+        shell: pwsh
+        working-directory: sevo
+        run: |
+          $W = "$env:RUNNER_TEMP\work"
+          swift build --package-path Providers/OpInferenceLlama -c release --product op-voice-eval
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $bin = (swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path).Trim()
+          python -I scripts/voice_clips.py clips evals/voice/clips.v0.json "$W\clips"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -I scripts/voice_clips.py model catalogue/models.v0.json $env:VOICE_EVAL_MODEL "$W\models"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory -Force "$W\results" | Out-Null
+          $env:Path = "$env:GITHUB_WORKSPACE\sevo\vendor\llama\win-x64\bin;" + $env:Path
+          & "$bin\op-voice-eval.exe" --clips evals/voice/clips.v0.json --audio "$W\clips" `
+            --model "$W\models\$env:VOICE_EVAL_MODEL\$env:VOICE_EVAL_FILE" --vad "$W\ggml-silero-v5.1.2.bin" `
+            --skills skills/builtin --out "$W\results\voice-eval-windows" --label "Windows system voices, $env:VOICE_EVAL_MODEL, CI runner (CPU)"
+          $code = $LASTEXITCODE
+          Get-Content "$W\results\voice-eval-windows.md" -ErrorAction SilentlyContinue | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
+      - name: Keep the eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-eval-windows
+          path: ${{ runner.temp }}\work\results
+          if-no-files-found: ignore

@@ -23,7 +23,7 @@ final class VoiceSessionTests: XCTestCase {
         XCTAssertEqual(s.state, .listening(sinceMs: 300, byClick: false))
         XCTAssertEqual(s.handle(.shortcutUp(atMs: 2000)), [.stopCapture(send: true)])
         XCTAssertEqual(s.state, .transcribing)
-        XCTAssertEqual(s.handle(.transcribed(" Merge the PDFs in Reports. ")), [.submitRequest("Merge the PDFs in Reports.")])
+        XCTAssertEqual(s.handle(.transcribed(" Merge the PDFs in Reports. ")), [.submitRequest("Merge the PDFs in Reports")])
         XCTAssertEqual(s.state, .working)
     }
 
