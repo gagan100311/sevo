@@ -9,6 +9,7 @@ internal sealed class SettingsWindow : Window
 {
     private readonly StackPanel _column;
     public event Action? OpenNetworkActivity;
+    public event Action? OpenRecovery;
 
     public SettingsWindow()
     {
@@ -48,6 +49,11 @@ internal sealed class SettingsWindow : Window
         offline.Toggled += (_, _) => { CoreBridge.SetOffline(offline.IsOn); models.Refresh(); };
         _column.Children.Add(offline);
         _column.Children.Add(Ui.Button("Network Activity…", () => OpenNetworkActivity?.Invoke()));
+
+        // Recovery
+        _column.Children.Add(Ui.Section("Recovery"));
+        _column.Children.Add(RecoveryWindow.RetentionControls(this, Build));
+        _column.Children.Add(Ui.Button("Open Recovery…", () => OpenRecovery?.Invoke()));
 
         // Startup
         _column.Children.Add(Ui.Section("Startup"));

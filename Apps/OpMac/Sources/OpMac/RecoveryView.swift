@@ -8,6 +8,7 @@ import SwiftUI
 /// a restore sheet that lists exactly what will happen, and the journal usage at the bottom.
 struct RecoveryView: View {
     @ObservedObject var center: RecoveryCenter
+    @State private var confirmForget: RecoveryTask?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,6 +21,14 @@ struct RecoveryView: View {
         }
         .frame(minWidth: 760, minHeight: 440)
         .sheet(item: $center.pending) { _ in RestoreSheet(center: center) }
+        .confirmationDialog("Forget this task's restore copies?", isPresented: Binding(
+            get: { confirmForget != nil }, set: { if !$0 { confirmForget = nil } }), presenting: confirmForget) { task in
+            // Removing copies can't be undone: a click on this button (Level 3).
+            Button("Forget Copies", role: .destructive) { center.forget(taskId: task.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { task in
+            Text("Frees \(RecoveryCenter.bytes(task.journalBytes)). The task can't be restored afterwards. \(Voice.irreversibleNotice)")
+        }
     }
 
     // MARK: List
@@ -80,7 +89,7 @@ struct RecoveryView: View {
                                 .keyboardShortcut(.defaultAction)
                         }
                         if task.journalBytes > 0 || task.steps.contains(where: \.restorableNow) {
-                            Button("Forget Copies") { center.forget(taskId: task.id) }
+                            Button("Forget Copies…") { confirmForget = task }
                                 .help("Frees \(RecoveryCenter.bytes(task.journalBytes)). The task can't be restored afterwards.")
                         }
                     }

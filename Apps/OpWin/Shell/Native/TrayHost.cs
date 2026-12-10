@@ -17,6 +17,7 @@ internal sealed class TrayHost : IDisposable
     public event Action? OpenLastTask;
     public event Action? OpenSettings;
     public event Action? OpenNetworkActivity;
+    public event Action? OpenRecovery;
     public event Action? OpenFirstRun;
     public event Action? Quit;
     /// The menu offers "Last Task" once a task has run since launch.
@@ -29,7 +30,7 @@ internal sealed class TrayHost : IDisposable
     private const uint TrayId = 1;
     private const uint WM_APP_TRAY = Win32.WM_APP + 1;
     private const uint CmdOpen = 1, CmdWorkspace = 2, CmdQuit = 3, CmdAbout = 4, CmdLastTask = 5, CmdSettings = 6,
-        CmdNetwork = 7, CmdFirstRun = 8;
+        CmdNetwork = 7, CmdFirstRun = 8, CmdRecovery = 9;
 
     private static readonly string ClassName = "OpWin.TrayHost." + Environment.ProcessId;
     private readonly Win32.WndProc _proc; // Kept alive for the window's lifetime.
@@ -139,6 +140,7 @@ internal sealed class TrayHost : IDisposable
         if (HasLastTask?.Invoke() == true) Win32.AppendMenu(menu, Win32.MF_STRING, CmdLastTask, "Last Task");
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdWorkspace, "Task Workspace");
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdNetwork, "Network Activity");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdRecovery, "Recovery…");
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdSettings, "Settings…");
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdFirstRun, "Set Up Sevo…");
         Win32.AppendMenu(menu, Win32.MF_SEPARATOR, 0, null);
@@ -166,6 +168,7 @@ internal sealed class TrayHost : IDisposable
             case CmdLastTask: OpenLastTask?.Invoke(); break;
             case CmdSettings: OpenSettings?.Invoke(); break;
             case CmdNetwork: OpenNetworkActivity?.Invoke(); break;
+            case CmdRecovery: OpenRecovery?.Invoke(); break;
             case CmdFirstRun: OpenFirstRun?.Invoke(); break;
             case CmdQuit: Quit?.Invoke(); break;
         }

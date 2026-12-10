@@ -15,7 +15,9 @@ import OpStorage
 /// 0.3.0: requests run (op_configure, op_task_start/state/answer/undo, op_setting_get/set).
 /// 0.4.0: the planner model through llama.cpp on Windows (op_models, op_runtime_check).
 /// 0.5.0: NetworkGate, Offline, Network Activity and model downloads (op_network_*, op_model_*).
-public let bridgeVersion = "0.5.0"
+/// 0.6.0: Recovery Centre (op_recovery_*); op_task_undo restores through it and asks the shell to
+///        open Recovery when a file changed since (`needsRecovery`). `force` is ignored.
+public let bridgeVersion = "0.6.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -136,12 +138,16 @@ public enum Bridge {
             let url = folder.appendingPathComponent(storeFileName)
             store = nil  // close any earlier store before opening another
             TaskRuns.shared.reset()
+            RecoveryHost.shared.reset()
             let opened = try SQLiteStore(path: url.path)
             let imported = try LegacyTaskLog.importIfPresent(in: folder, into: opened)
             let version = try blocking { try await opened.schemaVersionOnDisk() }
             try NetworkHost.shared.start(store: opened)
             store = opened
             BridgeState.shared.dataFolder = folder
+            // Retention runs at launch (and after each task): expired copies go, receipts are marked,
+            // expired items leave Sevo's Trash. Best effort: a failure must not block opening.
+            if let catalog = try? recoveryCatalog(opened) { _ = try? blocking { try await catalog.applyRetention() } }
             return try Reply.json(Opened(path: url.path, schemaVersion: version, importedTasks: imported))
         }
     }
@@ -264,8 +270,35 @@ public enum Bridge {
         }
     }
 
+    /// Undo through the Recovery Centre (0.6.0): a recovery.restore step with its own receipt. When a
+    /// file changed since the task, nothing is restored here: the state says `needsRecovery`, and the
+    /// shell opens Recovery, where the user chooses per file. `force` is ignored (nothing is
+    /// overwritten silently).
     public static func taskUndo(id: String, force: Bool) -> String {
-        do { return try Reply.ok("task", TaskRuns.shared.undo(id, force: force)) } catch { return Reply.error("\(error)") }
+        BridgeState.shared.run { store in
+            let run = try TaskRuns.shared.run(id)
+            guard run.state.outcome?.canUndo == true, run.state.phase == .done else { throw TaskRunError.cannotUndo }
+            let catalog = try recoveryCatalog(store)
+            let plan = try blocking { await catalog.plan(taskId: id) }
+            if !plan.conflicts.isEmpty || !plan.laterSteps.isEmpty {
+                let n = plan.conflicts.count
+                run.update {
+                    $0.undoText = n > 0
+                        ? "\(n) file\(n == 1 ? " was" : "s were") changed since. Open Recovery to choose what happens to \(n == 1 ? "it" : "them")."
+                        : "A later task changed the same files. Open Recovery to restore them together."
+                    $0.needsRecovery = true
+                }
+                return try Reply.ok("task", run.state)
+            }
+            run.update { $0.undoing = true }
+            let result = try blocking { try await catalog.restore(taskId: id, plan: plan) }
+            run.update {
+                $0.undoText = result.text
+                if result.notRun == nil { $0.phase = .undone }
+                $0.undoing = false
+            }
+            return try Reply.ok("task", run.state)
+        }
     }
 
     // MARK: Models (0.4.0)

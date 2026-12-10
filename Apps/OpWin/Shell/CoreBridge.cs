@@ -73,6 +73,28 @@ internal static class CoreBridge
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr op_model_cancel([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
 
+    // Recovery Centre (bridge 0.6.0)
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_tasks([MarshalAs(UnmanagedType.LPUTF8Str)] string query, int limit);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_task([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_plan([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_restore([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_retention_get();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_retention_set(int days, int gigabytes);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_recovery_forget([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
@@ -127,6 +149,20 @@ internal static class CoreBridge
         Call(() => op_task_answer(id, $"{{\"approve\":{(approve ? "true" : "false")},\"by\":\"{(byClick ? "click" : "keypress")}\"}}"));
 
     public static Reply TaskUndo(string id, bool force = false) => Call(() => op_task_undo(id, force ? 1 : 0));
+
+    // Recovery Centre (0.6.0). The plan JSON goes back to the core unchanged, with the user's choices.
+    public static Reply RecoveryTasks(string query = "", int limit = 200) => Call(() => op_recovery_tasks(query, limit));
+    public static Reply RecoveryTask(string id) => Call(() => op_recovery_task(id));
+    public static Reply RecoveryPlan(string taskId, string? stepId = null, bool includeLater = false) =>
+        Call(() => op_recovery_plan("{\"taskId\":" + Quote(taskId) + (stepId is null ? "" : ",\"stepId\":" + Quote(stepId))
+            + (includeLater ? ",\"includeLater\":true" : "") + "}"));
+    public static Reply RecoveryRestore(string taskId, JsonElement plan, IReadOnlyDictionary<string, string> choices) =>
+        Call(() => op_recovery_restore("{\"taskId\":" + Quote(taskId) + ",\"plan\":" + plan.GetRawText() + ",\"choices\":{"
+            + string.Join(",", choices.Select(c => Quote(c.Key) + ":" + Quote(c.Value))) + "}}"));
+    public static Reply RecoveryRetention() => Call(op_recovery_retention_get);
+    public static Reply SetRecoveryRetention(int days, int gigabytes) => Call(() => op_recovery_retention_set(days, gigabytes));
+    /// One task's copies, or all when `id` is empty (confirm "all" on screen first).
+    public static Reply RecoveryForget(string id) => Call(() => op_recovery_forget(id));
 
     public static Reply SettingGet(string key) => Call(() => op_setting_get(key));
     public static Reply SettingSet(string key, string value) => Call(() => op_setting_set(key, value));

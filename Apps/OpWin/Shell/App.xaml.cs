@@ -13,6 +13,7 @@ public partial class App : Application
     private TaskWindow? _task;
     private SettingsWindow? _settings;
     private NetworkWindow? _network;
+    private RecoveryWindow? _recovery;
     private FirstRunWindow? _firstRun;
 
     public static string? StoreError { get; private set; }
@@ -46,6 +47,7 @@ public partial class App : Application
         _tray.HasLastTask = () => _task?.HasRun == true;
         _tray.OpenSettings += ShowSettings;
         _tray.OpenNetworkActivity += ShowNetwork;
+        _tray.OpenRecovery += () => ShowRecovery(null);
         _tray.OpenFirstRun += ShowFirstRun;
         _tray.Quit += Quit;
         _tray.LastOpenMs = () => _panel.LastOpenMs;
@@ -86,7 +88,8 @@ public partial class App : Application
         if (_task is null || _task.IsClosed)
         {
             _task = new TaskWindow();
-            _task.Changed += () => _workspace?.Reload();
+            _task.Changed += () => { _workspace?.Reload(); _recovery?.Reload(); };
+            _task.OpenRecovery += ShowRecovery;
         }
         _task.Start(request);
         _workspace?.Reload();
@@ -98,6 +101,7 @@ public partial class App : Application
         {
             _settings = new SettingsWindow();
             _settings.OpenNetworkActivity += ShowNetwork;
+            _settings.OpenRecovery += () => ShowRecovery(null);
             _settings.Closed += (_, _) => _settings = null;
         }
         Ui.Activate(_settings);
@@ -112,6 +116,19 @@ public partial class App : Application
         }
         _network.Reload();
         Ui.Activate(_network);
+    }
+
+    /// The Recovery Centre; `taskId` selects a task (from the task window's "See in Recovery").
+    private void ShowRecovery(string? taskId)
+    {
+        if (_recovery is null)
+        {
+            _recovery = new RecoveryWindow();
+            _recovery.Closed += (_, _) => _recovery = null;
+            _recovery.Restored += id => _task?.Refresh(id);
+        }
+        _recovery.Reload(taskId);
+        Ui.Activate(_recovery);
     }
 
     private void ShowFirstRun()
