@@ -111,7 +111,7 @@ final class JournalTests: XCTestCase {
         try FileManager.default.createDirectory(atPath: dir + "/trash", withIntermediateDirectories: true)
         try FileManager.default.moveItem(atPath: path("a.txt"), toPath: dir + "/trash/a.txt")
         try await j.seal(taskId: "t", stepId: "s1", moves: [(path("a.txt"), dir + "/trash/a.txt")])
-        let count = await j.entries(stepId: "s1").count
+        let count = await j.entries(taskId: "t", stepId: "s1").count
         XCTAssertEqual(count, 1)
         _ = try await j.restore(stepId: "s1")
         XCTAssertEqual(read("a.txt"), "x")

@@ -150,6 +150,14 @@ public actor SQLiteStore {
         _ = try s.step()
     }
 
+    public func task(id: String) throws -> TaskRecord? {
+        let s = try Statement(try handle(), "SELECT id, created_at, updated_at, input, input_mode, status FROM tasks WHERE id = ?;")
+        s.bind(1, id)
+        guard try s.step() else { return nil }
+        return TaskRecord(id: s.text(0), createdAt: s.double(1), updatedAt: s.double(2), input: s.text(3), inputMode: s.text(4),
+                          status: TaskStatus(rawValue: s.text(5)) ?? .failed)
+    }
+
     public func recentTasks(limit: Int = 50) throws -> [TaskRecord] {
         let s = try Statement(try handle(), "SELECT id, created_at, updated_at, input, input_mode, status FROM tasks ORDER BY created_at DESC LIMIT ?;")
         s.bind(1, Int64(limit))
