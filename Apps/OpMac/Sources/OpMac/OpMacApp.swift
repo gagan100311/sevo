@@ -81,6 +81,7 @@ struct MenuContent: View {
             openWindow(id: "network")
             Foreground.activate()
         }
+        Button("Recovery…") { RecoveryCenter.shared.show() }
         Toggle("Offline", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
         // SettingsLink does nothing from a menu bar extra in an accessory app: the app is
         // never activated, so the Settings scene doesn't come forward. Activate, open, and
