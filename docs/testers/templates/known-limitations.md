@@ -12,6 +12,12 @@ than described.
   placeholder text for now.
 - **No app control.** {{APP_NAME}} works on files and PDFs. It does not yet operate other apps,
   email, calendars or browsers.
+- **Network model** (Settings > Network model): one server at a time, and it must keep replies
+  to the format {{APP_NAME}} asks for, which the Test button checks. llama.cpp server and
+  LM Studio do; Ollama may fail the test. There is no streaming, so a slow server shows "Working
+  on it…" until the whole step is done (up to the wait time you set). If the server can't be
+  reached, the task stops and offers to run on your own computer instead. On a Mac, allow
+  {{APP_NAME}} under Privacy & Security > Local Network if macOS asks.
 
 ## Mac
 

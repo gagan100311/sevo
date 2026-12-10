@@ -26,6 +26,7 @@ It makes no requests until you start something that needs one. Only these can us
 | Model download | `huggingface.co` and its file servers (`*.hf.co`) | When you choose Download. Each file is checked against a fingerprint stored in the app |
 | Web lookup | Wikipedia, or Brave Search or Kagi with your own API key | Only after you turn a provider on in Settings > Web lookup, and only for questions you type |
 | Update checks | `github.com` and `githubusercontent.com` | Release builds, at most daily if you allow it, or when you choose Check for Updates |
+| Network model | A model server you added in Settings > Network model, on your own network only | When you press Test, and for tasks once you turn on Use for tasks |
 
 Some more rules hold for every request:
 
@@ -34,6 +35,11 @@ Some more rules hold for every request:
   you the exact text and where it would go, and you confirm.
 - Web lookup sends only the question you typed. API keys are sent to the provider only and
   never written to the log.
+- A network model is the one exception to HTTPS: a model server on your own network (an
+  address such as 192.168.x.x or 10.x.x.x) may use plain HTTP, and Settings marks it "Not
+  encrypted". Sevo refuses any address outside your own network, so it can't reach a cloud AI
+  service. When you add the server you agree that tasks run with it send their text, including
+  the contents of files Sevo reads for them, to that server. Remove it in Settings to stop.
 
 ## Network Activity
 
