@@ -5,6 +5,7 @@ import OpCore
 import OpDocuments
 import OpInference
 import OpJournal
+import OpKnowledge
 import OpSafety
 import OpSkills
 import OpStorage
@@ -79,6 +80,14 @@ struct RunState: Encodable, Sendable {
         var deterministic: String?
         var modelTurns: Int
         var canUndo: Bool
+        /// Files the answer came from (folder knowledge), e.g. "report.pdf, page 4".
+        var sources: [Source] = []
+    }
+
+    struct Source: Encodable, Sendable {
+        /// Absolute for indexed folders, relative to the task folder otherwise.
+        var path: String
+        var label: String
     }
 
     var id: String
@@ -175,7 +184,10 @@ final class TaskRun: @unchecked Sendable {
                 }
                 return .init(stepId: s.stepId, tool: s.tool, status: status, detail: detail, restorable: s.restorable)
             },
-            deterministic: outcome.deterministic, modelTurns: outcome.modelTurns, canUndo: outcome.canUndo)
+            deterministic: outcome.deterministic, modelTurns: outcome.modelTurns, canUndo: outcome.canUndo,
+            sources: KnowledgeCitations.sources(steps: outcome.steps.filter { $0.status == .ran }.map { ($0.tool, $0.output) },
+                                                answer: outcome.answer)
+                .map { RunState.Source(path: KnowledgeHost.native($0.path), label: $0.label) })
     }
 }
 
@@ -237,12 +249,17 @@ final class TaskRuns: @unchecked Sendable {
             }
         }
         run.update { $0.phase = .planning }
-        let scope = FileScope(root: folder)
-        let tools: [any ExecutableTool] = FileTools.all(scope: scope, trash: FolderTrash(folder: environment.trashFolder.path))
+        // Folder knowledge: indexed folders can be searched and read, never changed.
+        let knowledge = KnowledgeHost.shared.taskSupport()
+        let scope = FileScope(root: folder, readRoots: knowledge.readRoots)
+        var tools: [any ExecutableTool] = FileTools.all(scope: scope, trash: FolderTrash(folder: environment.trashFolder.path),
+                                                        index: knowledge.index)
             + PDFTools.all(scope: scope)
+        if let search = knowledge.tool { tools.append(search) }
         let skills = loadSkills(from: environment.skillsFolder, for: tools.map(\.definition))
         let session = TaskSession(taskId: run.state.id, tools: tools, journal: journal, receipts: ReceiptChain(sink: store),
-                                  skills: skills, today: .today(), provider: provider, files: WorkspaceListing.lines(folder))
+                                  skills: skills, today: .today(), provider: provider, files: WorkspaceListing.lines(folder),
+                                  knowledge: knowledge.prompt)
         run.session = session
         return await session.run(request) { card in await run.ask(card) }
     }

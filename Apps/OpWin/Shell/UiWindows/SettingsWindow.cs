@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace OpWin;
 
-/// Settings (mirrors Apps/OpMac SettingsView): task folder, models, Offline, start at sign-in, updates.
+/// Settings (mirrors Apps/OpMac SettingsView): task folder, knowledge, models, Offline, start at sign-in, updates.
 internal sealed class SettingsWindow : Window
 {
     private readonly StackPanel _column;
@@ -29,6 +29,10 @@ internal sealed class SettingsWindow : Window
         _column.Children.Add(Ui.Caption("Sevo plans and changes files only inside this folder. Changes go through the safety engine, " +
                                         "and most can be undone from the result. Items you move to the trash go to Sevo's own Trash folder " +
                                         "in your data folder, so Undo can put them back."));
+
+        // Knowledge
+        _column.Children.Add(Ui.Section("Knowledge"));
+        _column.Children.Add(new KnowledgePanel(this).View);
 
         // Models
         _column.Children.Add(Ui.Section("Models"));

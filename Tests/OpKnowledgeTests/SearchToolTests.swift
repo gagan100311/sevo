@@ -193,3 +193,26 @@ final class CitedGroundingTests: XCTestCase {
         XCTAssertEqual(AnswerGrounding.fileNames(in: "See Invoices/ACME-03.PDF and notes.md, not v1.2"), ["acme-03.pdf", "notes.md"])
     }
 }
+
+final class CitationTests: XCTestCase {
+    let search: JSONValue = .object(["results": .array([
+        .object(["path": .string("/d/lease.txt"), "lines": .string("1-40"), "match": .string("content")]),
+        .object(["path": .string("/d/report.pdf"), "page": .number(4), "match": .string("content")]),
+        .object(["path": .string("/d/old.txt"), "match": .string("name")]),
+        .object(["path": .string("/d/x.txt"), "match": .string("name")]),
+    ])])
+
+    func testNamedFilesComeFirstWithPagesAndLines() {
+        let s = KnowledgeCitations.sources(steps: [("knowledge.search", search)], answer: "Revenue was 3.4 crore (report.pdf).")
+        XCTAssertEqual(s.map(\.label), ["report.pdf, page 4"])
+    }
+
+    func testWithoutNamesReadsThenTopResults() {
+        let read: JSONValue = .object(["path": .string("notes/plan.md"), "text": .string("…")])
+        XCTAssertEqual(KnowledgeCitations.sources(steps: [("knowledge.search", search), ("file.readText", read)], answer: "Done.").map(\.label),
+                       ["plan.md"])
+        XCTAssertEqual(KnowledgeCitations.sources(steps: [("knowledge.search", search)], answer: nil).map(\.label),
+                       ["lease.txt, lines 1-40", "report.pdf, page 4", "old.txt"])
+        XCTAssertTrue(KnowledgeCitations.sources(steps: [("file.trash", .null)], answer: "x").isEmpty)
+    }
+}

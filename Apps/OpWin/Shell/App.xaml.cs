@@ -32,6 +32,7 @@ public partial class App : Application
         }
         CoreBridge.Configure();
         TaskFolder.EnsureDefault();
+        KnowledgeWatcher.Shared.Start();
 
         // Built once and kept hidden, so opening it is a show, not a build.
         _panel = new QuickPanelWindow();

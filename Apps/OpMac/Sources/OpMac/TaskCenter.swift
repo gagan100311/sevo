@@ -6,6 +6,7 @@ import OpCore
 import OpDocuments
 import OpInference
 import OpJournal
+import OpKnowledge
 import OpSafety
 import OpSkills
 import OpStorage
@@ -101,8 +102,11 @@ final class TaskCenter: ObservableObject {
         }
         current?.phase = .planning
         do {
-            let scope = FileScope(root: folder.path)
-            var tools: [any ExecutableTool] = FileTools.all(scope: scope) + PDFTools.all(scope: scope)
+            // Folder knowledge: indexed folders can be searched and read, never changed.
+            let knowledge = KnowledgeCenter.shared.taskSupport()
+            let scope = FileScope(root: folder.path, readRoots: knowledge.readRoots)
+            var tools: [any ExecutableTool] = FileTools.all(scope: scope, index: knowledge.index) + PDFTools.all(scope: scope)
+            if let search = knowledge.tool { tools.append(search) }
             var confirmations = ConfirmationManager()
             if let web = WebLookupCenter.shared.taskTools() {
                 tools += web.tools
@@ -112,7 +116,8 @@ final class TaskCenter: ObservableObject {
             let files = await Task.detached { Self.listing(folder) }.value
             let session = TaskSession(taskId: taskId, tools: tools, journal: try journalInstance(),
                                       receipts: ReceiptChain(sink: store), skills: skills, today: .today(),
-                                      provider: provider, files: files, confirmations: confirmations)
+                                      provider: provider, files: files, knowledge: knowledge.prompt,
+                                      confirmations: confirmations)
             self.session = session
             return await session.run(request) { card in await TaskCenter.shared.ask(card) }
         } catch {
@@ -301,6 +306,9 @@ struct ResultCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let error = outcome.error { Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
             if let answer = outcome.answer { Text(answer).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+            CitedSourcesView(sources: KnowledgeCitations.sources(
+                steps: outcome.steps.filter { $0.status == .ran }.map { ($0.tool, $0.output) }, answer: outcome.answer),
+                taskFolder: run.folder)
             ForEach(outcome.steps, id: \.stepId) { step in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: Self.symbol(step.status)).foregroundStyle(Self.color(step.status))

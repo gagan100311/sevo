@@ -74,6 +74,30 @@ internal static class CoreBridge
     private static extern IntPtr op_model_cancel([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_state();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_add([MarshalAs(UnmanagedType.LPUTF8Str)] string path);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_remove([MarshalAs(UnmanagedType.LPUTF8Str)] string path);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_pause([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int paused);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_reindex([MarshalAs(UnmanagedType.LPUTF8Str)] string path);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_pause_all(int paused);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_changed([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_knowledge_power_changed();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -127,6 +151,18 @@ internal static class CoreBridge
         Call(() => op_task_answer(id, $"{{\"approve\":{(approve ? "true" : "false")},\"by\":\"{(byClick ? "click" : "keypress")}\"}}"));
 
     public static Reply TaskUndo(string id, bool force = false) => Call(() => op_task_undo(id, force ? 1 : 0));
+
+    // Folder knowledge (bridge 0.6.0): the folders the user chose to index, and the scheduler.
+    public static Reply KnowledgeState() => Call(op_knowledge_state);
+    public static Reply KnowledgeAdd(string path) => Call(() => op_knowledge_add(path));
+    public static Reply KnowledgeRemove(string path) => Call(() => op_knowledge_remove(path));
+    public static Reply KnowledgePause(string path, bool paused) => Call(() => op_knowledge_pause(path, paused ? 1 : 0));
+    public static Reply KnowledgeReindex(string path) => Call(() => op_knowledge_reindex(path));
+    public static Reply KnowledgePauseAll(bool paused) => Call(() => op_knowledge_pause_all(paused ? 1 : 0));
+    /// Paths the watchers saw change; the core merges them per folder and rescans after ~2 s.
+    public static Reply KnowledgeChanged(IEnumerable<string> paths) =>
+        Call(() => op_knowledge_changed("[" + string.Join(",", paths.Select(Quote)) + "]"));
+    public static Reply KnowledgePowerChanged() => Call(op_knowledge_power_changed);
 
     public static Reply SettingGet(string key) => Call(() => op_setting_get(key));
     public static Reply SettingSet(string key, string value) => Call(() => op_setting_set(key, value));
