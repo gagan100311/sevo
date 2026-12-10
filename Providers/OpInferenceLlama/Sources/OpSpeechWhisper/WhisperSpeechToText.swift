@@ -24,11 +24,20 @@ public actor WhisperSpeechToText: SpeechToText {
     let vadModelPath: String?
     let useGPU: Bool
     let idleSeconds: Double
+    /// Words the decoder should expect (whisper's initial prompt). It steers spelling only.
+    let vocabulary: String
     private var handle: OpaquePointer?
     private var unloadTask: Task<Void, Never>?
     private var generation = 0
 
-    public init(modelPath: URL, vadModelPath: URL?, name: String, useGPU: Bool = true, idleSeconds: Double = 60) {
+    /// Terms Sevo's requests use that Whisper otherwise mishears: the voice eval heard "Emmy" for EMI
+    /// and "lock" for lakh, and spelled file names out ("scan dot PDF").
+    public static let defaultVocabulary =
+        "Sevo requests: EMI, GST, lakh, crore, merge report.pdf, rotate scan.pdf, notes.txt, data.csv, bundle.zip, Downloads, Documents."
+
+    public init(modelPath: URL, vadModelPath: URL?, name: String, useGPU: Bool = true, idleSeconds: Double = 60,
+                vocabulary: String = WhisperSpeechToText.defaultVocabulary) {
+        self.vocabulary = vocabulary
         self.modelPath = modelPath.path
         self.vadModelPath = vadModelPath?.path
         self.name = name
@@ -48,10 +57,10 @@ public actor WhisperSpeechToText: SpeechToText {
             let count = Int32(samples.count)
             if let vad = vadModelPath {
                 return vad.withCString { vadPath in
-                    sevo_whisper_transcribe(h, samples.baseAddress, count, language, vadPath, 0, &out, capacity)
+                    sevo_whisper_transcribe(h, samples.baseAddress, count, language, vadPath, vocabulary, 0, &out, capacity)
                 }
             }
-            return sevo_whisper_transcribe(h, samples.baseAddress, count, language, nil, 0, &out, capacity)
+            return sevo_whisper_transcribe(h, samples.baseAddress, count, language, nil, vocabulary, 0, &out, capacity)
         }
         guard n >= 0 else { throw WhisperError.transcriptionFailed }
         let ms = Int((DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1_000_000)

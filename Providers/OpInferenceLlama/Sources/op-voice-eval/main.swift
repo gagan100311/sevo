@@ -75,12 +75,16 @@ default:
     systemInfo = WhisperSpeechToText.systemInfo
 }
 
-/// The no-model route of a request, as comparable text ("model" when it needs the planner).
+/// The no-model route of a request, as comparable text ("model" when it needs the planner). Lower
+/// case: file names differ only in case ("Q1.pdf", "projects") on case-insensitive Mac and Windows disks.
 func route(_ text: String) -> String {
     guard let hit = path.route(text) else { return "model" }
     let output = (try? JSONEncoder.sorted.encode(hit.output)).map { String(decoding: $0, as: UTF8.self) } ?? "?"
-    return "\(hit.source.rawValue) \(output)"
+    return "\(hit.source.rawValue) \(output)".lowercased()
 }
+
+/// What the app would submit for a transcript (the session's own clean-up).
+func spoken(_ transcript: String) -> String { VoiceSession.requestText(transcript) }
 
 func peakResidentBytes() -> Int64? {
     #if canImport(Darwin)
@@ -151,13 +155,13 @@ for clip in set.clips {
         let typed = route(say)
         row.typedRoute = typed
         if typed != "model" {
-            row.parity = text.map { route($0) == typed } ?? false
+            row.parity = text.map { route(spoken($0)) == typed } ?? false
         }
         let noisy = VoiceEval.condition(audio, gain: nil, snrDb: 20, seed: 0xA11CE)
         let (noisyText, _, _) = await transcribe(noisy)
         row.noisyTranscript = noisyText
         row.noisyWer = noisyText.map { VoiceEval.wordErrorRate(reference: say, hypothesis: $0) }
-        if typed != "model" { row.noisyParity = noisyText.map { route($0) == typed } ?? false }
+        if typed != "model" { row.noisyParity = noisyText.map { route(spoken($0)) == typed } ?? false }
     }
     rows.append(row)
     print("\(clip.id) \(row.pass ? "pass" : "FAIL") \(row.parity.map { $0 ? "parity" : "NO-PARITY" } ?? "") | \(text ?? "-")")

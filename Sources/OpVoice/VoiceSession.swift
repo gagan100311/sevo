@@ -235,15 +235,41 @@ public struct VoiceSession: Sendable, Equatable {
         return [.submitRequest(Self.requestText(trimmed))]
     }
 
-    /// Speech-to-text ends sentences with a full stop, which nobody types: "Rotate scan.pdf 90 degrees
-    /// clockwise." would otherwise reach skill patterns with "clockwise." as a word. A question mark stays.
+    /// The transcript as a person would have typed it. Speech-to-text ends sentences with a full stop,
+    /// which nobody types ("...clockwise." reached skill patterns with "clockwise." as a word), writes
+    /// small numbers as words, splits thousands with a space and may spell file names out. The voice
+    /// eval found each of these. A question mark stays.
     public static func requestText(_ transcript: String) -> String {
         var text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         while let last = text.last, last == "." || last == "!" || last == "…" {
             text.removeLast()
             text = text.trimmingCharacters(in: .whitespaces)
         }
-        return text
+        // "scan dot PDF" → "scan.pdf"; whisper's "notes.text" → "notes.txt".
+        text = text.replacingOccurrences(of: #"\s+dot\s+(pdf|txt|csv|zip|docx?|xlsx?|pptx?|png|jpe?g|md|json)\b"#, with: ".$1",
+                                         options: [.regularExpression, .caseInsensitive])
+        text = text.replacingOccurrences(of: #"\.(PDF|TXT|CSV|ZIP)\b"#, with: ".$1", options: .regularExpression)
+        for ext in ["pdf", "txt", "csv", "zip"] {
+            text = text.replacingOccurrences(of: "." + ext.uppercased(), with: "." + ext)
+        }
+        text = text.replacingOccurrences(of: #"\.text\b"#, with: ".txt", options: .regularExpression)
+        // "300 000" → "300000".
+        while let range = text.range(of: #"\b(\d{1,3}) (\d{3})\b"#, options: .regularExpression) {
+            text.replaceSubrange(range, with: text[range].replacingOccurrences(of: " ", with: ""))
+        }
+        // "1250 x 12" → "1250 * 12".
+        text = text.replacingOccurrences(of: #"(\d)\s*[x×]\s*(\d)"#, with: "$1 * $2", options: .regularExpression)
+        // "two weeks" → "2 weeks" (whole words, one to twelve and the tens).
+        let numbers = ["one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
+                       "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12", "twenty": "20",
+                       "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "ninety": "90", "hundred": "100"]
+        let words = text.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
+            let lower = word.lowercased()
+            let core = lower.trimmingCharacters(in: .punctuationCharacters)
+            guard let digits = numbers[core], let r = lower.range(of: core) else { return String(word) }
+            return lower.replacingCharacters(in: r, with: digits)
+        }
+        return words.joined(separator: " ")
     }
 
     /// A typed request started; replies follow `replyAloud` for typed input.

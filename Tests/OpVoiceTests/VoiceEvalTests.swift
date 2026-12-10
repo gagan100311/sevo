@@ -68,3 +68,17 @@ final class SpokenRequestTextTests: XCTestCase {
         XCTAssertEqual(session.handle(.transcribed("Volume 40.")), [.submitRequest("Volume 40")])
     }
 }
+
+final class SpokenFormsTests: XCTestCase {
+    func testWhatTheFirstEvalHeardBecomesWhatAPersonTypes() {
+        XCTAssertEqual(VoiceSession.requestText("Rotate scan dot PDF 90 degrees clockwise."), "Rotate scan.pdf 90 degrees clockwise")
+        XCTAssertEqual(VoiceSession.requestText("Copy notes.text into backup."), "Copy notes.txt into backup")
+        XCTAssertEqual(VoiceSession.requestText("Merge Q1.PDF and Q2.PDF"), "Merge Q1.pdf and Q2.pdf")
+        XCTAssertEqual(VoiceSession.requestText("monthly payment on a 300 000 mortgage"), "monthly payment on a 300000 mortgage")
+        XCTAssertEqual(VoiceSession.requestText("1250 x 12"), "1250 * 12")
+        XCTAssertEqual(VoiceSession.requestText("Three weeks from today."), "3 weeks from today")
+        XCTAssertEqual(VoiceSession.requestText("What date is two weeks before March 1, 2027?"), "What date is 2 weeks before March 1, 2027?")
+        XCTAssertEqual(VoiceSession.requestText("Someone said hello"), "Someone said hello", "'one' inside a word stays")
+        XCTAssertEqual(VoiceSession.requestText("Set the volume to 15."), "Set the volume to 15")
+    }
+}

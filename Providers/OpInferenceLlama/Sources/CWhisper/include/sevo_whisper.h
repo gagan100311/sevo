@@ -20,7 +20,8 @@ sevo_whisper * sevo_whisper_load(const char * model_path, bool use_gpu);
 /// Writes UTF-8 text (NUL-terminated, cut to fit) into `out` and returns the full text length in
 /// bytes, or -1 on failure.
 int sevo_whisper_transcribe(sevo_whisper * w, const float * samples, int n_samples, const char * language,
-                            const char * vad_model_path, int n_threads, char * out, int out_capacity);
+                            const char * vad_model_path, const char * initial_prompt, int n_threads,
+                            char * out, int out_capacity);
 
 void sevo_whisper_free(sevo_whisper * w);
 

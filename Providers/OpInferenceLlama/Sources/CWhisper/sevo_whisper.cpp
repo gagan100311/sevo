@@ -20,7 +20,8 @@ extern "C" sevo_whisper * sevo_whisper_load(const char * model_path, bool use_gp
 }
 
 extern "C" int sevo_whisper_transcribe(sevo_whisper * w, const float * samples, int n_samples, const char * language,
-                                       const char * vad_model_path, int n_threads, char * out, int out_capacity) {
+                                       const char * vad_model_path, const char * initial_prompt, int n_threads,
+                                       char * out, int out_capacity) {
     if (!w || !samples || n_samples <= 0) return -1;
     whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     p.language = language && *language ? language : "en";
@@ -32,6 +33,7 @@ extern "C" int sevo_whisper_transcribe(sevo_whisper * w, const float * samples, 
     p.print_timestamps = false;
     p.suppress_blank = true;
     p.suppress_nst = true;      // no "[music]" or "(coughs)"
+    if (initial_prompt && *initial_prompt) p.initial_prompt = initial_prompt;  // spelling hints, not instructions
     unsigned hw = std::thread::hardware_concurrency();
     p.n_threads = n_threads > 0 ? n_threads : (int) std::max(1u, std::min(8u, hw == 0 ? 4u : hw));
     if (vad_model_path && *vad_model_path) {
