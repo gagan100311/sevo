@@ -50,6 +50,7 @@ final class QuickPanelController {
     private var sourcesView: SourcesView?
     private var lookupTask: Task<Void, Never>?
     private var hintLabel: NSTextField?
+    private var micButton: NSButton?
     private static let defaultHint = "Return to submit \u{00B7} Shift+Return for a new line \u{00B7} Esc to close \u{00B7} requests are saved to the Task Workspace"
     private weak var model: AppModel?
     private var openStartedAt: CFTimeInterval?
@@ -105,7 +106,11 @@ final class QuickPanelController {
         text.autoresizingMask = [.width]
         text.placeholder = "Search or Ask"
         text.onSubmit = { [weak self] value in self?.submit(value) }
-        text.onCancel = { [weak self] in self?.hide() }
+        text.onCancel = { [weak self] in
+            // Escape first stops listening or speaking; a second Escape closes the panel.
+            if VoiceCenter.shared.escape() { return }
+            self?.hide()
+        }
         text.onEdit = { [weak self] in self?.clearAnswer() }
         scroll.documentView = text
 
@@ -114,9 +119,10 @@ final class QuickPanelController {
         mic.image = NSImage(systemSymbolName: "mic", accessibilityDescription: "Voice input")?
             .withSymbolConfiguration(.init(pointSize: 20, weight: .regular))
         mic.contentTintColor = theme.text.withAlphaComponent(0.85)
-        mic.isEnabled = false
-        mic.toolTip = "Voice input arrives in a later milestone"
-        mic.setAccessibilityLabel("Voice input, not available yet")
+        mic.toolTip = "Click to talk, click again to send. Or hold Option+Space."
+        mic.setAccessibilityLabel("Voice input")
+        mic.target = self
+        mic.action = #selector(micClicked)
 
         for view in [scroll, mic] {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -224,6 +230,48 @@ final class QuickPanelController {
         self.answerView = answer
         self.sourcesView = sources
         self.hintLabel = hint
+        self.micButton = mic
+    }
+
+    // MARK: Voice (M14)
+
+    @objc private func micClicked() {
+        VoiceCenter.shared.micClicked()
+    }
+
+    /// Listening: the mic turns coral and the field says so.
+    func setListening(_ on: Bool) {
+        let theme = QuickPanelTheme.self
+        micButton?.image = NSImage(systemSymbolName: on ? "waveform" : "mic", accessibilityDescription: on ? "Listening" : "Voice input")?
+            .withSymbolConfiguration(.init(pointSize: 20, weight: .regular))
+        micButton?.contentTintColor = on ? theme.coral : theme.text.withAlphaComponent(0.85)
+        micButton?.setAccessibilityLabel(on ? "Listening, click to send" : "Voice input")
+        textView?.placeholder = on ? "Listening\u{2026}" : (scope.map { "Search \($0.title)" } ?? "Search or Ask")
+        textView?.needsDisplay = true
+        if on {
+            hintLabel?.stringValue = "Release to send \u{00B7} Esc to cancel \u{00B7} audio stays on this Mac and is not saved"
+        } else if hintLabel?.stringValue.hasPrefix("Release to send") == true {
+            hintLabel?.stringValue = Self.defaultHint
+        }
+    }
+
+    /// The microphone level while listening (0...1), shown as the mic's opacity.
+    func setVoiceLevel(_ level: Float) {
+        guard let micButton, micButton.contentTintColor == QuickPanelTheme.coral else { return }
+        micButton.alphaValue = CGFloat(0.55 + 0.45 * min(1, level * 4))
+    }
+
+    func showVoiceHint(_ line: String) {
+        if !isVisible { show(trigger: .hotKey) }
+        hintLabel?.stringValue = line
+    }
+
+    /// A spoken request: shown in the field, then handled like a typed one, recorded as voice.
+    func submitSpoken(_ text: String) {
+        if !isVisible { show(trigger: .hotKey) }
+        clearAnswer()
+        textView?.string = text
+        submit(text, inputMode: "voice")
     }
 
     /// Liquid Glass surface (macOS 26) with a tint, holding `content`.
@@ -274,9 +322,11 @@ final class QuickPanelController {
         textView?.needsDisplay = true
     }
 
-    private func submit(_ value: String) {
+    private func submit(_ value: String, inputMode: String = "text") {
+        let spoken = inputMode == "voice"
+        if !spoken { VoiceCenter.shared.typedRequestStarted() }
         // Return on an answer already showing closes the panel.
-        if let answerView, let sourcesView, !answerView.isHidden || !sourcesView.isHidden {
+        if !spoken, let answerView, let sourcesView, !answerView.isHidden || !sourcesView.isHidden {
             textView?.string = ""
             scope = nil
             hide()
@@ -288,11 +338,12 @@ final class QuickPanelController {
             textView?.string = ""
             scope = nil
             hide()
-            TaskCenter.shared.run(value)
+            TaskCenter.shared.run(value, inputMode: inputMode)
             return
         }
-        if let answer = model?.submit(value) {
+        if let answer = model?.submit(value, inputMode: inputMode) {
             show(answer: answer.text)
+            VoiceCenter.shared.finished(answer: answer.text)
             return
         }
         if WebLookupCenter.looksLikeQuestion(value) {
@@ -301,6 +352,10 @@ final class QuickPanelController {
         }
         textView?.string = ""
         scope = nil
+        if spoken {
+            VoiceCenter.shared.finished(answer: "Saved to the Task Workspace.")
+            return
+        }
         hide()
     }
 
@@ -344,6 +399,7 @@ final class QuickPanelController {
                                                 .priority: NSAccessibilityPriorityLevel.high.rawValue])
             }
             self.hintLabel?.stringValue = "From the web, not checked by Sevo \u{00B7} click a source to open it \u{00B7} Return or Esc to close"
+            VoiceCenter.shared.finished(answer: lookup.results.isEmpty ? "I couldn't find anything on the web for that." : "Here's what I found on the web. The sources are on screen.")
         }
         textView?.selectAll(nil)
     }

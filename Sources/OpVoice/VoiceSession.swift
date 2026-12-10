@@ -50,6 +50,9 @@ public struct VoiceSession: Sendable, Equatable {
         /// A clock tick while capturing, for the hold threshold and the clip cap.
         case tick(atMs: Int)
         case micUnavailable
+        /// Listening can't start for another reason (no speech model yet, permission being asked);
+        /// the line says what to do.
+        case captureRefused(String)
         case transcribed(String)
         case transcriptionFailed
         /// The request finished; `answer` is what the panel shows (nil: nothing to say).
@@ -155,6 +158,9 @@ public struct VoiceSession: Sendable, Equatable {
         case (.micUnavailable, .pressed), (.micUnavailable, .listening):
             state = .idle
             return [.stopCapture(send: false), .hint(VoiceWording.micUnavailable)]
+        case (.captureRefused(let line), .pressed), (.captureRefused(let line), .listening):
+            state = .idle
+            return [.stopCapture(send: false), .hint(line)]
 
         case (.transcribed(let text), .transcribing):
             return heard(text)

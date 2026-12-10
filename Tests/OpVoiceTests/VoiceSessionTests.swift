@@ -202,6 +202,14 @@ final class VoiceSessionTests: XCTestCase {
         XCTAssertEqual(s.state, .idle)
     }
 
+    func testCaptureRefusedShowsTheReason() {
+        var s = VoiceSession()
+        _ = s.handle(.shortcutDown(atMs: 0))
+        _ = s.handle(.tick(atMs: 300))
+        XCTAssertEqual(s.handle(.captureRefused(VoiceWording.needsModel)), [.stopCapture(send: false), .hint(VoiceWording.needsModel)])
+        XCTAssertEqual(s.state, .idle)
+    }
+
     func testTranscriptionFailure() {
         var s = VoiceSession()
         _ = s.handle(.micClicked(atMs: 0))
