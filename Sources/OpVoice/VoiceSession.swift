@@ -257,17 +257,24 @@ public struct VoiceSession: Sendable, Equatable {
         while let range = text.range(of: #"\b(\d{1,3}) (\d{3})\b"#, options: .regularExpression) {
             text.replaceSubrange(range, with: text[range].replacingOccurrences(of: " ", with: ""))
         }
-        // "1250 x 12" → "1250 * 12".
-        text = text.replacingOccurrences(of: #"(\d)\s*[x×]\s*(\d)"#, with: "$1 * $2", options: .regularExpression)
-        // "two weeks" → "2 weeks" (whole words, one to twelve and the tens).
+        // "1250 x 12" → "1250 times 12", as said.
+        text = text.replacingOccurrences(of: #"(\d)\s*[x×]\s*(\d)"#, with: "$1 times $2", options: .regularExpression)
+        // "10-lock loan", "2Lock": Whisper's usual spelling of lakh after a number.
+        text = text.replacingOccurrences(of: #"(\d)[\s,-]*lock(s)?\b"#, with: "$1 lakh", options: [.regularExpression, .caseInsensitive])
+        // "two weeks" → "2 weeks": a number word directly before a unit of time or quantity only, so
+        // "one file per page" stays as said.
         let numbers = ["one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
                        "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12", "twenty": "20",
                        "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "ninety": "90", "hundred": "100"]
-        let words = text.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
-            let lower = word.lowercased()
-            let core = lower.trimmingCharacters(in: .punctuationCharacters)
-            guard let digits = numbers[core], let r = lower.range(of: core) else { return String(word) }
-            return lower.replacingCharacters(in: r, with: digits)
+        let units: Set<String> = ["second", "seconds", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks",
+                                  "month", "months", "year", "years", "percent", "lakh", "crore", "thousand", "million",
+                                  "miles", "km", "kg", "pounds", "feet", "metres", "meters", "degrees"]
+        var words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        for i in words.indices where i + 1 < words.count {
+            let lower = words[i].lowercased()
+            let next = words[i + 1].lowercased().trimmingCharacters(in: .punctuationCharacters)
+            guard let digits = numbers[lower], units.contains(next) else { continue }
+            words[i] = digits
         }
         return words.joined(separator: " ")
     }
