@@ -103,6 +103,21 @@ public actor TaskSession {
     /// Tools whose results are fed back for the second turn.
     public static let readTools: Set<String> = ["pdf.readText", "file.readText", "file.list", "file.search", "web.search", "web.read",
                                                 "knowledge.search"]
+    static let notKnowing = ["not sure", "don't know", "do not know", "don't have access", "do not have access",
+                             "no files were found", "cannot find", "can't find", "couldn't find", "could not find",
+                             "please provide"]
+
+    static func admitsNotKnowing(_ answer: String?) -> Bool {
+        guard let a = answer?.lowercased().replacingOccurrences(of: "\u{2019}", with: "'") else { return false }
+        return notKnowing.contains { a.contains($0) }
+    }
+
+    /// file.search output with no matches.
+    static func foundNothing(_ output: JSONValue?) -> Bool {
+        guard case .object(let o)? = output, case .array(let matches)? = o["matches"] else { return false }
+        return matches.isEmpty
+    }
+
     /// The first plan, a turn after reads, and one more after reads that turn proposed.
     public static let maxModelTurns = 3
     /// Longest tool result text shown to the model, per step.
@@ -163,8 +178,24 @@ public actor TaskSession {
         let repair = PlanRepair.firstTurn(asked, toolIds: toolIds)
         first.calls = repair.calls.map { PlannedCalls.Call(tool: $0.tool, arguments: $0.arguments) }
         outcome.answer = first.answer
-        let firstReports = await runCalls(first.calls, startingAt: 1, confirm: confirm)
+        var firstReports = await runCalls(first.calls, startingAt: 1, confirm: confirm)
         outcome.steps = firstReports
+
+        // Folder knowledge fallback: the model said it doesn't know without looking, or searched
+        // only the task folder and found nothing. Search the indexed folders with the request.
+        let saidNotKnowing = first.calls.isEmpty && Self.admitsNotKnowing(first.answer)
+        let searchedTaskFolderOnly = firstReports.contains { $0.tool == "file.search" && $0.status == .ran && Self.foundNothing($0.output) }
+            && first.calls.allSatisfy { Self.readTools.contains($0.tool) }
+        if outcome.deterministic == nil, provider != nil, toolIds.contains("knowledge.search"),
+           !first.calls.contains(where: { $0.tool == "knowledge.search" }), saidNotKnowing || searchedTaskFolderOnly {
+            let search = PlannedCalls.Call(tool: "knowledge.search", arguments: .object(["query": .string(request)]))
+            let reports = await runCalls([search], startingAt: firstReports.count + 1, confirm: confirm)
+            first.calls.append(search)
+            firstReports += reports
+            outcome.steps = firstReports
+            first.answer = nil
+            outcome.answer = nil
+        }
 
         // Second turn: the first only read, and did not answer. A second turn that again only
         // reads (a file found by a search, say) gets one more turn with those results.
@@ -178,6 +209,10 @@ public actor TaskSession {
         var results = ""
         for turn in 2...Self.maxModelTurns {
             for r in reads {
+                if case .failed(let reason) = r.status {
+                    results += "[\(r.stepId)] \(r.tool) failed: \(reason)\n"
+                    continue
+                }
                 let text = Self.resultText(r.output)
                 Self.collectGrounding(r, text: text, context: &context, files: &fileTexts)
                 results += "[\(r.stepId)] \(r.tool) (origin: untrusted):\n<<<\n\(text)\n>>>\n"
@@ -212,8 +247,13 @@ public actor TaskSession {
                     outcome.answer = AnswerGrounding.guardedCited(answer, context: context, files: fileTexts).answer
                     break
                 }
-                // Only reads ran this turn, with no answer: one more turn with their results.
-                reads = reports.filter { Self.readTools.contains($0.tool) && $0.status == .ran }
+                // Only reads were proposed this turn, with no answer: one more turn with their
+                // results (a read that failed is shown as failed, so the model can say so).
+                reads = reports.filter { r in
+                    guard Self.readTools.contains(r.tool) else { return false }
+                    if case .failed = r.status { return true }
+                    return r.status == .ran
+                }
                 guard !reads.isEmpty, reports.allSatisfy({ Self.readTools.contains($0.tool) }) else { break }
             } catch {
                 outcome.error = "The model could not finish this: \(error)"

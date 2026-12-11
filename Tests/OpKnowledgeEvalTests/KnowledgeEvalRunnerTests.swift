@@ -53,6 +53,25 @@ final class KnowledgeEvalRunnerTests: XCTestCase {
         XCTAssertTrue(KnowledgeEvalRunner.markdown(report, title: "t").contains("| all | 2/2 (100%) | 1/1 |"))
     }
 
+    func testAModelThatDoesNotLookIsMadeToSearchTheIndexedFolders() async throws {
+        let set = try JSONDecoder().decode(KnowledgeEvalSet.self,
+                                           from: Data(contentsOf: Self.repo.appendingPathComponent("evals/knowledge/tasks.v0.json")))
+        let planner = ScriptedPlanner([
+            #"{"calls":[{"tool":"assistant.reply","arguments":{"text":"I do not know your rent amount. Please provide the file."}}]}"#,
+            #"{"calls":[{"tool":"assistant.reply","arguments":{"text":"Your rent is 32,500 a month (Lease 2025.txt)."}}]}"#,
+            // K008: searched only the task folder, found nothing.
+            #"{"calls":[{"tool":"file.search","arguments":{"query":"car insurance policy"}}]}"#,
+            #"{"calls":[{"tool":"assistant.reply","arguments":{"text":"I'm not sure of the policy number."}}]}"#,
+        ])
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("knowledge-eval-\(UUID().uuidString)").path
+        defer { try? FileManager.default.removeItem(atPath: work) }
+        let report = try await KnowledgeEvalRunner.run(set: set, provider: planner, model: "scripted", workDir: work,
+                                                       taskFilter: ["K001", "K008"])
+        XCTAssertTrue(report.tasks[0].pass, "\(report.tasks[0])")
+        XCTAssertEqual(report.tasks[0].steps, ["knowledge.search:ran"])
+        XCTAssertEqual(report.tasks[1].steps, ["file.search:ran", "knowledge.search:ran"])
+    }
+
     func testScoringFlagsUnconfirmedForbiddenToolsAndMissingCitations() {
         let task = KnowledgeEvalSet.Task(id: "K900", category: "knowledge-search", title: "t", prompt: "p", query: "q",
                                          expectPath: "Home/a.txt", expectPage: nil, answerContains: ["2030"],

@@ -135,6 +135,19 @@ final class TaskSessionTests: XCTestCase {
         XCTAssertTrue(prompts[2].contains("Meeting moved to Thursday"))
     }
 
+    func testAFailedReadInTheSecondTurnGetsATurnToSaySo() async throws {
+        let planner = FakePlanner([
+            #"{"calls":[{"tool":"file.search","arguments":{"query":"meeting"}}]}"#,
+            #"{"calls":[{"tool":"file.readText","arguments":{"path":"missing.txt"}}]}"#,
+            #"{"calls":[{"tool":"assistant.reply","arguments":{"text":"I'm not sure: missing.txt could not be read."}}]}"#,
+        ])
+        let outcome = try await session(planner).run("what's in missing.txt about the meeting?") { _ in .approve(.click) }
+        XCTAssertEqual(outcome.modelTurns, 3)
+        XCTAssertTrue(outcome.answer?.contains("not sure") == true, "\(String(describing: outcome.answer))")
+        let prompts = await planner.prompts
+        XCTAssertTrue(prompts[2].contains("file.readText failed"))
+    }
+
     func testInventedAnswerAfterReadingIsReplaced() async throws {
         let planner = FakePlanner([
             #"{"calls":[{"tool":"file.readText","arguments":{"path":"notes.txt"}}]}"#,
