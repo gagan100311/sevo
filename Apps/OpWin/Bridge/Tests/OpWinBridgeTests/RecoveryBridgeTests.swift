@@ -4,7 +4,7 @@ import OpCore
 import OpInference
 @testable import OpWinBridge
 
-/// Bridge 0.6.0: the Recovery Centre over the C interface's Swift API.
+/// Bridge 0.7.0: the Recovery Centre over the C interface's Swift API.
 final class RecoveryBridgeTests: XCTestCase {
     var data = ""
     var work = ""

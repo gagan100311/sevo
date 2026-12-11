@@ -18,7 +18,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Pill: "Search or Ask", mic placeholder, accent line. -->
+        <!-- Pill: "Search or Ask", mic button, accent line. -->
         <Border Grid.Row="0" CornerRadius="32" Background="{StaticResource OpPillTint}">
             <Grid Padding="26,0,22,0">
                 <Grid.ColumnDefinitions>
@@ -46,10 +46,12 @@
                         <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#99EC6957" />
                     </TextBox.Resources>
                 </TextBox>
-                <FontIcon Grid.Column="1" Glyph="&#xE720;" FontSize="20" Foreground="#D9FFFFFF"
-                          VerticalAlignment="Center" Opacity="0.6"
-                          ToolTipService.ToolTip="Voice input arrives in a later milestone"
-                          AutomationProperties.Name="Voice input, not available yet" />
+                <Button x:Name="MicButton" Grid.Column="1" VerticalAlignment="Center" Click="OnMicClicked"
+                        Background="Transparent" BorderThickness="0" Padding="8" IsTabStop="False"
+                        ToolTipService.ToolTip="Click to talk, click again to send. Or hold Ctrl+Alt+Space."
+                        AutomationProperties.Name="Voice input">
+                    <FontIcon x:Name="MicIcon" Glyph="&#xE720;" FontSize="20" Foreground="#D9FFFFFF" Opacity="0.8" />
+                </Button>
             </Grid>
         </Border>
         <Rectangle Grid.Row="0" Height="2" Width="502" VerticalAlignment="Bottom"
@@ -61,7 +63,7 @@
             <StackPanel x:Name="ScopeList" />
         </Border>
 
-        <TextBlock Grid.Row="3" Margin="0,8,0,0" FontSize="11" Foreground="#D9FFFFFF"
+        <TextBlock x:Name="Footer" Grid.Row="3" Margin="0,8,0,0" FontSize="11" Foreground="#D9FFFFFF" TextWrapping="Wrap"
                    HorizontalAlignment="Center" TextAlignment="Center"
                    Text="Enter to submit · Shift+Enter for a new line · Esc to close · requests are saved to the Task Workspace" />
     </Grid>

@@ -1,6 +1,6 @@
 {
  "catalogueVersion": "0.1.0",
- "note": "Pinned model files for the in-app downloader. Sizes and SHA-256 were computed from the files used for the M3 baselines (same repo revisions). Shipped inside the app bundle.",
+ "note": "Pinned model files for the in-app downloader. Sizes and SHA-256 were computed from the files used for the M3 baselines (same repo revisions). Shipped inside the app bundle. speechModels (M14) are pinned the same way; sizes and SHA-256 are Hugging Face's LFS records for those revisions.",
  "models": [
   {
    "id": "qwen3.5-4b-mlx-4bit",
@@ -144,6 +144,60 @@
      "path": "SmolLM3-Q4_K_M.gguf",
      "size": 1915305312,
      "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e"
+    }
+   ]
+  }
+ ],
+ "speechModels": [
+  {
+   "id": "whisper-large-v3-turbo-q5_0",
+   "name": "Whisper large-v3-turbo (q5_0)",
+   "runtime": "whisper.cpp",
+   "role": "speechToText",
+   "licence": "MIT",
+   "licenceURL": "https://github.com/openai/whisper/blob/main/LICENSE",
+   "repo": "ggerganov/whisper.cpp",
+   "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+   "isDefault": true,
+   "files": [
+    {
+     "path": "ggml-large-v3-turbo-q5_0.bin",
+     "size": 574041195,
+     "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+    }
+   ]
+  },
+  {
+   "id": "whisper-small-q5_1",
+   "name": "Whisper small (q5_1, lighter)",
+   "runtime": "whisper.cpp",
+   "role": "speechToText",
+   "licence": "MIT",
+   "licenceURL": "https://github.com/openai/whisper/blob/main/LICENSE",
+   "repo": "ggerganov/whisper.cpp",
+   "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+   "files": [
+    {
+     "path": "ggml-small-q5_1.bin",
+     "size": 190085487,
+     "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"
+    }
+   ]
+  },
+  {
+   "id": "silero-vad-v5.1.2",
+   "name": "Silero VAD v5.1.2 (silence trimming)",
+   "runtime": "whisper.cpp",
+   "role": "voiceActivity",
+   "licence": "MIT",
+   "licenceURL": "https://github.com/snakers4/silero-vad/blob/master/LICENSE",
+   "repo": "ggml-org/whisper-vad",
+   "revision": "9ffd54a1e1ee413ddf265af9913beaf518d1639b",
+   "files": [
+    {
+     "path": "ggml-silero-v5.1.2.bin",
+     "size": 885098,
+     "sha256": "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf"
     }
    ]
   }
