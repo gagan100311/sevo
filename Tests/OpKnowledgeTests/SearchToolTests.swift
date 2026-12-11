@@ -100,6 +100,24 @@ final class SearchToolTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: work + "/todo.txt"))
     }
 
+    func text(_ v: JSONValue?) -> String { String(decoding: (try? JSONEncoder().encode(v)) ?? Data(), as: UTF8.self) }
+
+    func testRelativeNamesMissingFromTheTaskFolderAreReadFromIndexedFolders() async throws {
+        let list = try await run(executor(), "s1", "file.list", ["root": lit("contracts")])
+        guard case .completed(_, let r) = list else { return XCTFail("\(list)") }
+        XCTAssertTrue(text(r.output).contains("Water bill March.txt"), text(r.output))
+        let read = try await run(executor(), "s1", "file.readText", ["path": lit("lease.txt")])
+        guard case .completed(_, let rr) = read else { return XCTFail("\(read)") }
+        XCTAssertTrue(text(rr.output).contains("32,500"))
+        // The task folder still wins, and writes never fall back.
+        let own = try await run(executor(), "s1", "file.readText", ["path": lit("todo.txt")])
+        guard case .completed(_, let ro) = own else { return XCTFail("\(own)") }
+        XCTAssertTrue(text(ro.output).contains("stamps"))
+        let write = try await run(executor(), "s1", "file.rename", ["target": lit("lease.txt"), "newName": lit("x.txt")])
+        if case .completed = write { XCTFail("rename fell back to an indexed folder") }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: docs + "/lease.txt"))
+    }
+
     func testReadScopeRefusesOtherFoldersAndEscapes() throws {
         try dir.write("private/secret.txt", "s")
         let scope = FileScope(root: work, readRoots: [docs])

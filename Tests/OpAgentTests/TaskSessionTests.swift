@@ -119,6 +119,22 @@ final class TaskSessionTests: XCTestCase {
         XCTAssertTrue(prompts[1].contains("Meeting moved to Thursday"))
     }
 
+    func testReadsProposedInTheSecondTurnGetAThirdTurn() async throws {
+        let planner = FakePlanner([
+            #"{"calls":[{"tool":"file.search","arguments":{"query":"meeting"}}]}"#,
+            #"{"calls":[{"tool":"file.readText","arguments":{"path":"notes.txt"}}]}"#,
+            #"{"calls":[{"tool":"assistant.reply","arguments":{"text":"The meeting moved to Thursday (notes.txt)."}}]}"#,
+        ])
+        let yes = Confirmer(.approve(.click))
+        let outcome = try await session(planner).run("when is the meeting?") { await yes($0) }
+        XCTAssertEqual(outcome.modelTurns, 3)
+        XCTAssertEqual(outcome.steps.map(\.tool), ["file.search", "file.readText"])
+        XCTAssertEqual(outcome.answer, "The meeting moved to Thursday (notes.txt).")
+        let prompts = await planner.prompts
+        XCTAssertTrue(prompts[2].contains("This is the last turn"))
+        XCTAssertTrue(prompts[2].contains("Meeting moved to Thursday"))
+    }
+
     func testInventedAnswerAfterReadingIsReplaced() async throws {
         let planner = FakePlanner([
             #"{"calls":[{"tool":"file.readText","arguments":{"path":"notes.txt"}}]}"#,

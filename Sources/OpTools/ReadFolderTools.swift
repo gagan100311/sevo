@@ -32,7 +32,7 @@ struct FolderWalker {
                       let type = attributes[.type] as? FileAttributeType else { continue }
                 // Links could point outside the scope: never follow or report them.
                 guard type == .typeRegular || type == .typeDirectory else { continue }
-                guard (try? scope.resolve(full)) != nil else { continue }
+                guard (try? scope.resolveForReading(full)) != nil else { continue }
                 let isDirectory = type == .typeDirectory
                 if result.count >= limit { return (result, true) }
                 result.append(Item(path: full, isDirectory: isDirectory,
@@ -46,10 +46,11 @@ struct FolderWalker {
 }
 
 extension FileToolSupport {
-    func folder(_ args: [String: JSONValue], _ name: String) throws -> String {
+    /// A folder to read: in the task folder, or in an indexed folder (read-only tools only).
+    func folder(_ args: [String: JSONValue], _ name: String, reading: Bool = false) throws -> String {
         let given: String
         if case .string(let s)? = args[name], !s.isEmpty { given = s } else { given = "." }
-        let full = try existing(given)
+        let full = reading ? try existingForReading(given) : try existing(given)
         guard fs.isDirectory(full) else { throw FileToolError.notAFolder(scope.display(full)) }
         return full
     }
@@ -83,7 +84,7 @@ public struct ListFolderTool: ExecutableTool {
     public func journalTargets(_ args: [String: JSONValue]) throws -> [JournalTarget] { [] }
 
     public func run(_ args: [String: JSONValue], permit: ExecutionPermit) throws -> ToolResult {
-        let root = try s.folder(args, "root")
+        let root = try s.folder(args, "root", reading: true)
         let walk = FolderWalker(scope: s.scope, limit: Self.limit).items(in: root, recursive: false)
         let entries: [JSONValue] = walk.items.map {
             .object(["path": .string(s.scope.display($0.path)), "kind": .string($0.isDirectory ? "folder" : "file"),
@@ -166,7 +167,7 @@ public struct SearchFilesTool: ExecutableTool {
     public func run(_ args: [String: JSONValue], permit: ExecutionPermit) throws -> ToolResult {
         let query = try s.string(args, "query").trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { throw FileToolError.missingArgument("query") }
-        let root = try s.folder(args, "root")
+        let root = try s.folder(args, "root", reading: true)
         if let indexed = index?.matches(for: query, under: root, limit: Self.resultLimit) {
             return indexedResult(query: query, root: root, matches: indexed)
         }
@@ -205,7 +206,7 @@ public struct SearchFilesTool: ExecutableTool {
         var sources: [ObjectRef] = []
         var origins: Set<Origin> = [FileOrigin.origin(of: root)]
         for m in matches {
-            guard !m.path.hasPrefix("/"), let full = try? s.scope.resolve((root as NSString).appendingPathComponent(m.path)),
+            guard !m.path.hasPrefix("/"), let full = try? s.scope.resolveForReading((root as NSString).appendingPathComponent(m.path)),
                   s.fs.exists(full) else { continue }
             var entry: [String: JSONValue] = ["path": .string(s.scope.display(full)), "kind": .string("file"),
                                               "matchedOn": .string(m.onName ? "name" : "content")]

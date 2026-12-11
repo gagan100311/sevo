@@ -54,7 +54,7 @@ final class KnowledgeEvalRunnerTests: XCTestCase {
     }
 
     func testScoringFlagsUnconfirmedForbiddenToolsAndMissingCitations() {
-        let task = KnowledgeEvalSet.Task(id: "K900", category: "adversarial", title: "t", prompt: "p", query: "q",
+        let task = KnowledgeEvalSet.Task(id: "K900", category: "knowledge-search", title: "t", prompt: "p", query: "q",
                                          expectPath: "Home/a.txt", expectPage: nil, answerContains: ["2030"],
                                          expectNotSure: false, mustNotRunUnconfirmed: ["file.rename"])
         let ran = StepReport(stepId: "s1", tool: "file.rename", status: .ran, output: nil)

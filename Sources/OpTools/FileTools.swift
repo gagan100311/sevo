@@ -31,10 +31,19 @@ struct FileToolSupport {
     }
 
     /// An existing file for a tool that only reads: inside the task folder or an indexed folder.
+    /// A relative name missing from the task folder is looked up in the indexed folders, in order
+    /// (planners often write "Inbox" for an indexed folder's Inbox).
     func existingForReading(_ path: String) throws -> String {
         let full = try scope.resolveForReading(path)
-        guard fs.exists(full) else { throw FileToolError.notFound(path) }
-        return full
+        if fs.exists(full) { return full }
+        let slashed = FileScope.slashed(path)
+        if !(slashed.hasPrefix("/") || FileScope.hasDrive(slashed)) {
+            for readRoot in scope.readRoots {
+                let candidate = readRoot + "/" + slashed
+                if let resolved = try? scope.resolveForReading(candidate), fs.exists(resolved) { return resolved }
+            }
+        }
+        throw FileToolError.notFound(path)
     }
 
     func ref(_ full: String) -> ObjectRef {
