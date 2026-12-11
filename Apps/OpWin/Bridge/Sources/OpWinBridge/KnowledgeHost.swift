@@ -6,7 +6,7 @@ import OpTools
 import WinSDK
 #endif
 
-/// Folder knowledge on Windows (bridge 0.6, docs/design/folder-knowledge.md), as the Mac's
+/// Folder knowledge on Windows (bridge 0.7, docs/design/folder-knowledge.md), as the Mac's
 /// KnowledgeCenter: the index of the folders the user chose (knowledge.sqlite in the data folder),
 /// the background scheduler, and what a task needs to search and read those folders. The shell's
 /// FileSystemWatcher calls `changed` with paths; the scan decides what changed.

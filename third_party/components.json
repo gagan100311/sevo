@@ -353,6 +353,23 @@
       }
     },
     {
+      "id": "whisper-cpp",
+      "name": "whisper.cpp",
+      "version": "45acbbae461c",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2023-2026 The ggml authors",
+      "homepage": "https://github.com/ggml-org/whisper.cpp",
+      "usedBy": "Voice speech to text (Providers/OpInferenceLlama/Sources/CWhisper: whisper.cpp sources at the pinned commit, compiled by SwiftPM against the ggml of the llama.cpp release, so no second ggml ships). The ANEForge encoder is built as upstream's stub (it would load a library named by an environment variable).",
+      "shipsIn": [
+        "mac-app",
+        "windows-app"
+      ],
+      "licenceFile": "whisper-cpp.txt",
+      "match": {
+        "vendored": "whisper-cpp"
+      }
+    },
+    {
       "id": "sparkle",
       "name": "Sparkle",
       "version": "2.10.1",
@@ -604,6 +621,43 @@
         "model": [
           "qwen3.5-4b-mlx-4bit",
           "qwen3.5-4b-q4km"
+        ]
+      }
+    },
+    {
+      "id": "model-whisper",
+      "name": "Whisper speech models (OpenAI), ggml conversions by the whisper.cpp project",
+      "version": "large-v3-turbo q5_0 and small q5_1, revision pinned in catalogue/models.v0.json",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2022 OpenAI",
+      "homepage": "https://github.com/openai/whisper",
+      "usedBy": "Voice speech to text, downloaded by the user from Hugging Face on first use of voice after accepting its licence",
+      "shipsIn": [
+        "model-download"
+      ],
+      "licenceFile": "whisper-models.txt",
+      "match": {
+        "model": [
+          "whisper-large-v3-turbo-q5_0",
+          "whisper-small-q5_1"
+        ]
+      }
+    },
+    {
+      "id": "model-silero-vad",
+      "name": "Silero VAD (ggml conversion by the whisper.cpp project)",
+      "version": "v5.1.2, revision pinned in catalogue/models.v0.json",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2020-present Silero Team",
+      "homepage": "https://github.com/snakers4/silero-vad",
+      "usedBy": "Drops silence before speech to text, downloaded with the speech model",
+      "shipsIn": [
+        "model-download"
+      ],
+      "licenceFile": "silero-vad.txt",
+      "match": {
+        "model": [
+          "silero-vad-v5.1.2"
         ]
       }
     },

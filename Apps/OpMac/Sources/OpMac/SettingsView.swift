@@ -29,7 +29,7 @@ struct SettingsView: View {
                 LabeledContent("Shortcut", value: "Option+Space")
                 Picker("Default input", selection: $model.defaultInputMode) {
                     Text("Text").tag("text")
-                    Text("Voice (arrives in M14)").tag("voice").disabled(true)
+                    Text("Voice").tag("voice")
                     Text("Last used").tag("lastUsed")
                 }
                 LabeledContent("Last warm open") {
@@ -40,6 +40,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            VoiceSection(voice: VoiceCenter.shared, center: network)
             TaskFolderSection(tasks: TaskCenter.shared)
             KnowledgeSection(center: KnowledgeCenter.shared)
             Section("Network") {

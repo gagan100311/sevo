@@ -64,7 +64,7 @@ jobs:
             case "$f" in
               Apps/OpWin/*|spikes/windows/*|spikes/voice-ggml/*|.github/workflows/windows-*|.github/workflows/voice-*|.github/workflows/release-*|\
               third_party/*|THIRD_PARTY_NOTICES.md|scripts/*lint.sh|scripts/check_vendored_*|\
-              scripts/third_party.py|scripts/validate_contracts.py) ;;
+              scripts/third_party.py|scripts/validate_contracts.py|scripts/voice_clips.py) ;;
               *) mac_core=true ;;
             esac
           done <<< "$files"

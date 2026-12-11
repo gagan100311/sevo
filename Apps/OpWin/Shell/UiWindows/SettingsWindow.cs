@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace OpWin;
 
-/// Settings (mirrors Apps/OpMac SettingsView): task folder, knowledge, models, Offline, start at sign-in, updates.
+/// Settings (mirrors Apps/OpMac SettingsView): task folder, knowledge, models, voice, Offline, start at sign-in, updates.
 internal sealed class SettingsWindow : Window
 {
     private readonly StackPanel _column;
@@ -39,6 +39,12 @@ internal sealed class SettingsWindow : Window
         var models = new ModelsPanel(this, defaultOnly: false);
         models.Changed += Build;
         _column.Children.Add(models.View);
+
+        // Voice
+        _column.Children.Add(Ui.Section("Voice"));
+        var voice = new VoicePanel(this);
+        voice.Changed += Build;
+        _column.Children.Add(voice.View);
 
         // Network
         _column.Children.Add(Ui.Section("Network"));
