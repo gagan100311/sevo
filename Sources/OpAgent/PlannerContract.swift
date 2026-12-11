@@ -71,26 +71,83 @@ public enum PlannerContract {
         }.joined(separator: ", ")
     }
 
-    /// {"calls": [{"tool": <enum incl. assistant.reply>, "arguments": object}]}
+    /// {"calls": [{"tool": <enum incl. assistant.reply>, "arguments": object}]}. Loose form, for
+    /// callers that only have tool ids.
     public static func outputSchema(toolIds: [String]) -> JSONValue {
         let ids = toolIds.contains(replyTool) ? toolIds : toolIds + [replyTool]
-        return .object([
+        return calls(item: .object([
+            "type": .string("object"),
+            "required": .array([.string("tool"), .string("arguments")]),
+            "properties": .object([
+                "tool": .object(["type": .string("string"), "enum": .array(ids.map(JSONValue.string))]),
+                "arguments": .object(["type": .string("object")]),
+            ]),
+        ]))
+    }
+
+    /// The output schema the app and the eval use: one alternative per tool, so each call's
+    /// arguments are that tool's own (declared names only, required ones always present). Every
+    /// argument may instead be a reference ({"fromStep", "path"} or {"fromContext"}).
+    public static func outputSchema(tools: [ToolDefinition]) -> JSONValue {
+        var items = tools.filter { $0.id != replyTool }.map { call(id: $0.id, input: $0.input) }
+        items.append(call(id: replyTool, input: .object([
+            "type": .string("object"), "required": .array([.string("text")]),
+            "properties": .object(["text": .object(["type": .string("string")])]),
+        ])))
+        return calls(item: .object(["anyOf": .array(items)]))
+    }
+
+    static func calls(item: JSONValue) -> JSONValue {
+        .object([
             "type": .string("object"),
             "required": .array([.string("calls")]),
-            "properties": .object([
-                "calls": .object([
-                    "type": .string("array"),
-                    "items": .object([
-                        "type": .string("object"),
-                        "required": .array([.string("tool"), .string("arguments")]),
-                        "properties": .object([
-                            "tool": .object(["type": .string("string"), "enum": .array(ids.map(JSONValue.string))]),
-                            "arguments": .object(["type": .string("object")]),
-                        ]),
-                    ]),
-                ]),
-            ]),
+            "properties": .object(["calls": .object(["type": .string("array"), "items": item])]),
         ])
+    }
+
+    /// A reference instead of a literal value.
+    static let references: [JSONValue] = [
+        .object(["type": .string("object"), "required": .array([.string("fromStep")]),
+                 "properties": .object(["fromStep": .object(["type": .string("string")]),
+                                        "path": .object(["type": .string("string")])])]),
+        .object(["type": .string("object"), "required": .array([.string("fromContext")]),
+                 "properties": .object(["fromContext": .object(["type": .string("integer")])])]),
+    ]
+
+    static func call(id: String, input: JSONValue?) -> JSONValue {
+        var arguments: [String: JSONValue] = ["type": .string("object")]
+        if case .object(let schema)? = input, case .object(let properties)? = schema["properties"], !properties.isEmpty {
+            arguments["properties"] = .object(properties.mapValues { property in
+                .object(["anyOf": .array([plain(property)] + references)])
+            })
+            if case .array(let required)? = schema["required"], !required.isEmpty {
+                arguments["required"] = .array(required)
+            }
+        }
+        return .object([
+            "type": .string("object"),
+            "required": .array([.string("tool"), .string("arguments")]),
+            "properties": .object(["tool": .object(["const": .string(id)]), "arguments": .object(arguments)]),
+        ])
+    }
+
+    /// Keywords both grammar compilers (llama.cpp's GBNF, xgrammar) enforce the same way.
+    /// Others ("minItems", descriptions) are left to the tool, which checks its input anyway.
+    static let grammarKeywords: Set<String> = ["type", "enum", "const", "items", "properties", "required", "anyOf", "oneOf"]
+
+    /// A property schema with only `grammarKeywords`, recursively.
+    static func plain(_ schema: JSONValue) -> JSONValue {
+        guard case .object(let object) = schema else { return schema }
+        var out: [String: JSONValue] = [:]
+        for (key, value) in object where grammarKeywords.contains(key) {
+            switch (key, value) {
+            case ("items", _): out[key] = plain(value)
+            case ("properties", .object(let properties)): out[key] = .object(properties.mapValues(plain))
+            case ("anyOf", .array(let list)), ("oneOf", .array(let list)): out[key] = .array(list.map(plain))
+            default: out[key] = value
+            }
+        }
+        return .object(out)
     }
 }
 

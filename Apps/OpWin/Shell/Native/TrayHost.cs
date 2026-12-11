@@ -14,7 +14,13 @@ internal sealed class TrayHost : IDisposable
     public event Action? HotKeyPressed;
     public event Action? OpenWorkspace;
     public event Action? OpenAbout;
+    public event Action? OpenLastTask;
+    public event Action? OpenSettings;
+    public event Action? OpenNetworkActivity;
+    public event Action? OpenFirstRun;
     public event Action? Quit;
+    /// The menu offers "Last Task" once a task has run since launch.
+    public Func<bool>? HasLastTask { get; set; }
     public Func<double?>? LastOpenMs { get; set; }
 
     public const string ShortcutLabel = "Ctrl+Alt+Space";
@@ -22,7 +28,8 @@ internal sealed class TrayHost : IDisposable
     private const int HotKeyId = 0x4F50; // "OP"
     private const uint TrayId = 1;
     private const uint WM_APP_TRAY = Win32.WM_APP + 1;
-    private const uint CmdOpen = 1, CmdWorkspace = 2, CmdQuit = 3, CmdAbout = 4;
+    private const uint CmdOpen = 1, CmdWorkspace = 2, CmdQuit = 3, CmdAbout = 4, CmdLastTask = 5, CmdSettings = 6,
+        CmdNetwork = 7, CmdFirstRun = 8;
 
     private static readonly string ClassName = "OpWin.TrayHost." + Environment.ProcessId;
     private readonly Win32.WndProc _proc; // Kept alive for the window's lifetime.
@@ -129,7 +136,11 @@ internal sealed class TrayHost : IDisposable
     {
         var menu = Win32.CreatePopupMenu();
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdOpen, $"Open Quick Panel\t{ShortcutLabel}");
+        if (HasLastTask?.Invoke() == true) Win32.AppendMenu(menu, Win32.MF_STRING, CmdLastTask, "Last Task");
         Win32.AppendMenu(menu, Win32.MF_STRING, CmdWorkspace, "Task Workspace");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdNetwork, "Network Activity");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdSettings, "Settings…");
+        Win32.AppendMenu(menu, Win32.MF_STRING, CmdFirstRun, "Set Up Sevo…");
         Win32.AppendMenu(menu, Win32.MF_SEPARATOR, 0, null);
         if (App.StoreError is { } error)
         {
@@ -152,6 +163,10 @@ internal sealed class TrayHost : IDisposable
             case CmdOpen: OpenQuickPanel?.Invoke(); break;
             case CmdWorkspace: OpenWorkspace?.Invoke(); break;
             case CmdAbout: OpenAbout?.Invoke(); break;
+            case CmdLastTask: OpenLastTask?.Invoke(); break;
+            case CmdSettings: OpenSettings?.Invoke(); break;
+            case CmdNetwork: OpenNetworkActivity?.Invoke(); break;
+            case CmdFirstRun: OpenFirstRun?.Invoke(); break;
             case CmdQuit: Quit?.Invoke(); break;
         }
     }

@@ -28,6 +28,64 @@ internal static class CoreBridge
         [MarshalAs(UnmanagedType.LPUTF8Str)] string toolJson);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_configure([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_start([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_state([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_answer(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string id,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_task_undo([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int force);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_setting_get([MarshalAs(UnmanagedType.LPUTF8Str)] string key);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_setting_set(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string key,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_models();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_runtime_check();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_network_state();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_network_set_offline(int offline);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_network_log(int limit, [MarshalAs(UnmanagedType.LPUTF8Str)] string filter);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_model_download([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int licenceAccepted);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_model_cancel([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_voice_event([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern float op_voice_audio(float[] samples, int frames, int rate, int channels);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_voice_transcribe();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_voice_models();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -40,6 +98,75 @@ internal static class CoreBridge
     public static Reply Submit(string text) => Call(() => op_submit(text));
     public static Reply Recent(int limit = 50) => Call(() => op_recent(limit));
     public static Reply Decide(string stepJson, string toolJson) => Call(() => op_decide(stepJson, toolJson));
+
+    /// Points the core at the files shipped next to OpWin.exe: the builtin skills, and pdfium.dll
+    /// (the core looks for it next to the process's exe, or at OP_PDFIUM_PATH, set here explicitly).
+    public static Reply Configure()
+    {
+        var pdfium = Path.Combine(AppContext.BaseDirectory, "pdfium.dll");
+        if (File.Exists(pdfium) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OP_PDFIUM_PATH")))
+        {
+            Environment.SetEnvironmentVariable("OP_PDFIUM_PATH", pdfium);
+        }
+        return Call(() => op_configure("{\"skills\":" + Quote(Path.Combine(AppContext.BaseDirectory, "skills"))
+            + ",\"catalogue\":" + Quote(Path.Combine(AppContext.BaseDirectory, "models.v0.json")) + "}"));
+    }
+
+    /// The Windows (llama.cpp) models in the catalogue, whether each is downloaded, and the active one.
+    public static Reply Models() => Call(op_models);
+
+    /// llama.cpp's backends load from next to the exe (CPU always; Vulkan when a driver is installed).
+    public static Reply RuntimeCheck() => Call(op_runtime_check);
+
+    public static Reply NetworkState() => Call(op_network_state);
+    public static Reply SetOffline(bool offline) => Call(() => op_network_set_offline(offline ? 1 : 0));
+    /// Newest first; `filter` is all, blocked or failed.
+    public static Reply NetworkLog(int limit = 500, string filter = "all") => Call(() => op_network_log(limit, filter));
+    /// Call only after the user accepted the model's licence in the dialog.
+    public static Reply ModelDownload(string id, bool licenceAccepted) => Call(() => op_model_download(id, licenceAccepted ? 1 : 0));
+    public static Reply ModelCancel(string id) => Call(() => op_model_cancel(id));
+
+    /// Starts a request in `folder` (null: the saved task folder). Poll TaskState for progress.
+    /// `spoken`: the text came from voice (the task is saved with input mode "voice").
+    public static Reply TaskStart(string text, string? folder = null, bool spoken = false) =>
+        Call(() => op_task_start("{\"text\":" + Quote(text) + (folder is null ? "" : ",\"folder\":" + Quote(folder))
+            + (spoken ? ",\"inputMode\":\"voice\"" : "") + "}"));
+
+    // Voice (bridge 0.6.0): the core's VoiceSession decides; the shell performs the effects it returns.
+
+    /// An event in (`{"type":"shortcutDown","ms":123}` and so on), {"effects":[...],"state":"..."} out.
+    public static Reply VoiceEvent(string json) => Call(() => op_voice_event(json));
+
+    /// Builds a voice event: `type`, plus `ms`, `taskId` when given.
+    public static Reply VoiceEvent(string type, long? ms = null, string? taskId = null) =>
+        VoiceEvent("{\"type\":" + Quote(type) + (ms is { } t ? ",\"ms\":" + t : "")
+            + (taskId is null ? "" : ",\"taskId\":" + Quote(taskId)) + "}");
+
+    /// Captured samples (mono or interleaved). Returns the chunk's level, 0 to 1. Never throws.
+    public static float VoiceAudio(float[] samples, int frames, int rate, int channels)
+    {
+        try { return op_voice_audio(samples, frames, rate, channels); }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return 0; }
+    }
+
+    /// Turns the finished clip into text and feeds it to the session. Blocks: call off the UI thread.
+    public static Reply VoiceTranscribe() => Call(op_voice_transcribe);
+
+    /// The catalogue's speech models, whether each is downloaded, and the one voice uses now.
+    public static Reply VoiceModels() => Call(op_voice_models);
+
+    private static string Quote(string value) => JsonSerializer.Serialize(value, BridgeJson.Default.String);
+
+    public static Reply TaskState(string id) => Call(() => op_task_state(id));
+
+    /// The user's answer to the card. `byClick` is true for a click on the card's button, false for Enter.
+    public static Reply TaskAnswer(string id, bool approve, bool byClick) =>
+        Call(() => op_task_answer(id, $"{{\"approve\":{(approve ? "true" : "false")},\"by\":\"{(byClick ? "click" : "keypress")}\"}}"));
+
+    public static Reply TaskUndo(string id, bool force = false) => Call(() => op_task_undo(id, force ? 1 : 0));
+
+    public static Reply SettingGet(string key) => Call(() => op_setting_get(key));
+    public static Reply SettingSet(string key, string value) => Call(() => op_setting_set(key, value));
 
     private static Reply Call(Func<IntPtr> function)
     {
@@ -78,4 +205,17 @@ public sealed record TaskItem(string Id, double CreatedAt, string Input, string 
         e.GetProperty("status").GetString() ?? "");
 
     public string When => DateTimeOffset.FromUnixTimeMilliseconds((long)(CreatedAt * 1000)).ToLocalTime().ToString("g");
+}
+
+/// Source-generated JSON for the few strings the shell encodes (trim-safe, no reflection).
+[System.Text.Json.Serialization.JsonSerializable(typeof(string))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(JsonElement))]
+internal partial class BridgeJson : System.Text.Json.Serialization.JsonSerializerContext
+{
+}
+
+internal partial class BridgeJson
+{
+    /// Indented output (Network Activity export).
+    public static BridgeJson Indented { get; } = new(new JsonSerializerOptions { WriteIndented = true });
 }

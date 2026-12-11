@@ -15,7 +15,7 @@
         <StackPanel Spacing="4">
             <TextBlock Text="Task Workspace" Style="{StaticResource SubtitleTextBlockStyle}" />
             <TextBlock x:Name="StatusText" Foreground="{StaticResource OpGreyBrush}"
-                       Text="Requests from the Quick Panel. Planning and execution arrive in later milestones." />
+                       Text="Your requests, newest first. The task window shows what each one did." />
         </StackPanel>
         <ListView x:Name="TaskList" Grid.Row="1" SelectionMode="None">
             <ListView.ItemTemplate>

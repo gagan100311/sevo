@@ -9,7 +9,7 @@ Baseline v4 context: most of the knowledge failures were about files, and the se
 1. **A `web.search` tool and a `web.read` tool.**
    - Both are Level 0 reads with typed arguments: `query` is a payload argument; `url` is a control argument, and only result URLs can be passed to it.
    - They run through the M5 executor like any other tool.
-   - Their output has origin `web`. The plan is fixed before they run, any step planned after them counts as late, and any control argument taken from them escalates. A web page cannot make Sevo do anything without asking.
+   - Their output has origin `web`. The plan is fixed before they run, any step planned after them counts as late, and any control argument taken from them escalates. A web page cannot make Sevo do anything without asking. Every argument of a network tool counts as control (risk rules 0.3.0), so a search query that repeats untrusted text also asks first.
 2. **A sourced answer.**
    - The model answers only from the fetched snippets and pages, and names each source as a title, domain and link.
    - The Quick Panel answer card shows the sources under the answer.

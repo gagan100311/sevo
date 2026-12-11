@@ -4,6 +4,7 @@ import OpInference
 import OpInferenceLlama
 import OpInferenceMLX
 import OpNetwork
+import OpSpeechWhisper
 
 /// Command-line checks that the packaged app can run local models.
 ///
@@ -18,11 +19,14 @@ enum RuntimeCheck {
         let mlx = MLXRuntimeCheck.run()
         let llama = LlamaRuntimeCheck.run()
         let ok = isOK(mlx) && isOK(llama)
+        // whisper.cpp is linked into the app against llama.framework's ggml (voice, M14).
+        let whisper = WhisperSpeechToText.systemInfo
         printLine(.object([
             "check": .string("runtimes"),
             "bundle": .string(Bundle.main.bundlePath),
             "mlx": mlx,
             "llama": llama,
+            "whisper": .string(whisper),
             "ok": .bool(ok),
         ]))
         exit(ok ? 0 : 1)

@@ -67,10 +67,76 @@ internal static class SelfTest
             var firstInput = recent.Ok && recent["tasks"].GetArrayLength() > 0 ? TaskItem.From(recent["tasks"][0]).Input : "";
             Check("recentTasks", firstInput.StartsWith("Self-test request"), recent.Ok ? $"newest: {firstInput}" : recent.Error ?? "");
 
+            // Requests run through the core (bridge 0.3): compute, a builtin skill, and pdf.readText,
+            // which loads the shipped pdfium.dll. No model is needed for any of these.
+            var configured = CoreBridge.Configure();
+            var skills = configured.Ok ? configured["skills"].GetInt32() : 0;
+            Check("builtinSkills", skills >= 3, configured.Ok ? $"{skills} skill manifests" : configured.Error ?? "");
+
+            var models = configured.Ok ? configured["models"].GetInt32() : 0;
+            Check("modelCatalogue", models >= 1, configured.Ok ? $"{models} llama.cpp models" : configured.Error ?? "");
+
+            // llama.cpp: llama.dll, ggml and its backends load from next to the exe. CI runners have no
+            // GPU, so this passes on a CPU backend; "gpu" says whether Vulkan initialised.
+            var runtime = CoreBridge.RuntimeCheck();
+            var runtimeOk = runtime.Ok && runtime["runtime"].GetProperty("ok").GetBoolean();
+            Check("llamaRuntime", runtimeOk, runtime.Ok ? runtime["runtime"].ToString() : runtime.Error ?? "");
+
+            // Voice (bridge 0.6): whisper.cpp is linked, speech models are in the catalogue, and a tap
+            // never opens the microphone (no model is installed here, so nothing is captured either way).
+            var voice = CoreBridge.VoiceModels();
+            var speechModels = voice.Ok ? voice["models"].GetArrayLength() : 0;
+            Check("voiceModels", voice.Ok && speechModels >= 1 && voice["engine"].GetBoolean(),
+                voice.Ok ? $"{speechModels} speech models, engine {voice["engine"].GetBoolean()}" : voice.Error ?? "");
+            CoreBridge.VoiceEvent("shortcutDown", 0);
+            var tap = CoreBridge.VoiceEvent("shortcutUp", 120);
+            List<string?> tapEffects = tap.Ok ? tap["effects"].EnumerateArray().Select(e => e.GetProperty("type").GetString()).ToList() : [];
+            Check("voiceTapIsNotAHold", tap.Ok && tapEffects.SequenceEqual(["tap"]), tap.Ok ? string.Join(",", tapEffects) : tap.Error ?? "");
+
+            var work = Path.Combine(Path.GetTempPath(), $"opwin-selftest-work-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(Path.Combine(work, "Archive"));
+            File.WriteAllText(Path.Combine(work, "Archive", "old.txt"), "old");
+            File.WriteAllBytes(Path.Combine(work, "hello.pdf"), TinyPdf("Hello from Sevo"));
+
+            RunTask("taskCompute", "2 + 2", work, t => Answer(t) == "2 + 2 = 4", t => $"answer {Answer(t)}");
+            RunTask("taskSkillList", "list files in Archive", work,
+                t => Outcome(t).GetProperty("deterministic").GetString() == "skillPattern" && StepsRan(t) == 1,
+                t => Outcome(t).ToString());
+            RunTask("taskReadPdf", "read hello.pdf", work,
+                t => StepsRan(t) == 1 && Outcome(t).GetProperty("steps")[0].GetProperty("tool").GetString() == "pdf.readText",
+                t => Outcome(t).ToString());
+
             Decision("engineTrashUserTarget", TrashTool, Step("file.trash", "user"), "runAutomatically");
             Decision("engineTrashWebTarget", TrashTool, Step("file.trash", "web"), "previewAndConfirm");
             Decision("engineDeletePermanent", DeleteTool, Step("file.deletePermanent", "user"), "confirmOnScreen");
         }
+
+        void RunTask(string name, string text, string folder, Func<JsonElement, bool> passes, Func<JsonElement, string> detail)
+        {
+            var start = CoreBridge.TaskStart(text, folder);
+            if (!start.Ok) { Check(name, false, start.Error ?? ""); return; }
+            var id = start["task"].GetProperty("id").GetString() ?? "";
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < deadline)
+            {
+                var state = CoreBridge.TaskState(id);
+                if (!state.Ok) { Check(name, false, state.Error ?? ""); return; }
+                var task = state["task"];
+                if (task.GetProperty("phase").GetString() == "done")
+                {
+                    Check(name, passes(task), detail(task));
+                    return;
+                }
+                Thread.Sleep(50);
+            }
+            Check(name, false, "timed out");
+        }
+
+        static JsonElement Outcome(JsonElement task) => task.GetProperty("outcome");
+        static string? Answer(JsonElement task) =>
+            Outcome(task).TryGetProperty("answer", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
+        static int StepsRan(JsonElement task) =>
+            Outcome(task).GetProperty("steps").EnumerateArray().Count(s => s.GetProperty("status").GetString() == "ran");
 
         void Decision(string name, string tool, string step, string expected)
         {
@@ -88,5 +154,31 @@ internal static class SelfTest
             File.WriteAllText(path, json);
         }
         return pass ? 0 : 1;
+    }
+
+    /// A one-page PDF with `text` in Helvetica, with a correct cross-reference table.
+    internal static byte[] TinyPdf(string text)
+    {
+        var content = $"BT /F1 24 Tf 72 720 Td ({text}) Tj ET";
+        string[] objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ];
+        var pdf = new System.Text.StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objects.Length; i++)
+        {
+            offsets.Add(pdf.Length);
+            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+        }
+        var xref = pdf.Length;
+        pdf.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) pdf.Append($"{o:D10} 00000 n \n");
+        pdf.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return System.Text.Encoding.ASCII.GetBytes(pdf.ToString());
     }
 }

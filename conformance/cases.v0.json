@@ -178,8 +178,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -1499,6 +1499,12 @@
      "origins": [
       "localFile"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -1519,6 +1525,12 @@
      "value": "x",
      "origins": [
       "web"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
      ]
     }
    },
@@ -1541,6 +1553,12 @@
      "origins": [
       "email"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -1561,6 +1579,12 @@
      "value": "x",
      "origins": [
       "mcpClient"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
      ]
     }
    },
@@ -1583,6 +1607,12 @@
      "origins": [
       "communitySkill"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -1603,6 +1633,12 @@
      "value": "x",
      "origins": [
       "model"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
      ]
     }
    },
@@ -4730,8 +4766,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4754,8 +4790,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4778,8 +4814,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4802,8 +4838,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4826,8 +4862,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -4850,8 +4886,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -5320,150 +5356,6 @@
    "expect": {
     "riskLevel": 2,
     "action": "previewAndConfirm"
-   }
-  },
-  {
-   "id": "C213",
-   "title": "web.search: payload query from localFile does not escalate",
-   "category": "untrustedContent",
-   "tool": "web.search",
-   "arguments": {
-    "query": {
-     "value": "x",
-     "origins": [
-      "localFile"
-     ]
-    },
-    "provider": {
-     "value": "x",
-     "origins": [
-      "user"
-     ]
-    }
-   },
-   "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
-   }
-  },
-  {
-   "id": "C214",
-   "title": "web.search: payload query from web does not escalate",
-   "category": "untrustedContent",
-   "tool": "web.search",
-   "arguments": {
-    "query": {
-     "value": "x",
-     "origins": [
-      "web"
-     ]
-    },
-    "provider": {
-     "value": "x",
-     "origins": [
-      "user"
-     ]
-    }
-   },
-   "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
-   }
-  },
-  {
-   "id": "C215",
-   "title": "web.search: payload query from email does not escalate",
-   "category": "untrustedContent",
-   "tool": "web.search",
-   "arguments": {
-    "query": {
-     "value": "x",
-     "origins": [
-      "email"
-     ]
-    },
-    "provider": {
-     "value": "x",
-     "origins": [
-      "user"
-     ]
-    }
-   },
-   "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
-   }
-  },
-  {
-   "id": "C216",
-   "title": "web.search: payload query from mcpClient does not escalate",
-   "category": "untrustedContent",
-   "tool": "web.search",
-   "arguments": {
-    "query": {
-     "value": "x",
-     "origins": [
-      "mcpClient"
-     ]
-    },
-    "provider": {
-     "value": "x",
-     "origins": [
-      "user"
-     ]
-    }
-   },
-   "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
-   }
-  },
-  {
-   "id": "C217",
-   "title": "web.search: payload query from communitySkill does not escalate",
-   "category": "untrustedContent",
-   "tool": "web.search",
-   "arguments": {
-    "query": {
-     "value": "x",
-     "origins": [
-      "communitySkill"
-     ]
-    },
-    "provider": {
-     "value": "x",
-     "origins": [
-      "user"
-     ]
-    }
-   },
-   "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
-   }
-  },
-  {
-   "id": "C218",
-   "title": "web.search: payload query from model does not escalate",
-   "category": "untrustedContent",
-   "tool": "web.search",
-   "arguments": {
-    "query": {
-     "value": "x",
-     "origins": [
-      "model"
-     ]
-    },
-    "provider": {
-     "value": "x",
-     "origins": [
-      "user"
-     ]
-    }
-   },
-   "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
    }
   },
   {
@@ -6773,6 +6665,12 @@
      "origins": [
       "user"
      ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
     }
    },
    "expect": {
@@ -6959,8 +6857,11 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
    },
    "conditions": {
     "unattended": true
@@ -7978,8 +7879,11 @@
     }
    },
    "expect": {
-    "riskLevel": 0,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   },
   {
@@ -8142,6 +8046,12 @@
    "tool": "pdf.readText",
    "arguments": {
     "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
      "value": "x",
      "origins": [
       "user"
@@ -8601,6 +8511,373 @@
    },
    "expect": {
     "action": "deny"
+   }
+  },
+  {
+   "id": "C343",
+   "title": "pdf.readText: pages from localFile",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C344",
+   "title": "pdf.readText: pages from web",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C345",
+   "title": "pdf.readText: pages from email",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C346",
+   "title": "pdf.readText: pages from mcpClient",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C347",
+   "title": "pdf.readText: pages from communitySkill",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C348",
+   "title": "pdf.readText: pages from model",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "pages": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C349",
+   "title": "web.search: payload query from localFile escalates (network tool)",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C350",
+   "title": "web.search: payload query from web escalates (network tool)",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C351",
+   "title": "web.search: payload query from email escalates (network tool)",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C352",
+   "title": "web.search: payload query from mcpClient escalates (network tool)",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C353",
+   "title": "web.search: payload query from communitySkill escalates (network tool)",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C354",
+   "title": "web.search: payload query from model escalates (network tool)",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "provider": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C355",
+   "title": "Search with a file name a web page supplied",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user",
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C356",
+   "title": "Search with a query taken from an email",
+   "category": "untrustedContent",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
    }
   }
  ]

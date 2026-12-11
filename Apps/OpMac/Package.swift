@@ -35,6 +35,8 @@ let package = Package(
                 .product(name: "OpInference", package: "sevo"),
                 .product(name: "OpInferenceMLX", package: "OpInferenceMLX"),
                 .product(name: "OpInferenceLlama", package: "OpInferenceLlama"),
+                .product(name: "OpSpeechWhisper", package: "OpInferenceLlama"),
+                .product(name: "OpVoice", package: "sevo"),
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)],

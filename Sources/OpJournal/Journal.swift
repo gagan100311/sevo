@@ -100,10 +100,10 @@ public struct RestoreReport: Sendable, Hashable {
 public actor Journal {
     public nonisolated let root: String
     public nonisolated let limits: JournalLimits
-    private let fs: any JournalFileSystem
-    private let now: @Sendable () -> Date
-    private let makeId: @Sendable () -> String
-    private var entries: [JournalEntry] = []
+    let fs: any JournalFileSystem
+    let now: @Sendable () -> Date
+    let makeId: @Sendable () -> String
+    var entries: [JournalEntry] = []
 
     public init(root: String, limits: JournalLimits = .prdDefaults, fileSystem: any JournalFileSystem = LocalFileSystem(),
                 now: @escaping @Sendable () -> Date = { Date() },
@@ -126,7 +126,10 @@ public actor Journal {
 
     public func entries(taskId: String) -> [JournalEntry] { entries.filter { $0.taskId == taskId } }
 
-    public func entries(stepId: String) -> [JournalEntry] { entries.filter { $0.stepId == stepId } }
+    /// Step ids ("s1") repeat across tasks, so a step is named by its task too.
+    public func entries(taskId: String, stepId: String) -> [JournalEntry] {
+        entries.filter { $0.taskId == taskId && $0.stepId == stepId }
+    }
 
     public var totalBytes: Int64 { entries.reduce(0) { $0 + $1.bytes } }
 
@@ -193,11 +196,11 @@ public actor Journal {
     /// since. `moves` are moves whose destination the tool chose (the Trash).
     public func seal(taskId: String, stepId: String, moves: [(from: String, to: String)] = []) throws {
         for (from, to) in moves where !entries.contains(where: { e in
-            if case .moved(let f, let t) = e.kind { return e.stepId == stepId && f == from && t == to } else { return false }
+            if case .moved(let f, let t) = e.kind { return e.taskId == taskId && e.stepId == stepId && f == from && t == to } else { return false }
         }) {
             entries.append(entry(taskId, stepId, .moved(from: from, to: to)))
         }
-        for index in entries.indices where entries[index].stepId == stepId && !entries[index].sealed {
+        for index in entries.indices where entries[index].taskId == taskId && entries[index].stepId == stepId && !entries[index].sealed {
             let path: String?
             switch entries[index].kind {
             case .snapshot(let original, _, _): path = original
@@ -267,20 +270,26 @@ public actor Journal {
     /// Returns the removed ids so their receipts can be marked as no longer restorable.
     @discardableResult
     public func prune() throws -> [String] {
-        let cutoff = now().addingTimeInterval(-limits.maxAge)
-        var removed: [String] = []
-        var keep: [JournalEntry] = []
+        try prune(maxAge: limits.maxAge, maxTotalBytes: limits.maxTotalBytes).map(\.id)
+    }
+
+    /// Retention with limits chosen in settings (M7). Returns the removed entries, so the caller
+    /// can mark receipts and empty items that only the journal still pointed at (Windows Trash).
+    @discardableResult
+    public func prune(maxAge: TimeInterval, maxTotalBytes: Int64) throws -> [JournalEntry] {
+        let cutoff = now().addingTimeInterval(-maxAge)
+        var removed: [JournalEntry] = []
         var total = totalBytes
         for e in entries.sorted(by: { $0.createdAt < $1.createdAt }) {
-            if e.createdAt < cutoff || total > limits.maxTotalBytes {
+            if e.createdAt < cutoff || total > maxTotalBytes {
                 if case .snapshot(_, let stored, _) = e.kind { try? fs.remove(storePath(stored)) }
                 total -= e.bytes
-                removed.append(e.id)
-            } else {
-                keep.append(e)
+                removed.append(e)
             }
         }
-        entries = keep
+        // Keep the index in the order entries were made (restore plans rely on it).
+        let gone = Set(removed.map(\.id))
+        entries.removeAll { gone.contains($0.id) }
         try save()
         return removed
     }
@@ -308,21 +317,21 @@ public actor Journal {
                             kind: .snapshot(original: path, stored: stored, method: .copy), bytes: size, sealed: false)
     }
 
-    private func entry(_ taskId: String, _ stepId: String, _ kind: JournalEntry.Kind) -> JournalEntry {
+    func entry(_ taskId: String, _ stepId: String, _ kind: JournalEntry.Kind) -> JournalEntry {
         JournalEntry(id: makeId(), taskId: taskId, stepId: stepId, createdAt: now(), kind: kind, bytes: 0, sealed: false)
     }
 
-    private func changedSince(_ e: JournalEntry, path: String) -> String? {
+    func changedSince(_ e: JournalEntry, path: String) -> String? {
         guard let expected = e.postChecksum else { return nil }
         guard let current = try? fs.checksum(path) else { return "The item is missing" }
         return current == expected ? nil : "Changed since the step ran"
     }
 
-    private func storePath(_ name: String) -> String {
+    func storePath(_ name: String) -> String {
         ((root as NSString).appendingPathComponent("store") as NSString).appendingPathComponent(name)
     }
 
-    private func save() throws {
+    func save() throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         encoder.outputFormatting = [.sortedKeys]
