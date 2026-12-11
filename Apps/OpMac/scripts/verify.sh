@@ -38,7 +38,14 @@ if [[ "${OP_SKIP_RUNTIME_CHECK:-}" != "1" ]]; then
   out="$("$app/Contents/MacOS/OpMac" --check-runtimes)" || { echo "$out"; fail "runtime check (MLX or llama.cpp did not load from the bundle)"; }
   echo "$out"
   ok "MLX and llama.cpp load from the bundle"
+  grep -q '"whisper"' <<<"$out" || fail "whisper.cpp is not linked into the app"
+  ok "whisper.cpp is linked (on llama.framework's ggml)"
 fi
+# Voice (M14): the microphone prompt's text, and the hardened-runtime audio-input entitlement.
+/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$plist" >/dev/null || fail "NSMicrophoneUsageDescription missing"
+codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q 'com.apple.security.device.audio-input' \
+  || fail "audio-input entitlement missing from the signature"
+ok "microphone usage text and entitlement present"
 if [[ -n "$OP_SPARKLE_PUBLIC_KEY" ]]; then
   /usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$plist" >/dev/null || fail "SUPublicEDKey missing"
   ok "Sparkle keys present"

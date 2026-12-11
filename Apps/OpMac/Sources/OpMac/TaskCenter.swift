@@ -70,7 +70,7 @@ final class TaskCenter: ObservableObject {
     }
 
     /// Plans and runs `request` in the task folder; shows the task window.
-    func run(_ request: String) {
+    func run(_ request: String, inputMode: String = "text") {
         guard !isBusy, let store = AppModel.shared.store else { showWindow(); return }
         let taskId = UUID().uuidString.lowercased()
         let folder = self.folder
@@ -79,7 +79,7 @@ final class TaskCenter: ObservableObject {
         Task {
             let now = Date().timeIntervalSince1970
             // Receipts reference tasks(id): the row must exist before any step runs.
-            try? await store.insert(TaskRecord(id: taskId, createdAt: now, input: request, inputMode: "text", status: .running))
+            try? await store.insert(TaskRecord(id: taskId, createdAt: now, input: request, inputMode: inputMode, status: .running))
             await AppModel.shared.reload()
             let outcome = await plan(request, taskId: taskId, folder: folder, store: store)
             current?.outcome = outcome
@@ -87,6 +87,7 @@ final class TaskCenter: ObservableObject {
             current?.card = nil
             let failed = outcome.error != nil || outcome.steps.contains { if case .failed = $0.status { return true }; return false }
             try? await store.updateStatus(taskId: taskId, to: failed ? .failed : .succeeded, at: Date().timeIntervalSince1970)
+            VoiceCenter.shared.finished(answer: failed ? nil : outcome.answer, failed: failed)
             await AppModel.shared.reload()
             ModelHost.shared.keepAlive()
         }
@@ -125,15 +126,29 @@ final class TaskCenter: ObservableObject {
         current?.card = card
         current?.phase = .confirming
         showWindow()
+        VoiceCenter.shared.cardShown(card)
         let answer = await withCheckedContinuation { continuation = $0 }
         current?.card = nil
         current?.phase = .planning
+        VoiceCenter.shared.cardClosed()
         return answer
     }
 
     func answer(_ answer: ConfirmationAnswer) {
         continuation?.resume(returning: answer)
         continuation = nil
+    }
+
+    /// A spoken answer to the card on screen. Ignored unless that exact card is still waiting and
+    /// accepts voice; the engine (ConfirmationManager) checks the gesture again before anything runs.
+    func answerByVoice(confirmationId: String, approve: Bool) {
+        guard let card = current?.card, card.record.confirmationId == confirmationId else { return }
+        if approve {
+            guard !card.needsClickOnCard else { return }
+            answer(.approve(.voice))
+        } else {
+            answer(.decline)
+        }
     }
 
     func undo(force: Bool = false) {
