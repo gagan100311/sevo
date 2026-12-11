@@ -41,5 +41,3 @@ Typed `say` texts with a no-model route: 40 of 40 requests (the rest need the pl
 [36;1m"$bin/op-voice-eval" --engine apple --allow-asset-download --clips evals/voice/clips.v0.json --audio "$W/clips" \[0m
 [36;1m  --skills skills/builtin --out "$W/results/voice-eval-macos-speechanalyzer" --label "macOS system voices, SpeechAnalyzer, CI runner"[0m
 [36;1mcat "$W/results/voice-eval-macos-speechanalyzer.md" >> "$GITHUB_STEP_SUMMARY"[0m
-shell: /bin/bash -e {0}
-env:
