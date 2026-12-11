@@ -16,9 +16,10 @@ import OpStorage
 /// 0.4.0: the planner model through llama.cpp on Windows (op_models, op_runtime_check).
 /// 0.5.0: NetworkGate, Offline, Network Activity and model downloads (op_network_*, op_model_*).
 /// 0.6.0: voice (op_voice_*), task inputMode, voice answers to Level 2 cards, speech model downloads.
-/// 0.7.0: Recovery Centre (op_recovery_*); op_task_undo restores through it and asks the shell to
+/// 0.7.0: folder knowledge (op_knowledge_*); a task outcome lists its sources.
+/// 0.8.0: Recovery Centre (op_recovery_*); op_task_undo restores through it and asks the shell to
 ///        open Recovery when a file changed since (`needsRecovery`). `force` is ignored.
-public let bridgeVersion = "0.7.0"
+public let bridgeVersion = "0.8.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -148,6 +149,8 @@ public enum Bridge {
                                   speechModel: try blocking { try await opened.setting(VoiceHost.speechModelKey) })
             store = opened
             BridgeState.shared.dataFolder = folder
+            // Knowledge is optional: if its index can't open, tasks still run without it.
+            do { try KnowledgeHost.shared.start(dataFolder: folder) } catch { KnowledgeHost.shared.stop() }
             // Copy retention runs at launch: expired copies go, receipts are marked, expired items leave
             // Sevo's Trash. History (a year) is pruned after tasks, not here, so an import of older
             // tasks on this open is never removed straight away. Best effort: never blocks opening.
@@ -415,6 +418,60 @@ public enum Bridge {
         return (try? Reply.ok("cancelled", id)) ?? Reply.error("encode")
     }
 
+    // MARK: Folder knowledge (0.7.0)
+
+    public static func knowledgeState() -> String {
+        BridgeState.shared.run { _ in try Reply.json(KnowledgeHost.shared.state()) }
+    }
+
+    public static func knowledgeAdd(path: String) -> String {
+        BridgeState.shared.run { _ in try Reply.ok("folder", KnowledgeHost.shared.add(path)) }
+    }
+
+    public static func knowledgeRemove(path: String) -> String {
+        BridgeState.shared.run { _ in
+            try KnowledgeHost.shared.remove(path)
+            return try Reply.ok("removed", path)
+        }
+    }
+
+    public static func knowledgePause(path: String, paused: Bool) -> String {
+        BridgeState.shared.run { _ in
+            try KnowledgeHost.shared.setPaused(path, paused)
+            return try Reply.ok("paused", paused)
+        }
+    }
+
+    public static func knowledgeReindex(path: String) -> String {
+        BridgeState.shared.run { _ in
+            try KnowledgeHost.shared.reindex(path)
+            return try Reply.ok("reindex", path)
+        }
+    }
+
+    public static func knowledgePauseAll(_ paused: Bool) -> String {
+        BridgeState.shared.run { _ in
+            try KnowledgeHost.shared.setPausedByUser(paused)
+            return try Reply.ok("paused", paused)
+        }
+    }
+
+    /// `json`: an array of changed paths from the shell's watchers. Doesn't take the store lock.
+    public static func knowledgeChanged(json: String) -> String {
+        do {
+            let paths = try JSONDecoder().decode([String].self, from: Data(json.utf8))
+            try KnowledgeHost.shared.changed(paths)
+            return try Reply.ok("noted", paths.count)
+        } catch {
+            return Reply.error("\(error)")
+        }
+    }
+
+    public static func knowledgePowerChanged() -> String {
+        KnowledgeHost.shared.powerChanged()
+        return (try? Reply.ok("noted", true)) ?? Reply.error("encode")
+    }
+
     /// Settings the shell may read and write. Others stay with the core.
     static let shellSettings: Set<String> = [TaskRuns.folderKey, "firstRunCompleted",
                                              VoiceHost.replyAloudKey, VoiceHost.speechModelKey]
@@ -540,4 +597,44 @@ public func op_model_download(_ id: UnsafePointer<CChar>?, _ licenceAccepted: In
 @_cdecl("op_model_cancel")
 public func op_model_cancel(_ id: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
     makeCString(Bridge.modelCancel(id: string(id) ?? ""))
+}
+
+@_cdecl("op_knowledge_state")
+public func op_knowledge_state() -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgeState())
+}
+
+@_cdecl("op_knowledge_add")
+public func op_knowledge_add(_ path: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgeAdd(path: string(path) ?? ""))
+}
+
+@_cdecl("op_knowledge_remove")
+public func op_knowledge_remove(_ path: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgeRemove(path: string(path) ?? ""))
+}
+
+@_cdecl("op_knowledge_pause")
+public func op_knowledge_pause(_ path: UnsafePointer<CChar>?, _ paused: Int32) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgePause(path: string(path) ?? "", paused: paused != 0))
+}
+
+@_cdecl("op_knowledge_reindex")
+public func op_knowledge_reindex(_ path: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgeReindex(path: string(path) ?? ""))
+}
+
+@_cdecl("op_knowledge_pause_all")
+public func op_knowledge_pause_all(_ paused: Int32) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgePauseAll(paused != 0))
+}
+
+@_cdecl("op_knowledge_changed")
+public func op_knowledge_changed(_ json: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgeChanged(json: string(json) ?? "[]"))
+}
+
+@_cdecl("op_knowledge_power_changed")
+public func op_knowledge_power_changed() -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.knowledgePowerChanged())
 }

@@ -81,7 +81,7 @@ This doc covers what exists, what is missing, the design, the decisions, and the
 ### 3. Windows UI: a "Recovery" page (WinUI 3)
 
 - The same model and wording as the Mac. It is a new page in the Task Workspace window, reached from the tray menu and from the result card.
-- **Bridge 0.7.0 adds:**
+- **Bridge 0.8.0 adds:**
   - `op_recovery_tasks(query, limit)`
   - `op_recovery_task(id)`
   - `op_recovery_plan(json)`
@@ -119,7 +119,7 @@ This doc covers what exists, what is missing, the design, the decisions, and the
 - **The Quick Panel is not touched in v1.** A typed "undo that" command is a possible later addition, coordinated with workstream D.
 - **Files that do change:**
   - **Mac app:** the menu, the result card, and a new window.
-  - **Windows bridge:** a minor version bump (0.7.0; voice took 0.6.0).
+  - **Windows bridge:** a minor version bump (0.8.0; voice took 0.6.0 and folder knowledge 0.7.0).
   - **Windows Workspace window:** a new page.
   - **`TaskCenter` and `TaskRuns` undo:** these move onto `OpRecovery`.
 - The release build, PR 49 and the M6 eval are left alone.
@@ -137,7 +137,7 @@ This doc covers what exists, what is missing, the design, the decisions, and the
 | --- | --- | --- | --- |
 | 1 | `OpRecovery`: catalog, restore plan with dependents, resolutions, restore-as-copy, `recovery.restore` tool and receipt, retention wiring, settings write-back | Unit tests and the restore matrix on 3 OSes | Review |
 | 2 | Mac Recovery window, menu item, "See in Recovery", retention settings; `TaskCenter` undo moves onto `OpRecovery` | macOS CI build; screenshots from CI | Review |
-| 3 | Windows bridge 0.7.0 and the WinUI Recovery page; `TaskRuns` undo moves onto `OpRecovery`; Sevo Trash retention | Windows CI build and self-test | Review |
+| 3 | Windows bridge 0.8.0 and the WinUI Recovery page; `TaskRuns` undo moves onto `OpRecovery`; Sevo Trash retention | Windows CI build and self-test | Review |
 | 4 | Hands-on check: run, edit, restore and conflict on real files | About 30 min on your Mac (only with your go) and 30 min on the Windows VM | About 1 h |
 
 The estimated total is two to three weeks of background work. About 2 hours of your time goes to reviews and the two hands-on checks.
@@ -153,7 +153,7 @@ The estimated total is two to three weeks of background work. About 2 hours of y
 - **The restore core shipped in #50, and the Mac and Windows UI in the PR after it.**
 - **Bug fixed along the way.** Journal lookups and sealing now use task id plus step id. Step ids repeat across tasks, so a receipt could pick up another task's journal entries.
 - **How a restore task is linked to the task it restored.** A restore task is stored with `inputMode = "restore:<task id>"`, so no schema change is needed.
-- **Windows bridge 0.7.0.**
+- **Windows bridge 0.8.0.**
   - `op_recovery_restore` runs synchronously, because restores are quick.
   - If the engine wants approval (the journal can't capture the current state), the restore doesn't run, and the reply says why.
   - `op_task_undo` never overwrites. When a file changed since the task, it sets `needsRecovery`, and the shell opens Recovery.

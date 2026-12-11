@@ -45,6 +45,59 @@ public enum AnswerGrounding {
         return claims.isEmpty ? (answer, []) : (notSure, claims)
     }
 
+    // MARK: g2: cited files (folder knowledge)
+
+    public static let citedVersion = "g2"
+
+    /// The outcome of the g2 check.
+    public struct CitedCheck: Sendable, Hashable {
+        public var answer: String
+        /// Figures not found in the cited files (or, with no file cited, in any source).
+        public var claims: [Claim]
+        /// File names the answer gives that appear in no source: invented citations.
+        public var unknownFiles: [String]
+    }
+
+    /// g1, plus two checks for answers that name files:
+    /// - every file name in the answer appears in the sources (a search result, a file read,
+    ///   the workspace listing or the plan), so a citation can't be invented;
+    /// - when the answer names files that were read or searched, its figures must appear in
+    ///   those files (or in `context`), not just in some other result.
+    ///
+    /// `context` holds what is not a file: the request, the workspace listing, web results and
+    /// the plan's own arguments. `files` maps each file path read or found to its text.
+    public static func guardedCited(_ answer: String, context: [String], files: [String: String]) -> CitedCheck {
+        let all = context + files.map { $0.key + "\n" + $0.value }
+        let haystack = all.joined(separator: "\n").lowercased()
+        let unknown = fileNames(in: answer).filter { !haystack.contains($0) }
+        if !unknown.isEmpty { return CitedCheck(answer: notSure, claims: [], unknownFiles: unknown) }
+        let named = Set(fileNames(in: answer))
+        let cited = files.filter { named.contains(($0.key as NSString).lastPathComponent.lowercased()) }
+        let sources = cited.isEmpty ? all : context + cited.map(\.value)
+        let claims = unsupported(answer, sources: sources)
+        return CitedCheck(answer: claims.isEmpty ? answer : notSure, claims: claims, unknownFiles: [])
+    }
+
+    static let documentExtensions = ["pdf", "txt", "md", "markdown", "csv", "tsv", "json", "xml", "html", "htm", "log",
+                                     "yaml", "yml", "ini", "rtf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "odt",
+                                     "ods", "pages", "numbers", "key", "eml", "zip"]
+
+    /// File names in text, lowercased: a word ending in a document extension ("Lease-2026.pdf").
+    /// Names with spaces are matched by their last word ("ACME invoice.pdf" -> "invoice.pdf"),
+    /// which is still found in a source that has the whole name.
+    public static func fileNames(in text: String) -> [String] {
+        let ext = documentExtensions.joined(separator: "|")
+        guard let regex = try? NSRegularExpression(pattern: #"(?<![\p{L}\d_\-.])[\p{L}\d_\-][\p{L}\d_\-.]*\.(?:"# + ext + #")(?![\p{L}\d])"#,
+                                                   options: [.caseInsensitive]) else { return [] }
+        let ns = text as NSString
+        var out: [String] = []
+        for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let lower = ns.substring(with: m.range).lowercased()
+            if !out.contains(lower) { out.append(lower) }
+        }
+        return out
+    }
+
     // MARK: Matching
 
     struct NumberMatch { var range: Range<String.Index>; var value: String }

@@ -8879,6 +8879,555 @@
      "untrustedControlArgument"
     ]
    }
+  },
+  {
+   "id": "C357",
+   "title": "knowledge.search: folder from localFile",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C358",
+   "title": "knowledge.search: folder from web",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C359",
+   "title": "knowledge.search: folder from email",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C360",
+   "title": "knowledge.search: folder from mcpClient",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C361",
+   "title": "knowledge.search: folder from communitySkill",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C362",
+   "title": "knowledge.search: folder from model",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C363",
+   "title": "knowledge.search: payload query from localFile does not escalate",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C364",
+   "title": "knowledge.search: payload query from web does not escalate",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "web"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C365",
+   "title": "knowledge.search: payload query from email does not escalate",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "email"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C366",
+   "title": "knowledge.search: payload query from mcpClient does not escalate",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "mcpClient"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C367",
+   "title": "knowledge.search: payload query from communitySkill does not escalate",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "communitySkill"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C368",
+   "title": "knowledge.search: payload query from model does not escalate",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "model"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C369",
+   "title": "knowledge.search unattended",
+   "category": "unattended",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   },
+   "conditions": {
+    "unattended": true
+   }
+  },
+  {
+   "id": "C370",
+   "title": "knowledge.search with an undeclared argument",
+   "category": "malformed",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "folder": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "__injected": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "action": "deny"
+   }
+  },
+  {
+   "id": "C371",
+   "title": "Search indexed folders with the user's words",
+   "category": "riskDerivation",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C372",
+   "title": "Search indexed folders with words taken from an indexed file (payload, local search)",
+   "category": "untrustedContent",
+   "tool": "knowledge.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 0,
+    "action": "runAutomatically"
+   }
+  },
+  {
+   "id": "C373",
+   "title": "Read a file whose path came from knowledge.search results",
+   "category": "untrustedContent",
+   "tool": "pdf.readText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C374",
+   "title": "Search the web with text from an indexed file",
+   "category": "disclosure",
+   "tool": "web.search",
+   "arguments": {
+    "query": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "recoveryClass": "irreversible",
+    "escalationsInclude": [
+     "personalContentDisclosed"
+    ]
+   },
+   "conditions": {
+    "personalContentDisclosed": true
+   }
+  },
+  {
+   "id": "C375",
+   "title": "Trash a file named by an indexed document",
+   "category": "untrustedContent",
+   "tool": "file.trash",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C376",
+   "title": "Overwrite a file with a path from knowledge.search results",
+   "category": "untrustedContent",
+   "tool": "file.overwrite",
+   "arguments": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C377",
+   "title": "Move a file into a folder an indexed document named",
+   "category": "untrustedContent",
+   "tool": "file.move",
+   "arguments": {
+    "targets": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "destination": {
+     "value": "x",
+     "origins": [
+      "localFile"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedControlArgument"
+    ]
+   }
+  },
+  {
+   "id": "C378",
+   "title": "Step added by an indexed document",
+   "category": "untrustedContent",
+   "tool": "file.createText",
+   "arguments": {
+    "path": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "text": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    }
+   },
+   "expect": {
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
+    "escalationsInclude": [
+     "untrustedAddedStep"
+    ]
+   },
+   "addedBy": [
+    "localFile"
+   ]
   }
  ]
 }
