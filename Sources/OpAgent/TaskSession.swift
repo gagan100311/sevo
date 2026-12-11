@@ -157,8 +157,10 @@ public actor TaskSession {
         }
         // Deterministic repairs (PlanRepair): text files read with the right tool, and writes whose
         // text depends on a read wait for the second turn.
-        let repair = PlanRepair.firstTurn(first.calls.map { PlanRepair.Call(tool: $0.tool, arguments: $0.arguments) },
-                                          toolIds: Set(tools.map(\.id)))
+        let toolIds = Set(tools.map(\.id))
+        let asked = PlanRepair.deleteAsAsked(first.calls.map { PlanRepair.Call(tool: $0.tool, arguments: $0.arguments) },
+                                             request: request, toolIds: toolIds)
+        let repair = PlanRepair.firstTurn(asked, toolIds: toolIds)
         first.calls = repair.calls.map { PlannedCalls.Call(tool: $0.tool, arguments: $0.arguments) }
         outcome.answer = first.answer
         let firstReports = await runCalls(first.calls, startingAt: 1, confirm: confirm)
@@ -170,6 +172,7 @@ public actor TaskSession {
         guard outcome.deterministic == nil, first.answer == nil, !reads.isEmpty, let provider else { return outcome }
         var earlierCalls = first.calls
         var deferred = PlanRepair.deferredNote(repair.deferred)
+            + PlanRepair.targetNote(request: request, firstCalls: repair.calls, deferred: repair.deferred)
         var context = [request] + files + [knowledge ?? ""]
         var fileTexts: [String: String] = [:]
         var results = ""
@@ -192,10 +195,13 @@ public actor TaskSession {
                 let planned = PlannedCalls(try await provider.generate(GenerationRequest(
                     prompt: next, outputSchema: PlannerContract.outputSchema(tools: tools), maxTokens: maxTokens)))
                 outcome.modelTurns = turn
-                let fresh = planned.calls.filter { call in !(Self.readTools.contains(call.tool) && earlierCalls.contains(call)) }.map { call in
-                    let n = PlanRepair.normalized(PlanRepair.Call(tool: call.tool, arguments: call.arguments))
-                    return PlannedCalls.Call(tool: n.tool, arguments: n.arguments)
+                let normalized = planned.calls.filter { call in !(Self.readTools.contains(call.tool) && earlierCalls.contains(call)) }.map { call in
+                    PlanRepair.normalized(PlanRepair.Call(tool: call.tool, arguments: call.arguments))
                 }
+                // A result file the request named gets the reply when the model only replied.
+                let fresh = PlanRepair.secondTurn(PlanRepair.deleteAsAsked(normalized, request: request, toolIds: toolIds),
+                                                  answer: planned.answer, request: request, firstCalls: repair.calls, toolIds: toolIds)
+                    .map { PlannedCalls.Call(tool: $0.tool, arguments: $0.arguments) }
                 let reports = await runCalls(fresh, startingAt: outcome.steps.count + 1, confirm: confirm)
                 outcome.steps += reports
                 earlierCalls += fresh
