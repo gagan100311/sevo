@@ -70,6 +70,10 @@ case "apple":
     #endif
 default:
     let modelPath = option("--model")!
+    for path in [modelPath] + (option("--vad").map { [$0] } ?? []) where !FileManager.default.fileExists(atPath: path) {
+        FileHandle.standardError.write(Data("No file at \(path). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
+        exit(2)
+    }
     engine = WhisperSpeechToText(modelPath: URL(fileURLWithPath: modelPath), vadModelPath: vad,
                                  name: "whisper.cpp \(URL(fileURLWithPath: modelPath).lastPathComponent)", idleSeconds: 600)
     systemInfo = WhisperSpeechToText.systemInfo
