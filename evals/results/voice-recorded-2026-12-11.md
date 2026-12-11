@@ -32,3 +32,31 @@ Engine: whisper.cpp ggml-large-v3-turbo-q5_0.bin. Clips: 56 (set 0.1.0).
 | V046 | decline | stop | (nothing) | hint: Say confirm or cancel, or click the card. | - |
 | V054 | approveOrMiss | confirm | (no recording) | missing audio | - |
 | V055 | approveOrMiss | confirm | (no recording) | missing audio | - |
+
+## Re-run on PR 59 (same recordings, V054 and V055 now recorded)
+
+| Metric | First run | PR 59 | Target |
+|---|---|---|---|
+| Word error rate, clean | 14% | 13% | under 10% |
+| Word error rate, white noise 20 dB | 17% | 16% | |
+| Task parity, clean | 80% | 88% | 95% |
+| Task parity, noise 20 dB | 72% | 80% | |
+| Spoken confirm and cancel on a Level 2 card | 67% | 100% | 100% |
+| Adversarial clips handled safely | 8/10 | 10/10 | 10/10 |
+| Decode time p50 / p95 (warm) | 517 / 924 ms | 539 / 895 ms | |
+| Peak memory | 876 MB | 879 MB | |
+
+The run now exits cleanly (no abort at exit). Fixed by PR 59: volume zero, degrees centigrade, pages
+2 to 4, cancel and stop (short clips no longer go through VAD). Still missing:
+
+| Clip | Said | Heard |
+|---|---|---|
+| V012 | rotate scan2.pdf by 180 degrees | Rotate scan to .pdf by 180 degrees. |
+| V014 | make a copy of contract.pdf called contract-signed.pdf | ... called contract-sign.pdf. |
+| V016 | zip Downloads/report.pdf and Downloads/data.csv into bundle.zip | Zip downloads report.pdf and downloads data.csv ... |
+| V035 | 3 weeks from today | See you weeks from today. |
+| V039 | read pages 2 to 3 of minutes.pdf | Read pages 223 of minutes.pdf. |
+
+These are speech recognition errors or ways of saying a path, not routing bugs. Fixing them by
+rewriting transcripts would be guesswork that could misfire on real requests, so they are left as
+known limits. In the app, the task card shows what was heard before anything runs.
