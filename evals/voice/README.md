@@ -51,3 +51,27 @@ $BIN/op-voice-eval --clips ../../evals/voice/clips.v0.json --audio ../../evals/v
 `evals/voice/recorded/` is ignored by git: the recordings are personal and are never committed or
 uploaded. Only the report (`.md` and `.json`, transcripts included) goes in `evals/results` if you
 want it there.
+
+## Timing both models on a Windows PC or VM
+
+Decides the Windows default model (owner's call after this test, 2026-12-11). In PowerShell, with
+Python 3, Git and Swift 6.2 for Windows installed, from the folder holding the `sevo` clone:
+
+```powershell
+cd sevo
+python -I scripts/fetch_llama_windows.py
+python -I scripts/voice_clips.py clips evals/voice/clips.v0.json $env:TEMP\sevo-clips
+python -I scripts/voice_clips.py model catalogue/models.v0.json whisper-large-v3-turbo-q5_0 $env:TEMP\sevo-models
+python -I scripts/voice_clips.py model catalogue/models.v0.json whisper-small-q5_1 $env:TEMP\sevo-models
+python -I scripts/voice_clips.py model catalogue/models.v0.json silero-vad-v5.1.2 $env:TEMP\sevo-models
+swift build --package-path Providers/OpInferenceLlama -c release --product op-voice-eval
+$bin = (swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path).Trim()
+$env:Path = "$PWD\vendor\llama\win-x64\bin;" + $env:Path
+foreach ($m in @(@("whisper-large-v3-turbo-q5_0","ggml-large-v3-turbo-q5_0.bin"), @("whisper-small-q5_1","ggml-small-q5_1.bin"))) {
+  & "$bin\op-voice-eval.exe" --clips evals/voice/clips.v0.json --audio $env:TEMP\sevo-clips `
+    --model "$env:TEMP\sevo-models\$($m[0])\$($m[1])" --vad "$env:TEMP\sevo-models\silero-vad-v5.1.2\ggml-silero-v5.1.2.bin" `
+    --skills skills/builtin --out "evals/results/voice-vm-$($m[0])" --label "Gagan's Windows VM, $($m[0])"
+}
+```
+
+The two reports land in `evals/results/voice-vm-*.md`; the decode time p50 row is the number to compare.
