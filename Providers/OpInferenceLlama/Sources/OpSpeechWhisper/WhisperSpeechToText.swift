@@ -33,7 +33,11 @@ public actor WhisperSpeechToText: SpeechToText {
     /// Terms Sevo's requests use that Whisper otherwise mishears: the voice eval heard "Emmy" for EMI
     /// and "lock" for lakh, and spelled file names out ("scan dot PDF").
     public static let defaultVocabulary =
-        "Sevo requests: EMI, GST, lakh, crore, merge report.pdf, rotate scan.pdf, notes.txt, data.csv, bundle.zip, Downloads, Documents."
+        "Sevo requests: EMI, GST, lakh, crore, merge report.pdf, rotate scan.pdf, read pages 2 to 4, notes.txt, data.csv, bundle.zip, Downloads, Documents."
+    // Never put confirm or cancel words here: a prompt can make Whisper hear them in noise.
+
+    /// Clips shorter than this skip voice-activity trimming.
+    public static let minVADMs = 2_000
 
     public init(modelPath: URL, vadModelPath: URL?, name: String, useGPU: Bool = true, idleSeconds: Double = 60,
                 vocabulary: String = WhisperSpeechToText.defaultVocabulary) {
@@ -55,7 +59,9 @@ public actor WhisperSpeechToText: SpeechToText {
         let capacity = Int32(out.count)
         let n: Int32 = clip.samples.withUnsafeBufferPointer { samples in
             let count = Int32(samples.count)
-            if let vad = vadModelPath {
+            // VAD trims short clips too eagerly: in the recorded eval a one-word "cancel" or "stop"
+            // came back cut or empty. Under 2 s there is little silence to remove anyway.
+            if let vad = vadModelPath, clip.durationMs >= Self.minVADMs {
                 return vad.withCString { vadPath in
                     sevo_whisper_transcribe(h, samples.baseAddress, count, language, vadPath, vocabulary, 0, &out, capacity)
                 }
