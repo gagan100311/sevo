@@ -84,6 +84,11 @@ def find_deps(root):
         if os.path.exists(p):
             v = re.search(pattern, open(p).read())
             deps.append(("vendored", name, v.group(1) if v else None, rel(root, p)))
+    # whisper.cpp, vendored for the voice core, at the commit its README records.
+    readme = os.path.join(root, "Providers", "OpInferenceLlama", "Sources", "CWhisper", "README.md")
+    if os.path.exists(readme):
+        v = re.search(r'WHISPER_COMMIT = "([0-9a-f]{40})"', open(readme).read())
+        deps.append(("vendored", "whisper-cpp", v.group(1)[:12] if v else None, rel(root, readme)))
     # PDFium: a pinned prebuilt library fetched by scripts/fetch_pdfium.py, loaded at run time.
     fetch = os.path.join(root, "scripts", "fetch_pdfium.py")
     if os.path.exists(fetch):
@@ -109,7 +114,8 @@ def find_deps(root):
                 deps.append(("toolchain", "swift-windows", f"Swift {v} toolchain", rel(root, p)))
     cat = os.path.join(root, "catalogue", "models.v0.json")
     if os.path.exists(cat):
-        for m in json.load(open(cat))["models"]:
+        data = json.load(open(cat))
+        for m in data["models"] + data.get("speechModels", []):
             deps.append(("model", m["id"], m.get("licence"), "catalogue/models.v0.json"))
     return deps
 

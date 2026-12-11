@@ -14,6 +14,7 @@ public partial class App : Application
     private SettingsWindow? _settings;
     private NetworkWindow? _network;
     private FirstRunWindow? _firstRun;
+    private VoiceController? _voice;
 
     public static string? StoreError { get; private set; }
 
@@ -36,10 +37,13 @@ public partial class App : Application
         // Built once and kept hidden, so opening it is a show, not a build.
         _panel = new QuickPanelWindow();
         _panel.Submitted += RunTask;
+        _voice = new VoiceController(_panel, () => _task);
+        _panel.Voice = _voice;
 
         _tray = new TrayHost();
         _tray.OpenQuickPanel += () => _panel.Toggle(QuickPanelWindow.Trigger.Menu);
-        _tray.HotKeyPressed += () => _panel.Toggle(QuickPanelWindow.Trigger.HotKey);
+        // Hold to talk, tap to open or close the panel (the core tells a tap from a hold).
+        _tray.HotKeyPressed += () => _voice.ShortcutDown();
         _tray.OpenWorkspace += ShowWorkspace;
         _tray.OpenAbout += ShowAbout;
         _tray.OpenLastTask += () => { if (_task is not null) Ui.Activate(_task); };
@@ -90,14 +94,14 @@ public partial class App : Application
 
     /// Runs a Quick Panel request: the task window plans it, asks for confirmation when the core wants
     /// one, and shows the result with Undo.
-    private void RunTask(string request)
+    private void RunTask(string request, bool spoken)
     {
         if (_task is null || _task.IsClosed)
         {
-            _task = new TaskWindow();
+            _task = new TaskWindow { Voice = _voice };
             _task.Changed += () => _workspace?.Reload();
         }
-        _task.Start(request);
+        _task.Start(request, spoken);
         _workspace?.Reload();
     }
 

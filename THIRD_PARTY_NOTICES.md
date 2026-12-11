@@ -31,6 +31,7 @@ Do not edit it by hand.
 | [Swift Crypto](https://github.com/apple/swift-crypto) | 4.5.2 | Apache-2.0 |
 | [Swift ASN.1](https://github.com/apple/swift-asn1) | 1.7.6 | Apache-2.0 |
 | [llama.cpp and ggml](https://github.com/ggml-org/llama.cpp) | b13024 | MIT |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | 45acbbae461c | MIT |
 | [Sparkle](https://github.com/sparkle-project/Sparkle) | 2.10.1 | MIT |
 | [llamafile sgemm (in ggml)](https://github.com/Mozilla-Ocho/llamafile) | see llama.cpp b13024 | MIT |
 | [stb_image (in llama.cpp mtmd)](https://github.com/nothings/stb) | see llama.cpp b13024 | MIT |
@@ -45,6 +46,7 @@ Do not edit it by hand.
 | Component | Version | Licence |
 | --- | --- | --- |
 | [llama.cpp and ggml](https://github.com/ggml-org/llama.cpp) | b13024 | MIT |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | 45acbbae461c | MIT |
 | [llamafile sgemm (in ggml)](https://github.com/Mozilla-Ocho/llamafile) | see llama.cpp b13024 | MIT |
 | [LLVM OpenMP runtime (libomp.dll, with the llama.cpp Windows build)](https://openmp.llvm.org) | see llama.cpp b13024 | Apache-2.0 WITH LLVM-exception |
 | [Microsoft Windows App SDK (WinUI, Foundation, Base, InteractiveExperiences)](https://github.com/microsoft/WindowsAppSDK) | 2.7.0 | LicenseRef-Microsoft-WindowsAppSDK |
@@ -71,6 +73,8 @@ Do not edit it by hand.
 | Component | Version | Licence |
 | --- | --- | --- |
 | [Qwen3.5-4B (Qwen team, Alibaba Cloud)](https://huggingface.co/Qwen/Qwen3.5-4B) | MLX 4-bit (mlx-community) and GGUF Q4_K_M (unsloth), revisions pinned in catalogue/models.v0.json | Apache-2.0 |
+| [Whisper speech models (OpenAI), ggml conversions by the whisper.cpp project](https://github.com/openai/whisper) | large-v3-turbo q5_0 and small q5_1, revision pinned in catalogue/models.v0.json | MIT |
+| [Silero VAD (ggml conversion by the whisper.cpp project)](https://github.com/snakers4/silero-vad) | v5.1.2, revision pinned in catalogue/models.v0.json | MIT |
 | [SmolLM3-3B (Hugging Face)](https://huggingface.co/HuggingFaceTB/SmolLM3-3B) | MLX 4-bit (mlx-community) and GGUF Q4_K_M (ggml-org), revisions pinned in catalogue/models.v0.json | Apache-2.0 |
 
 ## Build tools (not shipped)
@@ -377,6 +381,34 @@ SOFTWARE.
 ```
 
 ### llama.cpp and ggml
+
+Copyright (c) 2023-2026 The ggml authors
+
+```text
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### whisper.cpp
 
 Copyright (c) 2023-2026 The ggml authors
 
@@ -1660,6 +1692,62 @@ Copyright (c) Microsoft Corporation
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
+```
+
+### Whisper speech models (OpenAI), ggml conversions by the whisper.cpp project
+
+Copyright (c) 2022 OpenAI
+
+```text
+MIT License
+
+Copyright (c) 2022 OpenAI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Silero VAD (ggml conversion by the whisper.cpp project)
+
+Copyright (c) 2020-present Silero Team
+
+```text
+MIT License
+
+Copyright (c) 2020-present Silero Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### libjpeg-turbo

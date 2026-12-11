@@ -259,7 +259,7 @@ public actor StepExecutor {
 
         if needsJournal, reclassified == nil, let journal {
             try await journal.seal(taskId: session.taskId, stepId: stepId, moves: result.moves.map { ($0.from, $0.to) })
-            journalIds = await journal.entries(stepId: stepId).map(\.id)
+            journalIds = await journal.entries(taskId: session.taskId, stepId: stepId).map(\.id)
         }
         try session.recordOutput(stepId: stepId, TaintedValue(result.output, origins: result.origins, sources: result.sources))
 

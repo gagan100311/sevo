@@ -94,7 +94,7 @@ models (`models.v0.json` ships next to the exe); the first GGUF entry, Qwen3.5-4
 default. `ModelHost` loads it on the first request that needs it and unloads it after 10 minutes,
 like the Mac. Models live in `%LOCALAPPDATA%\Sevo\Models\<id>\`, the Mac's layout.
 
-### Updates (bridge 0.6)
+### Updates (bridge 0.7)
 Installed releases update with **WinSparkle 0.9.4** (owner's decision, 9 Dec 2026), the Windows
 counterpart of the Mac's Sparkle. `scripts/fetch_winsparkle.py` downloads the official release
 (SHA-256 pinned) and `build.ps1` copies `WinSparkle.dll` next to the exe; `package.ps1` writes

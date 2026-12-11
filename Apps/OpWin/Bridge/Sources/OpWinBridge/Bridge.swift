@@ -15,9 +15,10 @@ import OpStorage
 /// 0.3.0: requests run (op_configure, op_task_start/state/answer/undo, op_setting_get/set).
 /// 0.4.0: the planner model through llama.cpp on Windows (op_models, op_runtime_check).
 /// 0.5.0: NetworkGate, Offline, Network Activity and model downloads (op_network_*, op_model_*).
-/// 0.6.0: the updater asks before each check and logs what WinSparkle did (op_updater_check,
+/// 0.6.0: voice (op_voice_*), task inputMode, voice answers to Level 2 cards, speech model downloads.
+/// 0.7.0: the updater asks before each check and logs what WinSparkle did (op_updater_check,
 ///        op_updater_log); settings updaterAutoCheck and updaterLastCheck.
-public let bridgeVersion = "0.6.0"
+public let bridgeVersion = "0.7.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -142,6 +143,8 @@ public enum Bridge {
             let imported = try LegacyTaskLog.importIfPresent(in: folder, into: opened)
             let version = try blocking { try await opened.schemaVersionOnDisk() }
             try NetworkHost.shared.start(store: opened)
+            VoiceHost.shared.load(replyAloud: try blocking { try await opened.setting(VoiceHost.replyAloudKey) },
+                                  speechModel: try blocking { try await opened.setting(VoiceHost.speechModelKey) })
             store = opened
             BridgeState.shared.dataFolder = folder
             return try Reply.json(Opened(path: url.path, schemaVersion: version, importedTasks: imported))
@@ -218,6 +221,8 @@ public enum Bridge {
         var text: String
         /// The task folder; defaults to the saved setting.
         var folder: String?
+        /// "text" (typed) or "voice" (spoken, op_voice_* produced the text).
+        var inputMode: String?
     }
 
     /// Starts planning a request in the task folder. Poll op_task_state for progress.
@@ -236,7 +241,9 @@ public enum Bridge {
             }
             guard let folder, !folder.isEmpty else { throw BridgeError.badInput("No task folder is set. Choose one in Settings.") }
             let environment = RunEnvironment(dataFolder: dataFolder, skillsFolder: BridgeState.shared.skillsFolder)
-            return try Reply.ok("task", TaskRuns.shared.start(request: text, folder: folder, store: store, environment: environment))
+            let mode = request.inputMode == "voice" ? "voice" : "text"
+            return try Reply.ok("task", TaskRuns.shared.start(request: text, folder: folder, store: store,
+                                                              environment: environment, inputMode: mode))
         }
     }
 
@@ -247,6 +254,7 @@ public enum Bridge {
     struct Answer: Decodable {
         var approve: Bool
         /// "click" (on the card's button) or "keypress" (Enter). Level 3 needs "click".
+        /// Voice answers come through op_voice_event, never here.
         var by: String
     }
 
@@ -355,10 +363,17 @@ public enum Bridge {
     public static func modelDownload(id: String, licenceAccepted: Bool) -> String {
         BridgeState.shared.run { _ in
             guard let data = BridgeState.shared.dataFolder else { throw BridgeError.notOpen }
-            guard let model = ModelHost.shared.windowsModels.first(where: { $0.id == id }) else {
+            let speech = ModelHost.shared.catalogue?.speechModels ?? []
+            guard let model = (ModelHost.shared.windowsModels + speech).first(where: { $0.id == id }) else {
                 throw BridgeError.badInput("unknown model \(id)")
             }
-            try NetworkHost.shared.download(model, into: ModelHost.modelsFolder(data), licenceAccepted: licenceAccepted)
+            let root = ModelHost.modelsFolder(data)
+            try NetworkHost.shared.download(model, into: root, licenceAccepted: licenceAccepted)
+            // A speech model brings the voice-activity model (MIT) with it; the licence prompt names both.
+            if model.role == "speechToText", let vad = ModelHost.shared.catalogue?.voiceActivityModel,
+               !ModelCatalogue.isInstalled(vad, in: root), NetworkHost.shared.downloadStates[vad.id]?.running != true {
+                try NetworkHost.shared.download(vad, into: root, licenceAccepted: licenceAccepted)
+            }
             return try Reply.ok("download", NetworkHost.shared.downloadStates[id])
         }
     }
@@ -414,7 +429,9 @@ public enum Bridge {
     }
 
     /// Settings the shell may read and write. Others stay with the core.
-    static let shellSettings: Set<String> = [TaskRuns.folderKey, "firstRunCompleted", "updaterAutoCheck", "updaterLastCheck"]
+    static let shellSettings: Set<String> = [TaskRuns.folderKey, "firstRunCompleted",
+                                             VoiceHost.replyAloudKey, VoiceHost.speechModelKey,
+                                             "updaterAutoCheck", "updaterLastCheck"]
 
     public static func settingGet(key: String) -> String {
         BridgeState.shared.run { store in
@@ -430,6 +447,7 @@ public enum Bridge {
             guard let store else { throw BridgeError.notOpen }
             guard shellSettings.contains(key) else { throw BridgeError.badInput("unknown setting \(key)") }
             try blocking { try await store.setSetting(key, value) }
+            VoiceHost.shared.settingChanged(key, value)
             return try Reply.ok("value", value)
         }
     }

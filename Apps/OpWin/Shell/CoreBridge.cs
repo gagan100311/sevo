@@ -81,6 +81,18 @@ internal static class CoreBridge
     private static extern IntPtr op_updater_log([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_voice_event([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern float op_voice_audio(float[] samples, int frames, int rate, int channels);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_voice_transcribe();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_voice_models();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern void op_string_free(IntPtr value);
 
     internal readonly record struct Reply(bool Ok, JsonElement Root, string? Error)
@@ -130,8 +142,33 @@ internal static class CoreBridge
                                   ",\"durationMs\":" + durationMs.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "}"));
 
     /// Starts a request in `folder` (null: the saved task folder). Poll TaskState for progress.
-    public static Reply TaskStart(string text, string? folder = null) =>
-        Call(() => op_task_start("{\"text\":" + Quote(text) + (folder is null ? "" : ",\"folder\":" + Quote(folder)) + "}"));
+    /// `spoken`: the text came from voice (the task is saved with input mode "voice").
+    public static Reply TaskStart(string text, string? folder = null, bool spoken = false) =>
+        Call(() => op_task_start("{\"text\":" + Quote(text) + (folder is null ? "" : ",\"folder\":" + Quote(folder))
+            + (spoken ? ",\"inputMode\":\"voice\"" : "") + "}"));
+
+    // Voice (bridge 0.6.0): the core's VoiceSession decides; the shell performs the effects it returns.
+
+    /// An event in (`{"type":"shortcutDown","ms":123}` and so on), {"effects":[...],"state":"..."} out.
+    public static Reply VoiceEvent(string json) => Call(() => op_voice_event(json));
+
+    /// Builds a voice event: `type`, plus `ms`, `taskId` when given.
+    public static Reply VoiceEvent(string type, long? ms = null, string? taskId = null) =>
+        VoiceEvent("{\"type\":" + Quote(type) + (ms is { } t ? ",\"ms\":" + t : "")
+            + (taskId is null ? "" : ",\"taskId\":" + Quote(taskId)) + "}");
+
+    /// Captured samples (mono or interleaved). Returns the chunk's level, 0 to 1. Never throws.
+    public static float VoiceAudio(float[] samples, int frames, int rate, int channels)
+    {
+        try { return op_voice_audio(samples, frames, rate, channels); }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return 0; }
+    }
+
+    /// Turns the finished clip into text and feeds it to the session. Blocks: call off the UI thread.
+    public static Reply VoiceTranscribe() => Call(op_voice_transcribe);
+
+    /// The catalogue's speech models, whether each is downloaded, and the one voice uses now.
+    public static Reply VoiceModels() => Call(op_voice_models);
 
     private static string Quote(string value) => JsonSerializer.Serialize(value, BridgeJson.Default.String);
 

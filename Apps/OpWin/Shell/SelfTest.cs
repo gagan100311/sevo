@@ -96,6 +96,17 @@ internal static class SelfTest
             Check("updaterGate", allowed.Ok && allowed.Root.Bool("allowed") && refused.Ok && !refused.Root.Bool("allowed")
                                  && refused.Root.Str("reason") == "offline", $"{allowed.Root} / {refused.Root}");
 
+            // Voice (bridge 0.6): whisper.cpp is linked, speech models are in the catalogue, and a tap
+            // never opens the microphone (no model is installed here, so nothing is captured either way).
+            var voice = CoreBridge.VoiceModels();
+            var speechModels = voice.Ok ? voice["models"].GetArrayLength() : 0;
+            Check("voiceModels", voice.Ok && speechModels >= 1 && voice["engine"].GetBoolean(),
+                voice.Ok ? $"{speechModels} speech models, engine {voice["engine"].GetBoolean()}" : voice.Error ?? "");
+            CoreBridge.VoiceEvent("shortcutDown", 0);
+            var tap = CoreBridge.VoiceEvent("shortcutUp", 120);
+            List<string?> tapEffects = tap.Ok ? tap["effects"].EnumerateArray().Select(e => e.GetProperty("type").GetString()).ToList() : [];
+            Check("voiceTapIsNotAHold", tap.Ok && tapEffects.SequenceEqual(["tap"]), tap.Ok ? string.Join(",", tapEffects) : tap.Error ?? "");
+
             var work = Path.Combine(Path.GetTempPath(), $"opwin-selftest-work-{Guid.NewGuid():N}");
             Directory.CreateDirectory(Path.Combine(work, "Archive"));
             File.WriteAllText(Path.Combine(work, "Archive", "old.txt"), "old");

@@ -33,8 +33,16 @@ public sealed partial class QuickPanelWindow : Window
 
     private const double PanelWidth = 680, PanelHeight = 330;
 
-    /// A request to run (the app starts the task and shows the task window).
-    public event Action<string>? Submitted;
+    /// A request to run (the app starts the task and shows the task window). The flag is true when
+    /// the request was spoken.
+    public event Action<string, bool>? Submitted;
+
+    /// Push-to-talk (set by the app once both exist).
+    internal VoiceController? Voice { get; set; }
+
+    private const string FooterHelp = "Enter to submit · Shift+Enter for a new line · Esc to close · hold Ctrl+Alt+Space to talk";
+    private static readonly Brush MicIdle = new SolidColorBrush(Windows.UI.Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF));
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _hintTimer;
     public double? LastOpenMs { get; private set; }
 
     private readonly IntPtr _hwnd;
@@ -64,6 +72,7 @@ public sealed partial class QuickPanelWindow : Window
         Win32.DwmSetWindowAttribute(_hwnd, Win32.DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
 
         BuildScopeList();
+        Footer.Text = FooterHelp;
         Activated += OnActivated;
     }
 
@@ -207,7 +216,7 @@ public sealed partial class QuickPanelWindow : Window
                 break;
             case VirtualKey.Escape:
                 e.Handled = true;
-                Hide();
+                if (Voice?.Escape() != true) Hide();
                 break;
             case >= VirtualKey.Number1 and <= VirtualKey.Number4 when IsDown(VirtualKey.Control):
                 e.Handled = true;
@@ -223,6 +232,65 @@ public sealed partial class QuickPanelWindow : Window
         Input.Text = "";
         if (_scope is { } s) ToggleScope(s);
         Hide();
-        Submitted?.Invoke(text.Trim());
+        Voice?.TypedRequestStarted();
+        Submitted?.Invoke(text.Trim(), false);
+    }
+
+    // MARK: Voice
+
+    private void OnMicClicked(object sender, RoutedEventArgs e) => Voice?.MicClicked();
+
+    /// What the pill shows while the microphone is open or the clip is being turned into text.
+    public void SetListening(bool listening, bool transcribing)
+    {
+        MicIcon.Foreground = listening ? (Brush)Application.Current.Resources["OpCoralBrush"] : MicIdle;
+        MicIcon.Opacity = listening ? 1 : 0.8;
+        if (string.IsNullOrEmpty(Input.Text))
+        {
+            Input.PlaceholderText = listening ? "Listening…" : transcribing ? "Writing down what you said…"
+                : _scope is { } s ? $"Search {Scopes[(int)s].Title}" : "Search or Ask";
+        }
+        AutomationProperties.SetName(MicButton, listening ? "Voice input, listening. Click to send." : "Voice input");
+    }
+
+    /// A simple level meter: the mic glyph brightens with the voice.
+    public void SetVoiceLevel(float level)
+    {
+        if (Voice?.IsListening != true) return;
+        MicIcon.Opacity = 0.55 + 0.45 * Math.Min(1.0, level * 6);
+    }
+
+    /// A short line from voice ("I didn't catch that…") in place of the help text, for a few seconds.
+    public void ShowVoiceHint(string text)
+    {
+        if (!IsVisible) Show(Trigger.HotKey);
+        Footer.Text = text;
+        Footer.Foreground = (Brush)Application.Current.Resources["OpCoralBrush"];
+        _hintTimer ??= CreateHintTimer();
+        _hintTimer.Stop();
+        _hintTimer.Start();
+    }
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer CreateHintTimer()
+    {
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(6);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) =>
+        {
+            Footer.Text = FooterHelp;
+            Footer.Foreground = MicIdle;
+        };
+        return timer;
+    }
+
+    /// A spoken request: runs like a typed one, saved as voice input.
+    public void SubmitSpoken(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        Input.Text = "";
+        if (_scope is { } s) ToggleScope(s);
+        Hide();
+        Submitted?.Invoke(text.Trim(), true);
     }
 }

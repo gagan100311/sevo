@@ -38,7 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UpdateController.shared.start()
             QuickPanelController.shared.prepare(model: model)
             FirstRunController.shared.showIfNeeded()
-            HotKey.shared.register { QuickPanelController.shared.toggle(trigger: .hotKey) }
+            VoiceCenter.shared.start()
+            // Tap: open or close the panel. Hold: talk (VoiceCenter decides which).
+            HotKey.shared.register(onPress: { VoiceCenter.shared.shortcutDown() },
+                                   onRelease: { VoiceCenter.shared.shortcutUp() })
             if let index = CommandLine.arguments.firstIndex(of: "--download-model"),
                let id = CommandLine.arguments.dropFirst(index + 1).first {
                 NetworkCenter.shared.downloadForTesting(id)
