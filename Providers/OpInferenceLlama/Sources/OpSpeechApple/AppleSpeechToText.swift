@@ -54,6 +54,9 @@ public actor AppleSpeechToText: SpeechToText {
         let transcriber = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [], attributeOptions: [])
         if await AssetInventory.status(forModules: [transcriber]) != .installed {
             guard allowAssetDownload else { throw AppleSpeechError.assetNotInstalled(locale.identifier) }
+            // A process must reserve a locale before it may ask for its asset ("not subscribed to
+            // transcription.en" otherwise, seen in CI).
+            _ = try await AssetInventory.reserve(locale: locale)
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
                 try await request.downloadAndInstall()
             }
