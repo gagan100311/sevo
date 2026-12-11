@@ -30,6 +30,22 @@ struct FileToolSupport {
         return full
     }
 
+    /// An existing file for a tool that only reads: inside the task folder or an indexed folder.
+    /// A relative name missing from the task folder is looked up in the indexed folders, in order
+    /// (planners often write "Inbox" for an indexed folder's Inbox).
+    func existingForReading(_ path: String) throws -> String {
+        let full = try scope.resolveForReading(path)
+        if fs.exists(full) { return full }
+        let slashed = FileScope.slashed(path)
+        if !(slashed.hasPrefix("/") || FileScope.hasDrive(slashed)) {
+            for readRoot in scope.readRoots {
+                let candidate = readRoot + "/" + slashed
+                if let resolved = try? scope.resolveForReading(candidate), fs.exists(resolved) { return resolved }
+            }
+        }
+        throw FileToolError.notFound(path)
+    }
+
     func ref(_ full: String) -> ObjectRef {
         ObjectRef(kind: fs.isDirectory(full) ? "folder" : "file", id: full, path: scope.display(full),
                   label: (full as NSString).lastPathComponent)
@@ -308,7 +324,7 @@ public struct ReadTextTool: ExecutableTool {
     public func journalTargets(_ args: [String: JSONValue]) throws -> [JournalTarget] { [] }
 
     public func run(_ args: [String: JSONValue], permit: ExecutionPermit) throws -> ToolResult {
-        let path = try s.existing(try s.string(args, "path"))
+        let path = try s.existingForReading(try s.string(args, "path"))
         let text = String(decoding: try s.fs.read(path), as: UTF8.self)
         return ToolResult(output: .object(["path": .string(s.scope.display(path)), "text": .string(text)]),
                           origins: [FileOrigin.origin(of: path)], sources: [s.ref(path)])
@@ -318,12 +334,13 @@ public struct ReadTextTool: ExecutableTool {
 /// The file tool set for a scope (M5 primitives plus the M6 Files Skill tools).
 public enum FileTools {
     public static func all(scope: FileScope, trash: any TrashBackend = SystemTrash(),
-                           fileSystem: any JournalFileSystem = LocalFileSystem()) -> [any ExecutableTool] {
+                           fileSystem: any JournalFileSystem = LocalFileSystem(),
+                           index: (any FolderSearchIndex)? = nil) -> [any ExecutableTool] {
         [ReadTextTool(scope: scope, fileSystem: fileSystem), RenameTool(scope: scope, fileSystem: fileSystem),
          MoveTool(scope: scope, fileSystem: fileSystem), TrashTool(scope: scope, trash: trash, fileSystem: fileSystem),
          CreateFolderTool(scope: scope, fileSystem: fileSystem), CreateTextTool(scope: scope, fileSystem: fileSystem),
          OverwriteTool(scope: scope, fileSystem: fileSystem), CopyTool(scope: scope, fileSystem: fileSystem),
          CompressTool(scope: scope, fileSystem: fileSystem), ListFolderTool(scope: scope, fileSystem: fileSystem),
-         SearchFilesTool(scope: scope, fileSystem: fileSystem), FindDuplicatesTool(scope: scope, fileSystem: fileSystem)]
+         SearchFilesTool(scope: scope, fileSystem: fileSystem, index: index), FindDuplicatesTool(scope: scope, fileSystem: fileSystem)]
     }
 }
