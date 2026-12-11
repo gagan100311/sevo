@@ -69,13 +69,13 @@ final class AppModel: ObservableObject {
     /// loan payments are answered on the spot by the deterministic router (no model call) and
     /// returned so the Quick Panel can show them. Other requests are saved for later milestones.
     @discardableResult
-    func submit(_ text: String) -> ComputeAnswer? {
+    func submit(_ text: String, inputMode: String = "text") -> ComputeAnswer? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         let answer = ComputeRouter(today: .today()).answer(trimmed)
         guard let store else { return answer }
         let now = Date().timeIntervalSince1970
-        let task = TaskRecord(id: UUID().uuidString.lowercased(), createdAt: now, input: trimmed, inputMode: "text")
+        let task = TaskRecord(id: UUID().uuidString.lowercased(), createdAt: now, input: trimmed, inputMode: inputMode)
         Task {
             do {
                 try await store.insert(task)

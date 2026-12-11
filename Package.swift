@@ -34,6 +34,11 @@ let package = Package(
         .library(name: "OpDocuments", targets: ["OpDocuments"]),
         .library(name: "OpAgent", targets: ["OpAgent"]),
         .library(name: "OpEvalExec", targets: ["OpEvalExec"]),
+        // Recovery Centre core (M7): history, restore plans, recovery.restore, retention.
+        .library(name: "OpRecovery", targets: ["OpRecovery"]),
+        // Push-to-talk session, spoken replies and voice confirmations (M14). Portable: platforms
+        // supply audio capture, speech-to-text and the system voice.
+        .library(name: "OpVoice", targets: ["OpVoice"]),
     ],
     targets: [
         .target(name: "OpCore"),
@@ -80,6 +85,7 @@ let package = Package(
         .target(name: "OpInferenceRemote", dependencies: ["OpCore", "OpInference", "OpNetwork"]),
         .target(name: "OpWeb", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpNetwork"]),
         .target(name: "OpCompute"),
+        .target(name: "OpVoice", dependencies: ["OpCore"]),
         // Bundled PDF engine: qpdf with its dependencies zlib and libjpeg-turbo, built from
         // unmodified upstream sources (see third_party/components.json); only the config headers
         // CMake would generate are written by hand. Same code on macOS, Linux and Windows.
@@ -143,6 +149,7 @@ let package = Package(
             dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute", "OpAgent"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .target(name: "OpRecovery", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpStorage", "OpAgent"]),
         .target(name: "OpEvalExec", dependencies: ["OpEvalKit", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "OpAgentTests", dependencies: ["OpAgent", "OpTools", "OpSafety", "OpJournal", "OpCore", "OpSkills"]),
@@ -150,6 +157,7 @@ let package = Package(
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpJournalTests", dependencies: ["OpJournal", "OpCore"]),
+        .testTarget(name: "OpRecoveryTests", dependencies: ["OpRecovery", "OpStorage", "OpSafety", "OpJournal", "OpCore", "OpTools"]),
         .testTarget(name: "OpToolsTests", dependencies: ["OpTools", "OpDocuments", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpSkillsTests", dependencies: ["OpSkills"]),
         .testTarget(name: "OpStorageTests", dependencies: ["OpStorage", "OpCore"]),
@@ -160,6 +168,7 @@ let package = Package(
                                    "OpJournal", "OpCompute"]),
         .testTarget(name: "OpWebTests", dependencies: ["OpWeb", "OpSafety", "OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
+        .testTarget(name: "OpVoiceTests", dependencies: ["OpVoice", "OpCore"]),
         .testTarget(name: "OpDocumentsTests", dependencies: ["OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
     ],
     cxxLanguageStandard: .cxx20

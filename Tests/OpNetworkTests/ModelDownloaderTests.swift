@@ -250,4 +250,30 @@ final class ModelCatalogueTests: XCTestCase {
             }
         }
     }
+
+    func testSpeechModelsAreKeptApartFromPlannerModels() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("catalogue/models.v0.json")
+        let catalogue = try ModelCatalogue.load(from: url)
+        let speech = try XCTUnwrap(catalogue.speechModels)
+        XCTAssertEqual(catalogue.defaultSpeechModel?.id, "whisper-large-v3-turbo-q5_0")
+        XCTAssertEqual(catalogue.voiceActivityModel?.id, "silero-vad-v5.1.2")
+        XCTAssertTrue(catalogue.models.allSatisfy { $0.runtime != "whisper.cpp" }, "planner list holds no speech model")
+        XCTAssertTrue(Set(speech.map(\.id)).isDisjoint(with: catalogue.models.map(\.id)))
+        for model in speech {
+            XCTAssertEqual(model.runtime, "whisper.cpp", model.id)
+            XCTAssertTrue(["speechToText", "voiceActivity"].contains(model.role ?? ""), model.id)
+            XCTAssertEqual(model.revision.count, 40, model.id)
+            XCTAssertEqual(model.files.count, 1, model.id)
+            for file in model.files {
+                XCTAssertTrue(ModelDownloader.isSafe(file.path), file.path)
+                XCTAssertEqual(file.sha256.count, 64, file.path)
+                // PRD memory budget: speech-to-text at most 1 GB.
+                XCTAssertLessThan(file.size, 1_000_000_000, file.path)
+                let u = try XCTUnwrap(ModelCatalogue.url(model, file))
+                let policy = NetworkPolicy(modelDownloadDomains: ModelCatalogue.downloadDomains)
+                XCTAssertEqual(policy.evaluate(NetworkRequest(u, initiator: .modelDownload, purpose: "p")), .allow, u.absoluteString)
+            }
+        }
+    }
 }
