@@ -41,6 +41,7 @@ let package = Package(
                 .product(name: "OpCompute", package: "sevo"),
                 .product(name: "OpAgent", package: "sevo"),
                 .product(name: "OpNetwork", package: "sevo"),
+                .product(name: "OpKnowledge", package: "sevo"),
                 .product(name: "OpVoice", package: "sevo"),
             ] + runtimeProducts,
             swiftSettings: [.swiftLanguageMode(.v5)]

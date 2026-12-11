@@ -77,6 +77,10 @@ jobs:
         run: |
           swift build --target OpDocuments
           swift test --filter "OpDocumentsTests|ReadPDFTextTests|OpToolsTests"
+      - name: Build and test the folder knowledge index (vendored SQLite with FTS5)
+        run: |
+          swift build --target OpKnowledge
+          swift test --filter OpKnowledgeTests
       - name: Console host calls the safety engine
         working-directory: spikes/windows
         run: swift run OpWinSpike

@@ -151,6 +151,8 @@ These change what the model is asked for, in the app and the eval alike, so they
 - **`file.readText` in the eval tool set**, as in the app.
 - **Second turn after `file.list` and `file.search`**, as the app does (`TaskSession.readTools`). Results are computed from the fixtures in the app's output shape.
 - **`PlanRepair`** (app and eval): `pdf.readText` on a non-PDF becomes `file.readText`; a `file.createText` / `file.overwrite` with empty text planned in the same turn as a read waits for the second turn, which is asked to propose it with the real text. If it does not, nothing is written (v6 T005 wrote an empty summary.txt).
+- **Result file named in the request** (app and eval, `PlanRepair.secondTurn`): when the request names a new text file for the result ("summarise notes.txt into summary.txt"), the second turn is reminded of it, and if it still only replies, the reply is written there with `file.createText` (never an overwrite). v8 T005 on MLX replied in the chat and wrote nothing.
+- **Trash or delete as asked** (app and eval, `PlanRepair.deleteAsAsked`): "permanently"/"forever" in the request turns `file.trash` into `file.deletePermanent` (which always asks first); "trash"/"bin" without it turns `file.deletePermanent` into `file.trash`. "Empty the trash" is left alone. v8 T011 (MLX) and T094 (llama.cpp).
 
 ## Web lookup tasks (v0.3)
 

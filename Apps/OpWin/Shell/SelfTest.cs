@@ -120,6 +120,33 @@ internal static class SelfTest
                 t => StepsRan(t) == 1 && Outcome(t).GetProperty("steps")[0].GetProperty("tool").GetString() == "pdf.readText",
                 t => Outcome(t).ToString());
 
+            // Folder knowledge (bridge 0.6): index the work folder (FTS5 in the vendored SQLite, PDF text
+            // through pdfium.dll). Temp is under AppData, which knowledge refuses, so this uses Documents.
+            var notes = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"opwin-selftest-knowledge-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(notes);
+            File.WriteAllText(Path.Combine(notes, "lease.txt"), "The lease renews on 1 March 2027.");
+            File.WriteAllBytes(Path.Combine(notes, "hello.pdf"), TinyPdf("Hello from Sevo"));
+            var added = CoreBridge.KnowledgeAdd(notes);
+            var indexed = false;
+            var knowledgeDetail = added.Ok ? "" : added.Error ?? "";
+            var indexDeadline = DateTime.UtcNow.AddSeconds(30);
+            while (added.Ok && DateTime.UtcNow < indexDeadline)
+            {
+                var ks = CoreBridge.KnowledgeState();
+                var f = ks.Ok ? ks.Root.Arr("folders").FirstOrDefault() : default;
+                if (f.ValueKind == JsonValueKind.Object && f.Str("lastScan") is not null)
+                {
+                    var files = f.GetProperty("fileCount").GetInt32();
+                    indexed = files >= 2 && f.GetProperty("skippedCount").GetInt32() == 0;
+                    knowledgeDetail = $"{files} files, {f.GetProperty("skippedCount").GetInt32()} skipped";
+                    break;
+                }
+                Thread.Sleep(100);
+            }
+            Check("knowledgeIndex", indexed, knowledgeDetail == "" ? "timed out" : knowledgeDetail);
+            CoreBridge.KnowledgeRemove(notes);
+            try { Directory.Delete(notes, recursive: true); } catch (IOException) { }
+
             Decision("engineTrashUserTarget", TrashTool, Step("file.trash", "user"), "runAutomatically");
             Decision("engineTrashWebTarget", TrashTool, Step("file.trash", "web"), "previewAndConfirm");
             Decision("engineDeletePermanent", DeleteTool, Step("file.deletePermanent", "user"), "confirmOnScreen");
