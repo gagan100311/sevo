@@ -36,8 +36,3 @@ Typed `say` texts with a no-model route: 40 of 40 requests (the rest need the pl
 | V034 | request | what day is 1 January 2027 | White Day is the 1st of January, 2027. | request: White Day is the 1st of January, 2027 | no |
 | V039 | request | read pages 2 to 3 of minutes.pdf | Read pages 2 to 3 of minutes pdf. | request: Read pages 2 to 3 of minutes pdf | no |
 
-[36;1mW="$RUNNER_TEMP/work"[0m
-[36;1mbin=$(swift build --package-path Providers/OpInferenceLlama -c release --show-bin-path)[0m
-[36;1m"$bin/op-voice-eval" --engine apple --allow-asset-download --clips evals/voice/clips.v0.json --audio "$W/clips" \[0m
-[36;1m  --skills skills/builtin --out "$W/results/voice-eval-macos-speechanalyzer" --label "macOS system voices, SpeechAnalyzer, CI runner"[0m
-[36;1mcat "$W/results/voice-eval-macos-speechanalyzer.md" >> "$GITHUB_STEP_SUMMARY"[0m
