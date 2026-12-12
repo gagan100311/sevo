@@ -51,13 +51,6 @@ Name: "desktopicon"; Description: "Add a desktop shortcut"; Flags: unchecked
 
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-#ifdef ModelDir
-; The full installer (Sevo-Setup) ships one model so Sevo works with nothing to download.
-; Stored, not compressed: GGUF weights don't shrink and LZMA would take many minutes.
-; The update installer (Sevo-Update, the one WinSparkle downloads) leaves it out, and an update
-; never deletes it, so updates stay small. Uninstalling removes it with the app.
-Source: "{#ModelDir}\*"; DestDir: "{app}\Models\{#ModelId}"; Flags: ignoreversion recursesubdirs nocompression
-#endif
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\OpWin.exe"
