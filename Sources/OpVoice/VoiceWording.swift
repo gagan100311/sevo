@@ -5,6 +5,8 @@ public enum VoiceWording {
     public static let needsClick = "This one needs a click on the card. I won't take a spoken yes for it."
     /// The transcript was empty or too short to be a request.
     public static let didNotCatch = "I didn't catch that."
+    /// Click to talk heard no speech at all, so the microphone closed by itself.
+    public static let heardNothing = "I didn't hear anything. Click the mic and speak, or type instead."
     /// A Level 2 card is waiting and the utterance was neither a yes nor a no from the list.
     public static let confirmHint = "Say confirm or cancel, or click the card."
     /// The microphone is not available (permission denied or no input device).

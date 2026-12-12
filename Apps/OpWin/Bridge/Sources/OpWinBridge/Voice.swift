@@ -124,13 +124,18 @@ final class VoiceHost: @unchecked Sendable {
     }
 
     func handle(_ event: VoiceSession.Event) -> Handled {
+        handle { $0.handle(event) }
+    }
+
+    /// Runs `first` on the session, then carries out its effects (and the events they lead to).
+    func handle(_ first: (inout VoiceSession) -> [VoiceSession.Effect]) -> Handled {
         let model = installedSpeechModel(data: BridgeState.shared.dataFolder)
         return lock.withLock {
             var out: [EffectOut] = []
-            var queue: [VoiceSession.Event] = [event]
-            while !queue.isEmpty {
-                let next = queue.removeFirst()
-                for effect in session.handle(next) {
+            var queue: [VoiceSession.Event] = []
+            var pending = first(&session)
+            while true {
+                for effect in pending {
                     switch effect {
                     case .openPanel(let listening):
                         out.append(.init(type: "openPanel", listening: listening))
@@ -164,6 +169,8 @@ final class VoiceHost: @unchecked Sendable {
                         out.append(.init(type: "tap"))
                     }
                 }
+                guard !queue.isEmpty else { break }
+                pending = session.handle(queue.removeFirst())
             }
             return Handled(effects: out, state: Self.name(session.state))
         }
@@ -195,12 +202,15 @@ final class VoiceHost: @unchecked Sendable {
     /// Keeps samples only while capturing. Returns the chunk's level (0...1) for the panel's meter.
     func append(_ samples: [Float], rate: Int, channels: Int) -> Float {
         let clip = AudioConvert.toSpeechClip(samples, rate: rate, channels: channels)
+        let level = AudioConvert.level(clip.samples[...])
         lock.withLock {
             guard capturing || draining else { return }
             let room = Self.maxSamples - heard.count
             if room > 0 { heard.append(contentsOf: clip.samples.prefix(room)) }
+            // Click to talk ends by itself after a pause; the shell's next tick carries out the stop.
+            if capturing { _ = session.handle(.level(level)) }
         }
-        return AudioConvert.level(clip.samples[...])
+        return level
     }
 
     /// Transcribes the finished clip and feeds the result to the session.
@@ -265,8 +275,7 @@ final class VoiceHost: @unchecked Sendable {
         case "speechFinished": return handle(.speechFinished)
         case "confirmationClosed": return handle(.confirmationClosed)
         case "typedRequestStarted":
-            lock.withLock { session.typedRequestStarted() }
-            return Handled(effects: [], state: lock.withLock { Self.name(session.state) })
+            return handle { $0.typedRequestStarted() }
         case "confirmationShown":
             guard let id = e.taskId, let card = try TaskRuns.shared.run(id).waitingCard else {
                 throw BridgeError.badInput("no card is waiting")

@@ -51,9 +51,64 @@ final class VoiceSessionTests: XCTestCase {
 
     func testClipIsCappedAt30Seconds() {
         var s = VoiceSession()
-        _ = s.handle(.micClicked(atMs: 0))
+        _ = s.handle(.shortcutDown(atMs: 0))
+        _ = s.handle(.tick(atMs: 300))
         XCTAssertEqual(s.handle(.tick(atMs: 29_000)), [])
-        XCTAssertEqual(s.handle(.tick(atMs: 30_000)), [.stopCapture(send: true)])
+        XCTAssertEqual(s.handle(.tick(atMs: 30_300)), [.stopCapture(send: true)])
+    }
+
+    /// Gagan's test, 2026-12-12: after a click on the mic the panel kept listening until a second click.
+    func testClickToTalkStopsAfterAPause() {
+        var s = VoiceSession()
+        _ = s.handle(.micClicked(atMs: 0))
+        for t in stride(from: 50, through: 2_000, by: 50) {
+            XCTAssertEqual(s.handle(.tick(atMs: t)), [])
+            _ = s.handle(.level(0.3))  // speaking
+        }
+        for t in stride(from: 2_050, to: 3_500, by: 50) {
+            XCTAssertEqual(s.handle(.tick(atMs: t)), [], "still a pause at \(t)")
+            _ = s.handle(.level(0.01))  // room noise
+        }
+        XCTAssertEqual(s.handle(.tick(atMs: 3_500)), [.stopCapture(send: true)])
+        XCTAssertEqual(s.state, .transcribing)
+    }
+
+    func testClickToTalkWithNothingSaidGivesUp() {
+        var s = VoiceSession()
+        _ = s.handle(.micClicked(atMs: 0))
+        _ = s.handle(.level(0.02))
+        XCTAssertEqual(s.handle(.tick(atMs: 7_950)), [])
+        XCTAssertEqual(s.handle(.tick(atMs: 8_000)), [.stopCapture(send: false), .hint(VoiceWording.heardNothing)])
+        XCTAssertEqual(s.state, .idle)
+    }
+
+    func testHoldToTalkIgnoresPauses() {
+        var s = VoiceSession()
+        _ = s.handle(.shortcutDown(atMs: 0))
+        _ = s.handle(.tick(atMs: 300))
+        _ = s.handle(.level(0.3))
+        XCTAssertEqual(s.handle(.tick(atMs: 9_000)), [], "the release ends a hold, not a pause")
+    }
+
+    func testSpeechFromAnEarlierClickDoesNotEndTheNextOne() {
+        var s = VoiceSession()
+        _ = s.handle(.micClicked(atMs: 0))
+        _ = s.handle(.tick(atMs: 500))
+        _ = s.handle(.level(0.3))
+        _ = s.handle(.escape)
+        _ = s.handle(.micClicked(atMs: 10_000))
+        XCTAssertEqual(s.handle(.tick(atMs: 10_050)), [])
+    }
+
+    /// Gagan's test: the panel opened listening, he typed instead, and the mic stayed open.
+    func testTypingClosesAnOpenMicrophone() {
+        var s = VoiceSession()
+        _ = s.handle(.micClicked(atMs: 0))
+        XCTAssertEqual(s.typedRequestStarted(), [.stopCapture(send: false)])
+        XCTAssertEqual(s.state, .working)
+        XCTAssertEqual(s.handle(.tick(atMs: 9_000)), [])
+        var idle = VoiceSession()
+        XCTAssertEqual(idle.typedRequestStarted(), [])
     }
 
     func testEscapeCancelsWithoutSending() {
