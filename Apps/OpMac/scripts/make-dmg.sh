@@ -81,7 +81,9 @@ else
   # Writable image, room for the layout files; compressed after Finder settings are in.
   rw="$work/rw.dmg"
   df -h "$work" | tail -n 1 >&2
-  size_mb=$(( $(du -sm "$staging" | cut -f1) + 32 ))
+  # HFS+ needs room beyond the files (catalog, journal: grows with the volume), so 5% + 64 MB.
+  content_mb=$(du -sm "$staging" | cut -f1)
+  size_mb=$(( content_mb + content_mb / 20 + 64 ))
   hdiutil create -volname "$volname" -srcfolder "$staging" -fs HFS+ -format UDRW -size "${size_mb}m" -ov "$rw" >/dev/null
   mkdir -p "$mnt"
   device="$(hdiutil attach "$rw" -readwrite -noverify -noautoopen -nobrowse -mountpoint "$mnt" \
