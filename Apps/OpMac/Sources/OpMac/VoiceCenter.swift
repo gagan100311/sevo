@@ -177,10 +177,12 @@ final class VoiceCenter: ObservableObject {
             send(.captureRefused(VoiceWording.allowMic))
             // The macOS prompt takes focus; keep the panel up so the hint and mic stay there.
             panel.holdOpen = true
-            AVCaptureDevice.requestAccess(for: .audio) { _ in
+            AVCaptureDevice.requestAccess(for: .audio) { granted in
                 Task { @MainActor in
                     QuickPanelController.shared.holdOpen = false
                     QuickPanelController.shared.refocus()
+                    // Allowed: start listening now rather than asking for another click.
+                    if granted, QuickPanelController.shared.isVisible { VoiceCenter.shared.micClicked() }
                 }
             }
         default:
