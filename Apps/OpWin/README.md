@@ -38,10 +38,14 @@ Needs the Swift 6.2+ toolchain for Windows and the .NET 10 SDK. Clone the repo
 into a folder named `sevo` (SwiftPM path dependencies use the folder name).
 
 ```powershell
-pwsh Apps/OpWin/scripts/build.ps1          # Release, x64, runs bridge tests
+pwsh Apps/OpWin/scripts/build.ps1          # Release, x64, self-contained, runs bridge tests
 Apps/OpWin/out/x64/OpWin.exe --self-test
 Apps/OpWin/out/x64/OpWin.exe               # tray icon appears; press Ctrl+Alt+Space
 ```
+The build is self-contained by default: `out/x64` carries the .NET runtime, the Windows App
+SDK runtime, the Swift runtime and the Visual C++ runtime, so the folder (and the CI artifact
+`opwin-x64`) runs on a clean PC with nothing to install. `-FrameworkDependent` gives a faster
+developer build that needs the .NET 10 Desktop Runtime; don't hand that one to testers.
 The build ships only the Swift runtime DLLs that `OpWinBridge.dll` imports
 (walked from its PE import table), not the whole toolchain. CI builds it, runs the
 self-test with the toolchain removed from PATH, and screenshots the Quick Panel
