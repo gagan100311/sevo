@@ -21,7 +21,7 @@ Third-party files shipped next to the app keep their publishers' signatures, or 
 as their projects release them. We do not sign them as ours. They are listed, with their
 licences, in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md): the Windows App SDK, the
 .NET runtime and the Visual C++ runtime (signed by Microsoft); the Swift runtime; llama.cpp and
-ggml; PDFium; and the LLVM OpenMP runtime.
+ggml; PDFium; the LLVM OpenMP runtime; and WinSparkle (the updater).
 
 ## Team and roles
 
@@ -41,9 +41,11 @@ It works on the user's PC with a local model. It reaches the network only for:
   Hugging Face (`huggingface.co`). Hugging Face's privacy policy:
   <https://huggingface.co/privacy>.
 - **Web lookup**, when the user asks a question that needs the web and approves the lookup.
-- **Update checks**, which the user can turn off in Settings.
+- **Update checks**: once a day, only after the user agrees (asked once), to GitHub
+  (`github.com`), which the user can turn off in Settings. Nothing about the user or their files
+  is sent. GitHub's privacy statement: <https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement>.
 
-Every request goes through one network gate. The Offline switch blocks all of them, and
+Every request goes through one network gate, or for update checks, asks it first. The Offline switch blocks all of them, and
 Network Activity lists each one. There is no telemetry. Details: [docs/network-boundary.md](../network-boundary.md).
 
 ## Uninstalling

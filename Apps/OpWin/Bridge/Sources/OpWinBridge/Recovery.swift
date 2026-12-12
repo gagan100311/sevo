@@ -5,7 +5,7 @@ import OpRecovery
 import OpStorage
 import OpTools
 
-// The Recovery Centre for the Windows shell (bridge 0.8.0), on OpRecovery like the Mac:
+// The Recovery Centre for the Windows shell (bridge 0.9.0), on OpRecovery like the Mac:
 // history, restore plans with per-file choices, restores as recovery.restore steps, retention.
 // Items moved to the trash live in Sevo's own Trash folder; retention empties expired ones.
 
@@ -269,7 +269,7 @@ extension Bridge {
     }
 }
 
-// MARK: - C entry points (0.8.0)
+// MARK: - C entry points (0.9.0)
 
 @_cdecl("op_recovery_tasks")
 public func op_recovery_tasks(_ query: UnsafePointer<CChar>?, _ limit: Int32) -> UnsafeMutablePointer<CChar> {

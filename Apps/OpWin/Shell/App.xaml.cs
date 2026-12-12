@@ -54,6 +54,8 @@ public partial class App : Application
         _tray.OpenNetworkActivity += ShowNetwork;
         _tray.OpenRecovery += () => ShowRecovery(null);
         _tray.OpenFirstRun += ShowFirstRun;
+        _tray.CheckForUpdates += Updater.CheckNow;
+        _tray.HasUpdater = () => Updater.IsAvailable;
         _tray.Quit += Quit;
         _tray.LastOpenMs = () => _panel.LastOpenMs;
         _tray.Start();
@@ -67,6 +69,13 @@ public partial class App : Application
         if (!_args.Any(a => a.StartsWith("--")) && FirstRunWindow.ShouldShow())
         {
             ShowFirstRun();
+        }
+
+        // Installed release builds only; headless runs (self-test, benchmark) never check.
+        if (!_args.Any(a => a.StartsWith("--")))
+        {
+            Updater.ShutdownRequested += Quit;
+            Updater.Start();
         }
 
         if (_args.Contains("--measure-open"))
@@ -159,6 +168,7 @@ public partial class App : Application
     private void Quit()
     {
         _tray?.Dispose();
+        Updater.Stop();
         // Closing windows plus Application.Exit() stalled in headless CI runs with the trimmed Windows App SDK
         // packages; nothing is left to save (the core writes each task as it is submitted).
         Environment.Exit(0);

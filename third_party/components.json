@@ -15,7 +15,9 @@
     "ISC",
     "Unlicense",
     "blessing",
-    "IJG"
+    "IJG",
+    "LGPL-2.0-or-later WITH WxWindows-exception-3.1",
+    "OpenSSL"
   ],
   "reviewedProprietary": {
     "LicenseRef-Microsoft-WindowsAppSDK": "Redistributable under section 3 of Microsoft's terms (unmodified, inside our app, end-user terms must protect it). See docs/licensing-review.md.",
@@ -759,6 +761,133 @@
         "build-only"
       ],
       "manual": "Installed on the build machine (preinstalled on GitHub's Windows images, else Chocolatey)."
+    },
+    {
+      "id": "winsparkle",
+      "name": "WinSparkle",
+      "version": "0.9.4",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2009-2026 Vaclav Slavik",
+      "homepage": "https://github.com/vslavik/winsparkle",
+      "usedBy": "Apps/OpWin auto-updates (Shell/Updater.cs): the official release's WinSparkle.dll, fetched with a pinned SHA-256 by scripts/fetch_winsparkle.py and copied next to OpWin.exe by build.ps1. Statically links wxWidgets, expat, orlp ed25519 and OpenSSL's libcrypto (listed separately). Owner decision 2026-12-09.",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "winsparkle.txt",
+      "match": {
+        "vendored": "winsparkle"
+      }
+    },
+    {
+      "id": "wxwidgets",
+      "name": "wxWidgets (inside WinSparkle.dll)",
+      "version": "3.2.10",
+      "licence": "LGPL-2.0-or-later WITH WxWindows-exception-3.1",
+      "copyright": "Copyright (c) 1998-2005 Julian Smart, Robert Roebling et al",
+      "homepage": "https://www.wxwidgets.org",
+      "usedBy": "WinSparkle's update windows. The wxWindows exception lets binaries be distributed under the user's own terms; owner approved 2026-12-09.",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "wxwidgets.txt",
+      "vendoredIn": "winsparkle"
+    },
+    {
+      "id": "expat",
+      "name": "Expat (inside WinSparkle.dll)",
+      "version": "2.8.1",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper; Copyright (c) 2001-2025 Expat maintainers",
+      "homepage": "https://libexpat.github.io",
+      "usedBy": "WinSparkle reads the update feed (XML)",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "expat.txt",
+      "vendoredIn": "winsparkle"
+    },
+    {
+      "id": "ed25519-orlp",
+      "name": "ed25519 by Orson Peters (inside WinSparkle.dll)",
+      "version": "7fa6712",
+      "licence": "Zlib",
+      "copyright": "Copyright (c) 2015 Orson Peters",
+      "homepage": "https://github.com/orlp/ed25519",
+      "usedBy": "WinSparkle checks the EdDSA signature of each update",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "ed25519-orlp.txt",
+      "vendoredIn": "winsparkle"
+    },
+    {
+      "id": "openssl-winsparkle",
+      "name": "OpenSSL libcrypto (inside WinSparkle.dll)",
+      "version": "1.0.2u",
+      "licence": "OpenSSL",
+      "copyright": "Copyright (c) 1998-2019 The OpenSSL Project; Copyright (C) 1995-1998 Eric Young (eay@cryptsoft.com)",
+      "homepage": "https://www.openssl.org",
+      "usedBy": "WinSparkle's legacy DSA signature check, which Sevo never uses (its feeds are EdDSA-signed). This product includes software developed by the OpenSSL Project for use in the OpenSSL Toolkit (http://www.openssl.org/). Owner approved 2026-12-09; goes away with WinSparkle 0.10.",
+      "shipsIn": [
+        "windows-app"
+      ],
+      "licenceFile": "openssl.txt",
+      "vendoredIn": "winsparkle"
+    },
+    {
+      "id": "llama-cpp-server-image",
+      "name": "llama.cpp server container image",
+      "version": "server-b13024 (sha256:9e7c030bddeb…)",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2023-2026 The ggml authors",
+      "homepage": "https://github.com/ggml-org/llama.cpp",
+      "usedBy": ".github/workflows/model-endpoint.yml (integration test for OpInferenceRemote)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "manual": "Pulled by digest in CI only; never shipped.",
+      "licenceFile": "llama-cpp.txt"
+    },
+    {
+      "id": "smollm2-360m-instruct-gguf",
+      "name": "SmolLM2-360M-Instruct (GGUF, Q8_0)",
+      "version": "HuggingFaceTB/SmolLM2-360M-Instruct-GGUF@593b5a2e04c8",
+      "licence": "Apache-2.0",
+      "copyright": "Copyright (c) Hugging Face",
+      "homepage": "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct",
+      "usedBy": ".github/workflows/model-endpoint.yml (test model for the llama.cpp server)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "manual": "Downloaded in CI only, pinned by revision and SHA-256; never shipped."
+    },
+    {
+      "id": "ds-store",
+      "name": "ds_store (Python)",
+      "version": "1.3.1",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2014 Alastair Houghton",
+      "homepage": "https://github.com/dmgbuild/ds_store",
+      "usedBy": "Apps/OpMac/Packaging/dmg/dmg_layout.py (writes the DMG window layout when make-dmg.sh runs)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "licenceFile": "ds-store.txt",
+      "manual": "Installed by make-dmg.sh into a private venv from Apps/OpMac/Packaging/dmg/requirements.txt (pinned by hash). Nothing from it is in the DMG."
+    },
+    {
+      "id": "mac-alias",
+      "name": "mac_alias (Python)",
+      "version": "2.2.2",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2014 Alastair Houghton",
+      "homepage": "https://github.com/dmgbuild/mac_alias",
+      "usedBy": "Apps/OpMac/Packaging/dmg/dmg_layout.py (writes the DMG window layout when make-dmg.sh runs)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "licenceFile": "mac-alias.txt",
+      "manual": "Installed by make-dmg.sh into a private venv from Apps/OpMac/Packaging/dmg/requirements.txt (pinned by hash). Nothing from it is in the DMG."
     }
   ]
 }

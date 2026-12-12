@@ -26,6 +26,8 @@ on:
       - "Apps/OpWin/Packaging/**"
       - "Apps/OpWin/scripts/package.ps1"
       - "Apps/OpWin/scripts/sign.ps1"
+      - "scripts/make_appcast_windows.py"
+      - "scripts/fetch_winsparkle.py"
       - "Apps/OpWin/Shell/Assets/**"
       # build.ps1 alone is covered by the Windows shell workflow.
       - ".github/workflows/release-windows.yml"
@@ -212,6 +214,23 @@ jobs:
           if (Test-Path $uninstallKey) { throw "uninstall entry still present" }
           "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Sevo is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Sevo'))"
 
+      # The update feed (WinSparkle), signed with the Mac's Sparkle EdDSA key. Tag pushes only;
+      # it is attached to the draft and goes live when the owner runs "Publish update".
+      - name: Update feed (appcast-windows.xml)
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if (-not $env:SPARKLE_ED_PRIVATE_KEY) { Write-Warning "SPARKLE_ED_PRIVATE_KEY is not set: no update feed"; exit 0 }
+          $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
+          $previous = Join-Path $env:RUNNER_TEMP "appcast-previous.xml"
+          try { Invoke-WebRequest $config.FeedUrl -OutFile $previous } catch { "No published feed yet: starting a new one" }
+          $setup = Get-ChildItem Apps/OpWin/out/release/*.exe | Select-Object -First 1
+          python -I scripts/make_appcast_windows.py --installer $setup.FullName --version $env:OP_VERSION `
+            --tag $env:GITHUB_REF_NAME --previous $previous --out Apps/OpWin/out/release/appcast-windows.xml
+          if ($LASTEXITCODE -ne 0) { throw "writing the update feed failed" }
+
       - name: Keep the files
         uses: actions/upload-artifact@v4
         with:
@@ -231,6 +250,8 @@ jobs:
           SIGNING: ${{ steps.mode.outputs.signing }}
         run: |
           $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
+          # Installer, SHA256SUMS.txt and appcast-windows.xml (the feed goes live only through
+          # the "Publish update" workflow, after the owner publishes this release).
           $files = @(Get-ChildItem Apps/OpWin/out/release/* | ForEach-Object FullName)
           $notes = "Alpha installer for Windows 10 (2004) and later, x64. Installs for the current user, no administrator rights needed. You accept the end-user terms during setup."
           if ($env:SIGNING -eq "none") {

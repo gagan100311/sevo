@@ -42,6 +42,10 @@ python3 -I scripts/check_evals.py .
 calls into `PlanStep`s, asks `OpSafety.RiskEngine` for a decision on each, and scores the checks.
 Nothing executes: plans are scored, not run.
 
+On a Mac that other sessions also use, run from your own worktree (`scripts/worktree.sh <branch>`, which
+makes `../worktrees/<branch>/sevo`, keeps the folder name `sevo` that Tools/OpEval needs, and links `../models`). A shared checkout can switch branches mid-build
+and the eval then quietly tests another branch's code (eval v9, first attempt).
+
 ```sh
 cd Tools/OpEval
 xcodebuild -scheme OpEval -destination 'platform=macOS,arch=arm64' -derivedDataPath .build-xcode \

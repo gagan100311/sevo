@@ -98,7 +98,7 @@ struct RunState: Encodable, Sendable {
     var outcome: Outcome?
     var undoText: String?
     var undoing: Bool
-    /// Undo found files changed since: the shell should open Recovery for this task (0.8.0).
+    /// Undo found files changed since: the shell should open Recovery for this task (0.9.0).
     var needsRecovery = false
 }
 

@@ -60,6 +60,15 @@ if ($Arch -eq "x64") {
     Copy-Item $pdfium $stage -Force
 }
 
+# WinSparkle (the updater; MIT, pinned release checked against its SHA-256 by fetch_winsparkle.py).
+# The shell loads it only when updater.json is next to the exe (installed release builds).
+$sparkle = Join-Path $repo "vendor\winsparkle\$($Arch.ToLower())\WinSparkle.dll"
+if (-not (Test-Path $sparkle)) {
+    python -I (Join-Path $repo "scripts\fetch_winsparkle.py")
+    if ($LASTEXITCODE -ne 0) { throw "fetching WinSparkle failed" }
+}
+Copy-Item $sparkle $stage -Force
+
 # Ship only the Swift runtime DLLs OpWinBridge.dll actually loads (directly or
 # transitively), found next to swiftCore.dll on PATH. Not XCTest, Testing etc.
 function Get-PeImports([string]$Path) {
