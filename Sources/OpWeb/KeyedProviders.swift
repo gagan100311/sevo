@@ -23,14 +23,16 @@ public final class MemoryKeyStore: ProviderKeyStore, @unchecked Sendable {
 #if canImport(Security)
 public struct KeychainError: Error, Sendable, Hashable { public var status: Int32 }
 
-/// Generic-password items, service "app.sevo.op.web-lookup", account = provider id,
-/// readable only after first unlock on this device (not synced to iCloud).
+/// Generic-password items, service "app.sevo.op.web-lookup" by default (the network model
+/// provider uses its own service), account = provider id, readable only after first unlock on
+/// this device (not synced to iCloud).
 public struct KeychainKeyStore: ProviderKeyStore {
     public static let service = "app.sevo.op.web-lookup"
-    public init() {}
+    public let service: String
+    public init(service: String = KeychainKeyStore.service) { self.service = service }
 
     func query(_ providerId: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Self.service,
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
          kSecAttrAccount as String: providerId]
     }
 

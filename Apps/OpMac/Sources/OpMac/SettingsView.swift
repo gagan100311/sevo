@@ -51,6 +51,7 @@ struct SettingsView: View {
             }
             WebLookupSection(center: WebLookupCenter.shared)
             ModelsSection(center: network)
+            ModelEndpointSection(center: ModelEndpointCenter.shared)
             Section("Privacy") {
                 LabeledContent("Telemetry", value: "None")
                 LabeledContent("Local store", value: AppModel.storeURL.path)

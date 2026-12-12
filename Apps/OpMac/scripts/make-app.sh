@@ -107,6 +107,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>LSUIElement</key><true/>
 <key>NSHumanReadableCopyright</key><string>Mozilla Public License 2.0</string>
 <key>NSMicrophoneUsageDescription</key><string>Sevo listens only while you hold the shortcut or after you click the mic. Speech is turned into text on this Mac; audio is never saved or sent.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Sevo connects to a model server you added on your own network, and only when you use it.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 ${sparkle_keys}
 </dict></plist>
 PLIST

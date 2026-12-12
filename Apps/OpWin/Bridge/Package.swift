@@ -44,6 +44,7 @@ let package = Package(
                 .product(name: "OpNetwork", package: "sevo"),
                 .product(name: "OpKnowledge", package: "sevo"),
                 .product(name: "OpVoice", package: "sevo"),
+                .product(name: "OpInferenceRemote", package: "sevo"),
             ] + runtimeProducts,
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
@@ -54,6 +55,8 @@ let package = Package(
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpInference", package: "sevo"),
                 .product(name: "OpVoice", package: "sevo"),
+                .product(name: "OpNetwork", package: "sevo"),
+                .product(name: "OpInferenceRemote", package: "sevo"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),

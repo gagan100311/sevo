@@ -35,6 +35,7 @@ let package = Package(
                 .product(name: "OpRecovery", package: "sevo"),
                 .product(name: "OpWeb", package: "sevo"),
                 .product(name: "OpInference", package: "sevo"),
+                .product(name: "OpInferenceRemote", package: "sevo"),
                 .product(name: "OpInferenceMLX", package: "OpInferenceMLX"),
                 .product(name: "OpInferenceLlama", package: "OpInferenceLlama"),
                 .product(name: "OpSpeechWhisper", package: "OpInferenceLlama"),

@@ -2,6 +2,7 @@ import Foundation
 import OpInference
 import OpInferenceLlama
 import OpInferenceMLX
+import OpInferenceRemote
 import OpNetwork
 
 /// Loads the planner model on the first task that needs it and unloads it after 10 minutes
@@ -24,9 +25,26 @@ final class ModelHost {
         return catalogue.models.first { center.isInstalled($0) }
     }
 
-    var isLoaded: Bool { provider != nil }
+    var isLoaded: Bool { provider != nil || ModelEndpointCenter.shared.inUse }
 
-    func provider() async throws -> any InferenceProvider {
+    /// A model can plan: one is installed on this Mac, or a network model is in use.
+    var canPlan: Bool { installedModel() != nil || ModelEndpointCenter.shared.inUse }
+
+    /// What plans tasks, for Settings and the result card.
+    var plannerLabel: String {
+        if let e = ModelEndpointCenter.shared.endpointInUse { return "\(e.model) on \(e.name)" }
+        return installedModel()?.name ?? "No model installed"
+    }
+
+    /// The planner: the network model when the user chose it in Settings (docs/design/
+    /// network-model-provider.md), otherwise the model on this Mac. `local` skips the network
+    /// model, for "Run on this Mac instead".
+    func provider(local: Bool = false) async throws -> any InferenceProvider {
+        if !local, let remote = ModelEndpointCenter.shared.providerInUse() { return remote }
+        return try await localProvider()
+    }
+
+    private func localProvider() async throws -> any InferenceProvider {
         guard let model = installedModel() else { throw HostError.noModel }
         if let provider, loadedID == model.id { keepAlive(); return provider }
         let directory = NetworkCenter.modelsDirectory.appendingPathComponent(model.id)

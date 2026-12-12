@@ -32,6 +32,8 @@ final class TaskCenter: ObservableObject {
         var outcome: TaskOutcome?
         var undoText: String?
         var undoing = false
+        /// The network model's label when it planned this task ("qwen3-32b on NAS").
+        var networkModel: String?
     }
 
     @Published private(set) var current: Run?
@@ -42,7 +44,9 @@ final class TaskCenter: ObservableObject {
     private var window: NSWindow?
 
     /// The planner can run: a model is installed.
-    var canPlan: Bool { ModelHost.shared.installedModel() != nil }
+    var canPlan: Bool { ModelHost.shared.canPlan }
+    /// "Run on this Mac instead" is possible: a model is installed here.
+    var hasLocalModel: Bool { ModelHost.shared.installedModel() != nil }
     /// A task has run since launch: the menu offers "Last Task" to reopen its window.
     var hasRun: Bool { current != nil }
     var isBusy: Bool { current.map { $0.phase != .done && $0.phase != .undone } ?? false }
@@ -70,18 +74,21 @@ final class TaskCenter: ObservableObject {
     }
 
     /// Plans and runs `request` in the task folder; shows the task window.
-    func run(_ request: String, inputMode: String = "text") {
+    /// `local` skips the network model (the result card's "Run on this Mac instead"). There is no
+    /// silent fallback: an unreachable network model stops the task and offers this instead.
+    func run(_ request: String, inputMode: String = "text", local: Bool = false) {
         guard !isBusy, let store = AppModel.shared.store else { showWindow(); return }
         let taskId = UUID().uuidString.lowercased()
         let folder = self.folder
         current = Run(id: taskId, request: request, folder: folder, phase: ModelHost.shared.isLoaded ? .planning : .loadingModel)
+        if !local, let e = ModelEndpointCenter.shared.endpointInUse { current?.networkModel = "\(e.model) on \(e.name)" }
         showWindow()
         Task {
             let now = Date().timeIntervalSince1970
             // Receipts reference tasks(id): the row must exist before any step runs.
             try? await store.insert(TaskRecord(id: taskId, createdAt: now, input: request, inputMode: inputMode, status: .running))
             await AppModel.shared.reload()
-            let outcome = await plan(request, taskId: taskId, folder: folder, store: store)
+            let outcome = await plan(request, taskId: taskId, folder: folder, store: store, local: local)
             current?.outcome = outcome
             current?.phase = .done
             current?.card = nil
@@ -94,10 +101,10 @@ final class TaskCenter: ObservableObject {
         }
     }
 
-    private func plan(_ request: String, taskId: String, folder: URL, store: SQLiteStore) async -> TaskOutcome {
+    private func plan(_ request: String, taskId: String, folder: URL, store: SQLiteStore, local: Bool) async -> TaskOutcome {
         var provider: (any InferenceProvider)?
         if ComputeRouter(today: .today()).answer(request) == nil {
-            do { provider = try await ModelHost.shared.provider() } catch {
+            do { provider = try await ModelHost.shared.provider(local: local) } catch {
                 return TaskOutcome(answer: nil, steps: [], deterministic: nil, modelTurns: 0, error: "\(error)")
             }
         }
@@ -329,10 +336,17 @@ struct ResultCardView: View {
                     }
                 }
             }
-            if outcome.deterministic != nil { Text("Done on your Mac without the model.").font(.caption).foregroundStyle(.secondary) }
+            if outcome.deterministic != nil {
+                Text("Done on your Mac without the model.").font(.caption).foregroundStyle(.secondary)
+            } else if let model = run.networkModel {
+                Text("Planned with \(model) on your network.").font(.caption).foregroundStyle(.secondary)
+            }
             if let text = run.undoText { Text(text).font(.callout) }
             HStack {
                 Spacer()
+                if outcome.error != nil, run.networkModel != nil, center.hasLocalModel {
+                    Button("Run on this Mac instead") { center.run(run.request, local: true) }
+                }
                 Button("See in Recovery") { RecoveryCenter.shared.show(taskId: run.id) }
                 if outcome.canUndo && run.phase != .undone {
                     Button(run.undoing ? "Undoing…" : "Undo") { center.undo() }.disabled(run.undoing)
@@ -382,7 +396,7 @@ struct TaskFolderSection: View {
             }
             Text("Sevo plans and changes files only inside this folder. Changes go through the safety engine, and most can be undone from the result.")
                 .font(.caption).foregroundStyle(.secondary)
-            LabeledContent("Planner", value: ModelHost.shared.installedModel()?.name ?? "No model installed")
+            LabeledContent("Planner", value: ModelHost.shared.plannerLabel)
         }
     }
 }
