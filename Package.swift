@@ -24,6 +24,8 @@ let package = Package(
         .library(name: "OpKnowledge", targets: ["OpKnowledge"]),
         .library(name: "OpInference", targets: ["OpInference"]),
         .library(name: "OpNetwork", targets: ["OpNetwork"]),
+        // Network model provider: an OpenAI-compatible endpoint on the user's own network, through NetworkGate.
+        .library(name: "OpInferenceRemote", targets: ["OpInferenceRemote"]),
         .library(name: "OpWeb", targets: ["OpWeb"]),
         // Deterministic answers (calculator, percentages, loans, units, dates): no model.
         .library(name: "OpCompute", targets: ["OpCompute"]),
@@ -85,6 +87,7 @@ let package = Package(
         ),
         .target(name: "OpInference", dependencies: ["OpCore"]),
         .target(name: "OpNetwork", dependencies: ["OpCore"]),
+        .target(name: "OpInferenceRemote", dependencies: ["OpCore", "OpInference", "OpNetwork"]),
         .target(name: "OpWeb", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpNetwork"]),
         .target(name: "OpCompute"),
         .target(name: "OpVoice", dependencies: ["OpCore"]),
@@ -184,6 +187,9 @@ let package = Package(
         .testTarget(name: "OpStorageTests", dependencies: ["OpStorage", "OpCore"]),
         .testTarget(name: "OpInferenceTests", dependencies: ["OpInference"]),
         .testTarget(name: "OpNetworkTests", dependencies: ["OpNetwork", "OpCore"]),
+        .testTarget(name: "OpInferenceRemoteTests",
+                    dependencies: ["OpInferenceRemote", "OpInference", "OpNetwork", "OpCore", "OpAgent", "OpTools", "OpSafety",
+                                   "OpJournal", "OpCompute"]),
         .testTarget(name: "OpWebTests", dependencies: ["OpWeb", "OpSafety", "OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
         .testTarget(name: "OpKnowledgeTests", dependencies: ["OpKnowledge", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),

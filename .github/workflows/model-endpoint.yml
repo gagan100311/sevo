@@ -1,0 +1,94 @@
+name: Model endpoint
+
+# Integration test for the network model provider (docs/design/network-model-provider.md):
+# llama.cpp's server in a container on this runner, a small Apache-2.0 model, and the
+# OpInferenceRemote live tests (endpoint test, then one planner task through the safety engine).
+# Runs only when the provider or the gate changes, on main, and on demand.
+on:
+  pull_request:
+    paths:
+      - Sources/OpNetwork/**
+      - Sources/OpInferenceRemote/**
+      - Tests/OpInferenceRemoteTests/**
+      - .github/workflows/model-endpoint.yml
+  push:
+    branches: [main]
+    paths:
+      - Sources/OpNetwork/**
+      - Sources/OpInferenceRemote/**
+      - Tests/OpInferenceRemoteTests/**
+      - .github/workflows/model-endpoint.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-endpoint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # llama.cpp server image, the same release as the bundled runtime (b13024). Test-only, never shipped.
+  SERVER_IMAGE: ghcr.io/ggml-org/llama.cpp:server-b13024
+  SERVER_IMAGE_DIGEST: "sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167"
+  # Test model: Apache-2.0, pinned by revision and SHA-256. Test-only, never shipped.
+  MODEL_REPO: HuggingFaceTB/SmolLM2-360M-Instruct-GGUF
+  MODEL_FILE: smollm2-360m-instruct-q8_0.gguf
+  MODEL_REVISION: "593b5a2e04c8f3e4ee880263f93e0bd2901ad47f"
+  MODEL_SHA256: "48ab3034d0dd401fbc721eb1df3217902fee7dab9078992d66431f09b7750201"
+
+jobs:
+  llama-server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cached test model
+        id: model
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: model-endpoint-${{ env.MODEL_FILE }}-${{ env.MODEL_SHA256 || 'unpinned' }}
+
+      - name: Download the pinned test model
+        if: steps.model.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p models
+          revision="${MODEL_REVISION:-main}"
+          if [[ -z "$MODEL_REVISION" ]]; then
+            echo "::warning::MODEL_REVISION is not pinned yet; resolving main"
+            curl -fsSL "https://huggingface.co/api/models/$MODEL_REPO/revision/main?blobs=true" -o /tmp/model.json
+            python3 -c "import json;d=json.load(open('/tmp/model.json'));print('revision',d['sha']);[print(s['rfilename'],s.get('size'),(s.get('lfs') or {}).get('sha256')) for s in d['siblings']]"
+          fi
+          curl -fsSL --retry 3 "https://huggingface.co/$MODEL_REPO/resolve/$revision/$MODEL_FILE" -o "models/$MODEL_FILE"
+          actual="$(sha256sum "models/$MODEL_FILE" | cut -d' ' -f1)"
+          echo "sha256 $actual"
+          if [[ -n "$MODEL_SHA256" && "$actual" != "$MODEL_SHA256" ]]; then
+            echo "::error::model SHA-256 mismatch: $actual"; exit 1
+          fi
+
+      - name: Start llama.cpp server
+        run: |
+          set -euo pipefail
+          image="$SERVER_IMAGE${SERVER_IMAGE_DIGEST:+@$SERVER_IMAGE_DIGEST}"
+          docker pull -q "$image"
+          docker inspect --format '{{index .RepoDigests 0}}' "$image"
+          docker run -d --name llama -p 127.0.0.1:8080:8080 -v "$PWD/models:/models:ro" "$image" \
+            -m "/models/$MODEL_FILE" -c 4096 --host 0.0.0.0 --port 8080
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; then echo "ready after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          docker logs llama; exit 1
+
+      - name: Live endpoint tests
+        run: |
+          docker run --rm --network host -v "$PWD:/src" -w /src -e SEVO_TEST_ENDPOINT=http://127.0.0.1:8080/v1 swift:6.2-noble \
+            bash -c "apt-get update -qq && apt-get install -y -qq --no-install-recommends libsqlite3-dev pkg-config >/dev/null \
+                     && swift test --filter 'OpInferenceRemoteTests.LiveEndpointTests'"
+
+      - name: Server log
+        if: always()
+        run: docker logs llama 2>&1 | tail -60 || true

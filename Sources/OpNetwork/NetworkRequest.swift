@@ -11,6 +11,9 @@ public enum Initiator: Sendable, Hashable, Codable, CustomStringConvertible {
     case modelDownload
     /// Update checks (Sparkle, from M6).
     case updater
+    /// A model server the user added on their own network (docs/design/network-model-provider.md).
+    /// It may reach only that endpoint, and only at a private address.
+    case modelEndpoint(id: String)
 
     public var description: String {
         switch self {
@@ -18,6 +21,7 @@ public enum Initiator: Sendable, Hashable, Codable, CustomStringConvertible {
         case .skill(let id): "skill:\(id)"
         case .modelDownload: "modelDownload"
         case .updater: "updater"
+        case .modelEndpoint(let id): "modelEndpoint:\(id)"
         }
     }
 }
@@ -44,13 +48,18 @@ public struct NetworkRequest: Sendable, Hashable {
     public var disclosureId: String?
     /// Byte range for resumable downloads ("bytes=1000-").
     public var range: String?
+    /// How long to wait for the response, in seconds. Nil keeps the transport's default (60 s).
+    /// A network model on a CPU-only server can take minutes for one generation.
+    public var timeout: Double?
 
     public init(_ url: URL, method: HTTPMethod = .get, initiator: Initiator, purpose: String,
                 headers: [String: String] = [:], body: Data? = nil, payloadSummary: String = "",
-                carriesUserContent: Bool = false, disclosureId: String? = nil, range: String? = nil) {
+                carriesUserContent: Bool = false, disclosureId: String? = nil, range: String? = nil,
+                timeout: Double? = nil) {
         self.method = method; self.url = url; self.initiator = initiator; self.purpose = purpose
         self.headers = headers; self.body = body; self.payloadSummary = payloadSummary
         self.carriesUserContent = carriesUserContent; self.disclosureId = disclosureId; self.range = range
+        self.timeout = timeout
     }
 }
 

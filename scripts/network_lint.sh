@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Only OpNetwork may open network connections (PRD: network activity log covers all app traffic).
-# Tools/ is covered too: eval and benchmark tools run local models and must stay offline.
+# Tools/ is covered too: eval and benchmark tools run local models; op-eval's --runtime openai reaches a
+# private-address model server only through OpNetwork's gate.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 pattern='(^\s*import\s+(Network|FoundationNetworking)\b)|URLSession|NWConnection|NWListener|CFStreamCreatePairWithSocket|\bsocket\(|URLRequest\('
