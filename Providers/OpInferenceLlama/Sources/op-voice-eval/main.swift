@@ -70,8 +70,10 @@ case "apple":
     #endif
 default:
     let modelPath = option("--model")!
-    for path in [modelPath] + (option("--vad").map { [$0] } ?? []) where !FileManager.default.fileExists(atPath: path) {
-        FileHandle.standardError.write(Data("No file at \(path). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
+    // `file`, not `path`: the global `path` (the no-model route) must not be shadowed here. The
+    // shadowing version crashed at random on Windows CI with a garbage allocation (PR 59 to 63).
+    for file in [modelPath] + (option("--vad").map { [$0] } ?? []) where !FileManager.default.fileExists(atPath: file) {
+        FileHandle.standardError.write(Data("No file at \(file). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
         exit(2)
     }
     engine = WhisperSpeechToText(modelPath: URL(fileURLWithPath: modelPath), vadModelPath: vad,
