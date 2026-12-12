@@ -60,5 +60,6 @@ off, and stays as you set it after a restart.
 
 ## Windows
 
-The Windows preview opens no network connections of its own. See
-[Windows: data and network](windows.md#data-and-network-on-windows).
+The Windows edition follows the same rules: model downloads you start and update checks you allow
+are its only requests, Offline blocks them, and Network Activity lists them. Web lookup is not on
+Windows yet. See [Windows: data and network](windows.md#data-and-network-on-windows).

@@ -61,6 +61,18 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\OpWin.exe"; Tasks: desktopico
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\OpWin.exe"""; Flags: uninsdeletevalue; Tasks: startup
 ; Builds from before the product was named Sevo used "Op" as the value name; an upgrade removes it.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Op"; Flags: deletevalue
+; The updater (WinSparkle) keeps its own small state here (last check, skipped version); uninstall removes it.
+Root: HKCU; Subkey: "Software\{#AppName}\WinSparkle"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\{#AppName}"; Flags: uninsdeletekeyifempty
 
 [Run]
 Filename: "{app}\OpWin.exe"; Description: "Start {#AppName} now"; Flags: nowait postinstall skipifsilent
+; An update from the updater runs silently with /UPDATE=1 (sparkle:installerArguments in the feed);
+; Sevo quit for it, so start it again.
+Filename: "{app}\OpWin.exe"; Flags: nowait; Check: IsUpdate
+
+[Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;

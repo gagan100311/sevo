@@ -1,6 +1,6 @@
 # Network boundary (M4)
 
-The network activity log is a record of **the app's own network activity**. It is not proof that no data can leave the Mac. This page says exactly what the log covers.
+The network activity log is a record of **the app's own network activity**. It is not proof that no data can leave the computer. This page says exactly what the log covers.
 
 | Process or path | In the log | How |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ The network activity log is a record of **the app's own network activity**. It i
 | Voice: speech to text (whisper.cpp) and spoken replies (system voice) | No traffic | whisper.cpp runs inside the app on downloaded models. Spoken replies use the system voice (AVSpeechSynthesizer on the Mac, Windows.Media.SpeechSynthesis on Windows). Audio is never saved or sent. If the user installs more system voices in macOS or Windows settings, the system downloads them outside the app. |
 | Model runtimes (MLX, llama.cpp) | No traffic | The providers load models from disk only. The Hugging Face client inside swift-transformers is never asked to download, so its network code never runs. |
 | Update checks and downloads (Sparkle, direct-download edition) | Yes, but not carried by the gate | Sparkle opens its own connections (Gagan's decision, 2026-12-07). `UpdateController` evaluates the gate's `NetworkPolicy` (offline switch, HTTPS, updater hosts `github.com`, `githubusercontent.com`) before each check and download and stops Sparkle when it says no, and logs each check and download, labelled as Sparkle's. Sparkle asks before its first automatic check and sends no system profile. Builds without a Sparkle key have no updater. See docs/release/mac-alpha.md. |
+| Update checks and downloads (WinSparkle, Windows edition) | Yes, but not carried by the gate | WinSparkle opens its own connections (Gagan's decision, 2026-12-09). Its own automatic checks are off: `Shell/Updater.cs` starts every check and first asks the core (`op_updater_check`), which applies the gate's `NetworkPolicy` (offline switch, HTTPS, updater hosts `github.com`, `githubusercontent.com`) and logs a refusal as blocked. Each check and each downloaded installer is logged, labelled as the updater's. Daily checks start only after the user agrees (asked once). A download WinSparkle has already started is not stopped by turning Offline on mid-way. Builds without `updater.json` have no updater; `scripts/network_lint.sh` allows WinSparkle only in `Updater.cs`. See Apps/OpWin/README.md. |
 | Privileged helper | No network | The helper gets no network entitlement. |
 | MCP servers and other external processes | Partly | Launching a server and each tool call are logged. The server's own traffic happens outside the app and is labelled as such. |
 | Apple system services (for example Foundation Models, if adopted) | No | Outside the app's control. Disclosed in Settings. |

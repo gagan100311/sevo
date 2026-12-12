@@ -74,6 +74,13 @@ internal static class CoreBridge
     private static extern IntPtr op_model_cancel([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_updater_check(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string url, [MarshalAs(UnmanagedType.LPUTF8Str)] string purpose);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_updater_log([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr op_knowledge_state();
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
@@ -164,6 +171,14 @@ internal static class CoreBridge
     /// Call only after the user accepted the model's licence in the dialog.
     public static Reply ModelDownload(string id, bool licenceAccepted) => Call(() => op_model_download(id, licenceAccepted ? 1 : 0));
     public static Reply ModelCancel(string id) => Call(() => op_model_cancel(id));
+
+    /// Asks the gate's policy whether the updater may fetch `url` now (refusals are logged).
+    public static Reply UpdaterCheck(string url, string purpose) => Call(() => op_updater_check(url, purpose));
+    /// Logs what WinSparkle did; outcome is completed, failed or blocked.
+    public static Reply UpdaterLog(string purpose, string? url, string outcome, string? detail, double durationMs) =>
+        Call(() => op_updater_log("{\"purpose\":" + Quote(purpose) + (url is null ? "" : ",\"url\":" + Quote(url)) +
+                                  ",\"outcome\":" + Quote(outcome) + (detail is null ? "" : ",\"detail\":" + Quote(detail)) +
+                                  ",\"durationMs\":" + durationMs.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "}"));
 
     /// Starts a request in `folder` (null: the saved task folder). Poll TaskState for progress.
     /// `spoken`: the text came from voice (the task is saved with input mode "voice").

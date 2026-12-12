@@ -13,7 +13,7 @@ most changes. Please use it on copies of files you can afford to lose.
 | Page | What it covers |
 | --- | --- |
 | [Mac](mac.md) | Requirements, install, first run and model download, the Quick Panel, the task folder, confirmations and Undo, uninstall |
-| [Windows](windows.md) | What the Windows preview does, installing an unsigned build past SmartScreen, uninstall |
+| [Windows](windows.md) | Requirements, installing an unsigned build past SmartScreen, the model download, tasks, confirmation and Undo, Settings, updates, uninstall |
 | [Privacy and network](privacy.md) | What stays on your computer, what uses the network, Network Activity and the Offline switch |
 | [Known limitations](known-limitations.md) | What does not work yet in this alpha |
 | [Reporting problems](reporting.md) | Bug reports, security reports, what to include |

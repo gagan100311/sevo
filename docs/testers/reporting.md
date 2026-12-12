@@ -14,8 +14,8 @@ who invited you.
 ### What helps most in a bug report
 
 - **What you did, what you expected and what happened.** Quote the request you typed exactly.
-- **Your version**: on a Mac, Settings > Updates > Version; on Windows, the Setup file name you
-  installed. Add your macOS or Windows version.
+- **Your version**: on a Mac, Settings > Updates > Version; on Windows, Settings > Updates > Version
+  (or the Setup file name you installed). Add your macOS or Windows version.
 - **The model**, if a task was involved: Settings > Tasks > Planner shows it.
 - **What the cards said**: a screenshot of the confirmation card or result card is ideal.
 - **For network questions**: a screenshot or an export of the relevant rows of Network Activity.

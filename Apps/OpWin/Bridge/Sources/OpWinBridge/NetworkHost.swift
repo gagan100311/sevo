@@ -22,8 +22,9 @@ final class NetworkHost: @unchecked Sendable {
     private var _offline = false
     private var downloads: [String: Download] = [:]
     private var tasks: [String: Task<Void, Never>] = [:]
-    /// Hosts the updater may reach (set when the updater starts; empty until then).
-    var updaterDomains: [String] = []
+    /// Hosts WinSparkle may reach: the feed and installers are GitHub release assets, and
+    /// github.com redirects to its asset host. Same list as the Mac's UpdateController.
+    static let updaterDomains = ["github.com", "githubusercontent.com"]
 
     var offline: Bool { lock.withLock { _offline } }
     /// The open gate (nil until the data folder opens), for the network model provider.
@@ -34,7 +35,7 @@ final class NetworkHost: @unchecked Sendable {
     func start(store: SQLiteStore) throws {
         let saved = try blocking { try await store.setting(Self.offlineKey) } == "true"
         let policy = NetworkPolicy(offline: saved, modelDownloadDomains: ModelCatalogue.downloadDomains,
-                                   updaterDomains: updaterDomains)
+                                   updaterDomains: Self.updaterDomains)
         let gate = NetworkGate.live(policy: policy, log: store)
         _ = try? blocking { try await store.pruneNetworkLog() }
         lock.withLock {
@@ -67,6 +68,30 @@ final class NetworkHost: @unchecked Sendable {
     func record(_ entry: NetworkLogEntry) throws {
         guard let store = lock.withLock({ self.store }) else { throw BridgeError.notOpen }
         try blocking { await store.record(entry) }
+    }
+
+    // MARK: Updater (bridge 0.6)
+
+    /// WinSparkle opens its own connections (approved exception, docs/network-boundary.md), so the
+    /// shell asks here before every check: the gate's own policy (Offline, HTTPS, updater hosts)
+    /// decides, and a refusal is logged as blocked.
+    func updaterDecision(_ url: URL, purpose: String) throws -> PolicyDecision {
+        let decision = NetworkPolicy(offline: offline, updaterDomains: Self.updaterDomains)
+            .evaluate(NetworkRequest(url, initiator: .updater, purpose: purpose))
+        if case .block(let reason) = decision {
+            try recordUpdater(purpose: purpose, url: url, outcome: .blocked, detail: reason.rawValue, durationMs: 0)
+        }
+        return decision
+    }
+
+    /// Logs a check or download that WinSparkle made, labelled as the updater's.
+    func recordUpdater(purpose: String, url: URL?, outcome: NetworkLogEntry.Outcome, detail: String?,
+                       durationMs: Double, started: Date = Date()) throws {
+        try record(NetworkLogEntry(
+            timestamp: started, initiator: Initiator.updater.description, purpose: purpose, method: "GET",
+            host: url?.host ?? "", path: url.map(NetworkLogEntry.redactedPath) ?? "", bytesSent: 0, bytesReceived: 0,
+            payloadSummary: "No content. Made by WinSparkle outside NetworkGate; its User-Agent names the app and version.",
+            outcome: outcome, detail: detail, durationMs: max(0, durationMs)))
     }
 
     /// Starts downloading a catalogue model. The shell shows the licence first and passes

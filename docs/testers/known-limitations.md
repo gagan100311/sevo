@@ -41,10 +41,13 @@ than described.
 
 ## Windows
 
-- **Preview only**: no model, tasks, file changes, Network Activity, Offline switch, Settings
-  or model downloads yet. Requests are saved but not carried out.
+- **Slow on a processor alone**: planning a task can take 30 to 60 seconds without a graphics
+  card that has a Vulkan driver.
+- **Trash**: items go to Sevo's own Trash folder, not the Recycle Bin, so Undo can put them
+  back. Empty it from `%LOCALAPPDATA%\Sevo\Trash` if you need the space.
+- **No web lookup on Windows yet.**
 - **Unsigned**: SmartScreen and your browser warn before running Setup (see
   [Windows](windows.md#getting-past-the-unsigned-build-warnings)).
-- **No automatic updates.** Run the new Setup to update.
+- **Updates need the first published release**: until then, run the new Setup to update.
 - **x64 only.** ARM PCs are not supported yet.
 - The Quick Panel is one frosted surface rather than the Mac's separate glass shapes.
