@@ -81,6 +81,7 @@ enum Units {
         "fl oz": Unit(symbol: "US fl oz", dimension: .volume, factor: 0.0295735295625),
         "degrees celsius": Unit(symbol: "°C", dimension: .temperature, factor: 1, offset: 273.15),
         "degrees fahrenheit": Unit(symbol: "°F", dimension: .temperature, factor: 5.0 / 9.0, offset: 273.15 - 32 * 5.0 / 9.0),
+        "degrees centigrade": Unit(symbol: "°C", dimension: .temperature, factor: 1, offset: 273.15),
         "degrees c": Unit(symbol: "°C", dimension: .temperature, factor: 1, offset: 273.15),
         "degrees f": Unit(symbol: "°F", dimension: .temperature, factor: 5.0 / 9.0, offset: 273.15 - 32 * 5.0 / 9.0),
     ]

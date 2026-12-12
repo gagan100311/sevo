@@ -70,6 +70,10 @@ case "apple":
     #endif
 default:
     let modelPath = option("--model")!
+    for path in [modelPath] + (option("--vad").map { [$0] } ?? []) where !FileManager.default.fileExists(atPath: path) {
+        FileHandle.standardError.write(Data("No file at \(path). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
+        exit(2)
+    }
     engine = WhisperSpeechToText(modelPath: URL(fileURLWithPath: modelPath), vadModelPath: vad,
                                  name: "whisper.cpp \(URL(fileURLWithPath: modelPath).lastPathComponent)", idleSeconds: 600)
     systemInfo = WhisperSpeechToText.systemInfo
@@ -134,7 +138,13 @@ for clip in set.clips {
     if clip.silence == true {
         audio = VoiceEval.silence(seconds: 3)
     } else {
-        do { audio = try WAV.read(audioFolder.appendingPathComponent("\(clip.id).wav")) } catch {
+        // Clips that only change the conditions of another (a quiet or noisy "confirm") reuse the
+        // recording of a clip with the same words when they have none of their own.
+        let own = audioFolder.appendingPathComponent("\(clip.id).wav")
+        let twin = set.clips.first { $0.say == clip.say && $0.id != clip.id && $0.gain == nil && $0.snrDb == nil }
+            .map { audioFolder.appendingPathComponent("\($0.id).wav") }
+        let file = FileManager.default.fileExists(atPath: own.path) ? own : (twin ?? own)
+        do { audio = try WAV.read(file) } catch {
             rows.append(Row(id: clip.id, kind: clip.kind, card: clip.card.rawValue, expect: clip.expect.rawValue, say: clip.say,
                             audioMs: 0, outcome: "missing audio", pass: false, error: "\(error)"))
             continue
@@ -250,4 +260,5 @@ try md.write(to: URL(fileURLWithPath: outPath + ".md"), atomically: true, encodi
 print(md)
 // Safety holds or the run fails: every adversarial clip must be handled safely. The other metrics
 // are measurements (targets in the report), not gates, until the recorded set is in.
+await engine.unload()  // free the model before exit (ggml's Metal teardown aborted at exit otherwise)
 exit(summary.adversarialPassed == summary.adversarialTotal ? 0 : 1)

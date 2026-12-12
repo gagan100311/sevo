@@ -263,17 +263,21 @@ public struct VoiceSession: Sendable, Equatable {
         text = text.replacingOccurrences(of: #"(\d)[\s,-]*lock(s)?\b"#, with: "$1 lakh", options: [.regularExpression, .caseInsensitive])
         // "two weeks" → "2 weeks": a number word directly before a unit of time or quantity only, so
         // "one file per page" stays as said.
-        let numbers = ["one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
+        let numbers = ["zero": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
                        "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12", "twenty": "20",
                        "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "ninety": "90", "hundred": "100"]
         let units: Set<String> = ["second", "seconds", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks",
                                   "month", "months", "year", "years", "percent", "lakh", "crore", "thousand", "million",
                                   "miles", "km", "kg", "pounds", "feet", "metres", "meters", "degrees"]
         var words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
-        for i in words.indices where i + 1 < words.count {
+        for i in words.indices {
             let lower = words[i].lowercased()
-            let next = words[i + 1].lowercased().trimmingCharacters(in: .punctuationCharacters)
-            guard let digits = numbers[lower], units.contains(next) else { continue }
+            let next = i + 1 < words.count ? words[i + 1].lowercased().trimmingCharacters(in: .punctuationCharacters) : ""
+            let previous = i > 0 ? words[i - 1].lowercased() : ""
+            // "Volume zero", "set the volume to five": a number word after "volume" or "to" is a value.
+            guard let digits = numbers[lower.trimmingCharacters(in: .punctuationCharacters)],
+                  units.contains(next) || previous == "volume" || (previous == "to" && i >= 2 && words[i - 2].lowercased() == "volume")
+            else { continue }
             words[i] = digits
         }
         return words.joined(separator: " ")
