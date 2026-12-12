@@ -11,6 +11,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 identity="${OP_SIGN_IDENTITY:--}"
 
 "$here/make-app.sh"
+# CI runners are short of disk for two DMGs and a 1.75 GB model: drop the build's intermediates
+# (the app is already in build/; nothing later needs them).
+if [[ -n "${CI:-}" ]]; then rm -rf "$here/../build/xcode/Build/Intermediates.noindex"; fi
 source "$here/../Packaging/release.env"
 app="$here/../build/${OP_APP_NAME}.app"
 if [[ "$identity" != "-" ]]; then

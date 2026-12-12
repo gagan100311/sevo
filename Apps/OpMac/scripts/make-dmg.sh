@@ -48,7 +48,8 @@ if [[ "$kind" == "full" ]]; then
   python3 -I ../../scripts/fetch_bundled_model.py "$OP_BUNDLED_MODEL" --out "$model" >&2
   staged="$staging/${OP_APP_NAME}.app"
   mkdir -p "$staged/Contents/Resources/Models"
-  ditto "$model" "$staged/Contents/Resources/Models/${OP_BUNDLED_MODEL}"
+  # A clone on APFS (cp -c): no second 1.75 GB copy on disk.
+  cp -cR "$model" "$staged/Contents/Resources/Models/${OP_BUNDLED_MODEL}"
   # Resources changed, so seal the outer bundle again (nested code is untouched), with the same
   # options as make-app.sh.
   resign=(--force --sign "$identity" --entitlements Packaging/OpMac.entitlements)
@@ -79,6 +80,7 @@ else
 
   # Writable image, room for the layout files; compressed after Finder settings are in.
   rw="$work/rw.dmg"
+  df -h "$work" | tail -n 1 >&2
   size_mb=$(( $(du -sm "$staging" | cut -f1) + 32 ))
   hdiutil create -volname "$volname" -srcfolder "$staging" -fs HFS+ -format UDRW -size "${size_mb}m" -ov "$rw" >/dev/null
   mkdir -p "$mnt"
@@ -94,6 +96,7 @@ else
   hdiutil detach "$device" -quiet || { sleep 2; hdiutil detach "$device" -force -quiet; }
   device=""
   hdiutil convert "$rw" -format UDZO -imagekey zlib-level=9 -ov -o "$dmg" >/dev/null
+  rm -f "$rw"
 fi
 
 if [[ "$identity" != "-" ]]; then
