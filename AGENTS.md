@@ -13,7 +13,7 @@ Rules for any coding agent (Codex, Claude) or contributor changing this reposito
 4. **Untrusted content.** Every argument value carries its origins. Untrusted content in a control argument, or a step added by untrusted content, escalates to at least Level 2.
 5. **Network only through OpNetwork.** `scripts/network_lint.sh` enforces it. The one approved exception is Sparkle's updater in OpMac, which is gated by the same policy and logged (`docs/network-boundary.md`); add no other.
 6. **Portable core.** `OpCore`, `OpSafety`, `OpSkills`, `OpStorage` import no Apple-only framework; they must build on Linux. `scripts/core_portability_lint.sh` enforces it.
-7. **Local inference only.** No call to any external AI service.
+7. **Local inference only.** The model runs on this device, or on a machine the user added on their private network (`OpInferenceRemote`, docs/design/network-model-provider.md: private addresses only, through NetworkGate). No call to any external AI service.
 8. **No telemetry.** Nothing is sent automatically.
 
 ## Every change

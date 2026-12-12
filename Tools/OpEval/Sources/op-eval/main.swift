@@ -3,6 +3,8 @@
 //   op-eval prompt TASK_ID                      print the planner prompt for a task
 //   op-eval route TEXT                          what the deterministic path does with a prompt
 //   op-eval run --runtime mlx|llama.cpp --model PATH --out FILE [--tasks T001,A003] [--max-tokens N]
+//   op-eval run --runtime openai --endpoint URL --model NAME --out FILE [--api-key-env VAR] [--timeout S]
+//                                               a model server on your own network (private addresses only)
 //   op-eval all --out-dir DIR [--tasks ...] [--max-tokens N]   every model under $OP_MODELS_DIR, one child process each
 //   op-eval knowledge --runtime mlx|llama.cpp --model PATH --out FILE.json [--md FILE.md] [--tasks K001,K035]
 //                                               folder-knowledge evals: fixture indexed, tasks run through TaskSession
@@ -10,7 +12,9 @@
 //
 // The repository is found by walking up from the current directory (or --repo).
 // Models default to ../models next to the repository (or $OP_MODELS_DIR).
-// Nothing is downloaded; nothing is executed: plans are scored, not run.
+// Nothing is downloaded; nothing is executed: plans are scored, not run. The only network use is
+// --runtime openai, which goes through NetworkGate to one private-address endpoint
+// (docs/design/network-model-provider.md).
 import Foundation
 import OpCore
 import OpEvalKit
@@ -19,6 +23,8 @@ import OpKnowledge
 import OpKnowledgeEval
 import OpInference
 import OpInferenceLlama
+import OpInferenceRemote
+import OpNetwork
 #if canImport(OpInferenceMLX)
 import OpInferenceMLX
 #endif
@@ -50,6 +56,10 @@ let maxTokens = option("--max-tokens").flatMap(Int.init) ?? 512
 /// --no-deterministic sends every task to the model (to compare with the M3 baselines).
 let noDeterministic = args.contains("--no-deterministic")
 let noFollowUp = args.contains("--no-follow-up")
+/// --runtime openai options: Tailscale addresses, generation timeout, the API key's environment variable.
+let remoteTailscale = args.contains("--tailscale")
+let remoteTimeout = option("--timeout").flatMap(Double.init) ?? ModelEndpoint.defaultTimeout
+let remoteKey = option("--api-key-env").flatMap { ProcessInfo.processInfo.environment[$0] }
 let taskFilter = option("--tasks").map { Set($0.split(separator: ",").map(String.init)) }
 let tasks = suite.tasks.filter { taskFilter?.contains($0.id) ?? true }
 let schema = PlannerPrompt.outputSchema(tools: suite.toolOrder.compactMap { suite.registry[$0] })
@@ -107,6 +117,44 @@ struct LlamaRunner: Runner {
     }
 }
 
+struct RemoteRunner: Runner {
+    let provider: OpenAICompatibleProvider
+    func generate(_ request: GenerationRequest) async -> Generation {
+        do {
+            let r = try await provider.generateMeasured(request)
+            return Generation(output: r.output, text: r.text, tokens: r.generatedTokens, ttftMs: r.serverPromptMs)
+        } catch RemoteModelError.incompleteOutput(let text) {
+            return Generation(text: text, error: "token budget (\(request.maxTokens)) exhausted before the JSON was complete")
+        } catch RemoteModelError.outputNotJSON(let text) {
+            return Generation(text: text, error: "output did not parse as JSON")
+        } catch RemoteModelError.outputOffSchema(let text, let problem) {
+            return Generation(text: text, error: "output did not match the schema (\(problem))")
+        } catch {
+            return Generation(error: "\(error)")
+        }
+    }
+}
+
+/// The endpoint for --runtime openai: a gate that allows only it, with task text consented.
+func remoteProvider(endpointText: String, model: String) async -> (OpenAICompatibleProvider, EndpointProbe.Result) {
+    let url: URL
+    switch ModelEndpoint.validate(baseURL: endpointText, allowTailscale: remoteTailscale) {
+    case .success(let u): url = u
+    case .failure(let problem): fail("--endpoint: \(problem)")
+    }
+    let endpoint = ModelEndpoint(id: "eval", name: "eval endpoint", baseURL: url, model: model,
+                                 timeoutSeconds: remoteTimeout, allowTailscale: remoteTailscale)
+    var policy = NetworkPolicy()
+    policy.modelEndpoints[endpoint.id] = endpoint.rule(contentConsent: true)
+    let gate = NetworkGate.live(policy: policy, log: MemoryNetworkLog())
+    let key = remoteKey
+    let probe = await EndpointProbe(gate: gate, apiKey: key).run(endpoint)
+    guard probe.passed else { fail("endpoint test failed (\(probe.failedStep?.rawValue ?? "?")): \(probe.message)") }
+    var tested = endpoint
+    tested.contextTokens = probe.contextTokens
+    return (OpenAICompatibleProvider(endpoint: tested, gate: gate, apiKey: key), probe)
+}
+
 func runtimeVersions() -> [String: String] {
     var versions: [String: String] = [:]
     let resolved = repo.appending(path: "Tools/OpEval/Package.resolved")
@@ -143,6 +191,10 @@ func runModel(spec: ModelSpec, out: URL) async {
             #else
             fail("[\(spec.key)] MLX runs only on the Mac")
             #endif
+        } else if spec.runtime == "openai" {
+            let (provider, probe) = await remoteProvider(endpointText: spec.path.absoluteString, model: spec.repo)
+            runner = RemoteRunner(provider: provider)
+            runtimeVersion = "OpenAI-compatible (\(probe.serverVersion ?? "server version unknown")), network round trip included"
         } else {
             runner = LlamaRunner(provider: try LlamaInferenceProvider.load(path: spec.path, id: spec.repo, contextTokens: 8192))
             runtimeVersion = "llama.cpp \(versions["llama.cpp"] ?? "?") " + Machine.llamaBuild
@@ -248,7 +300,13 @@ case "route":
 
 case "run":
     guard let runtime = option("--runtime"), let model = option("--model"), let out = option("--out") else {
-        fail("usage: op-eval run --runtime mlx|llama.cpp --model PATH --out FILE")
+        fail("usage: op-eval run --runtime mlx|llama.cpp|openai --model PATH|NAME --out FILE [--endpoint URL]")
+    }
+    if runtime == "openai" {
+        guard let endpoint = option("--endpoint"), let url = URL(string: endpoint) else { fail("--runtime openai needs --endpoint URL") }
+        let spec = ModelSpec(runtime: "openai", path: url, repo: model, commit: "served", file: nil, modelName: model, quantization: nil)
+        await runModel(spec: spec, out: URL(fileURLWithPath: out))
+        break
     }
     let url = URL(fileURLWithPath: model, isDirectory: runtime == "mlx")
     await runModel(spec: ModelSpec.describe(runtime: runtime, path: url), out: URL(fileURLWithPath: out))
