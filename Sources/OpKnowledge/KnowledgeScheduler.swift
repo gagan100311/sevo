@@ -56,6 +56,8 @@ public final class KnowledgeScheduler: @unchecked Sendable {
     private var lastFullScan: Date?
     private var pausedByUser = false
     private var stopped = false
+    /// Background runs happen only after `start()`; before that, callers drive `runDue` themselves.
+    private var started = false
     private var running = false
     private var pendingWake: Date?
     private var wakeToken = 0
@@ -81,7 +83,7 @@ public final class KnowledgeScheduler: @unchecked Sendable {
 
     /// Starts background work: a full scan now, then every 6 hours.
     public func start() {
-        locked { stopped = false }
+        locked { stopped = false; started = true }
         wake(after: 0)
     }
 
@@ -171,7 +173,7 @@ public final class KnowledgeScheduler: @unchecked Sendable {
     private func wake(after delay: TimeInterval) {
         let deadline = Date().addingTimeInterval(delay)
         let token: Int? = locked {
-            guard !stopped else { return nil }
+            guard started, !stopped else { return nil }
             if let pending = pendingWake, pending <= deadline { return nil }
             pendingWake = deadline
             wakeToken += 1

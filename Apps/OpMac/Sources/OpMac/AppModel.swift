@@ -28,11 +28,42 @@ final class AppModel: ObservableObject {
     static func moveLegacyFolderIfNeeded(fileManager: FileManager = .default) {
         let folder = storeURL.deletingLastPathComponent()
         let legacy = folder.deletingLastPathComponent().appendingPathComponent(legacyFolderName, isDirectory: true)
-        guard fileManager.fileExists(atPath: legacy.path), !fileManager.fileExists(atPath: folder.path) else { return }
-        do {
-            try fileManager.moveItem(at: legacy, to: folder)
-        } catch {
-            print("Sevo: could not move the old data folder \(legacy.path): \(error)")
+        guard fileManager.fileExists(atPath: legacy.path) else { return }
+        guard fileManager.fileExists(atPath: folder.path) else {
+            do {
+                try fileManager.moveItem(at: legacy, to: folder)
+            } catch {
+                print("Sevo: could not move the old data folder \(legacy.path): \(error)")
+            }
+            return
+        }
+        // Both exist (a newer build ran first): bring across the downloaded models the new
+        // folder doesn't have, so nothing is downloaded twice. The old folder keeps the rest.
+        let oldModels = legacy.appendingPathComponent("Models", isDirectory: true)
+        let newModels = folder.appendingPathComponent("Models", isDirectory: true)
+        guard let names = try? fileManager.contentsOfDirectory(atPath: oldModels.path) else { return }
+        try? fileManager.createDirectory(at: newModels, withIntermediateDirectories: true)
+        for name in names where !name.hasPrefix(".") && !fileManager.fileExists(atPath: newModels.appendingPathComponent(name).path) {
+            do {
+                try fileManager.moveItem(at: oldModels.appendingPathComponent(name), to: newModels.appendingPathComponent(name))
+            } catch {
+                print("Sevo: could not move the model \(name) from the old data folder: \(error)")
+            }
+        }
+    }
+
+    /// Settings from the old folder's store that the new store lacks (the task folder, mainly).
+    static let carriedSettings = [TaskCenter.folderKey, "firstRunCompleted", "defaultInputMode"]
+
+    static func carryLegacySettings(into store: SQLiteStore) async {
+        let legacy = storeURL.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(legacyFolderName, isDirectory: true).appendingPathComponent("op.sqlite")
+        guard FileManager.default.fileExists(atPath: legacy.path), let old = try? SQLiteStore(path: legacy.path) else { return }
+        for key in carriedSettings {
+            let current: String? = (try? await store.setting(key)) ?? nil
+            let previous: String? = (try? await old.setting(key)) ?? nil
+            guard current == nil, let value = previous else { continue }
+            try? await store.setSetting(key, value)
         }
     }
 
@@ -46,6 +77,7 @@ final class AppModel: ObservableObject {
             return
         }
         if let store {
+            Task { await Self.carryLegacySettings(into: store); TaskCenter.shared.start(store: store) }
             NetworkCenter.shared.start(store: store)
             RecoveryCenter.shared.start(store: store)
             TaskCenter.shared.start(store: store)
