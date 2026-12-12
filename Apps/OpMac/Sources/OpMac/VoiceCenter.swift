@@ -52,7 +52,16 @@ final class VoiceCenter: ObservableObject {
     private var panel: QuickPanelController { .shared }
 
     func start() {
-        speaker.onFinish = { [weak self] in self?.send(.speechFinished) }
+        speaker.onFinish = { [weak self] in
+            guard let self else { return }
+            self.send(.speechFinished)
+            // A spoken request whose card was just read out: listen for "yes" or "no" straight
+            // away (it stops after a pause), instead of waiting for another press.
+            if let card = self.session.pendingConfirmation, card.acceptsVoice, self.session.lastRequestWasSpoken,
+               TaskCenter.shared.current?.card != nil {
+                self.micClicked()
+            }
+        }
         capture.onLevel = { [weak self] level in
             self?.panel.setVoiceLevel(level)
             self?.send(.level(level))  // click to talk ends by itself after a pause
@@ -159,6 +168,7 @@ final class VoiceCenter: ObservableObject {
         case .decline(let id):
             TaskCenter.shared.answerByVoice(confirmationId: id, approve: false)
         case .hint(let line):
+            if !panel.waitingForTask { panel.setWorking(false) }
             panel.showVoiceHint(line)
         case .tap:
             // As before voice: a tap toggles the panel. A tap that only stopped speech leaves it.
@@ -197,12 +207,16 @@ final class VoiceCenter: ObservableObject {
 
     private func transcribe(_ clip: AudioClip) {
         guard let provider = provider() else { send(.transcriptionFailed); return }
+        // Speech ended: show that Sevo is working while it transcribes (the task or answer that
+        // follows keeps or clears it).
+        panel.setWorking(true)
         Task {
             do {
                 let transcript = try await provider.transcribe(clip, language: "en")
                 lastDecodeMs = transcript.decodeMs
                 send(.transcribed(transcript.text))
             } catch {
+                panel.setWorking(false)
                 send(.transcriptionFailed)
             }
         }

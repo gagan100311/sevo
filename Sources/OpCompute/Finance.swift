@@ -78,8 +78,12 @@ enum Finance {
     /// "EMI for a 10 lakh loan at 9% for 5 years", "monthly payment on 250000 at 6.5% over 30 years".
     static func loanAnswer(_ t: [Token]) -> ComputeAnswer? {
         let words = Set(t.compactMap(\.word))
-        guard words.contains("emi") || (words.contains("loan") || words.contains("mortgage"))
-            && (words.contains("monthly") || words.contains("payment") || words.contains("instalment") || words.contains("installment"))
+        let paymentWord = words.contains("monthly") || words.contains("payment") || words.contains("instalment") || words.contains("installment")
+        // "monthly payment on 500000 at 9% for 5 years" names no loan but is one: a monthly
+        // payment, a rate and a term (the rest of the parse still requires all three).
+        guard words.contains("emi") || (words.contains("loan") || words.contains("mortgage")) && paymentWord
+            || words.contains("monthly") && (words.contains("payment") || words.contains("repayment"))
+            || words.contains("instalment") || words.contains("installment")
         else { return nil }
         var principal: Double?, rate: Double?, months: Double?
         for i in t.indices {

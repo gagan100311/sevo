@@ -22,6 +22,15 @@ final class ModelHost: @unchecked Sendable {
     private var loadedID: String?
     private var lastUse = Date.distantPast
     private var unloadTimer: DispatchSourceTimer?
+    private var _preferredId: String?
+
+    /// Setting key for the model the user chose in Settings > Models.
+    static let plannerKey = "plannerModel"
+    /// The chosen planner model's id; used when it is installed, else the default rules apply.
+    var preferredId: String? {
+        get { lock.withLock { _preferredId } }
+        set { lock.withLock { _preferredId = newValue } }
+    }
 
     /// The bundled catalogue (models.v0.json next to the exe; op_configure says where).
     var catalogue: ModelCatalogue?
@@ -51,6 +60,9 @@ final class ModelHost: @unchecked Sendable {
 
     /// The default model when installed, else the first installed one.
     func installedModel(data: URL) -> ModelCatalogue.Model? {
+        if let id = preferredId, let chosen = windowsModels.first(where: { $0.id == id }), folder(of: chosen, data: data) != nil {
+            return chosen
+        }
         if let d = defaultModel, folder(of: d, data: data) != nil { return d }
         return windowsModels.first { folder(of: $0, data: data) != nil }
     }

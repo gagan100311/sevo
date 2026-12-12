@@ -183,6 +183,12 @@ internal static class Updater
             if (withUi) Win32.MessageBox(IntPtr.Zero, text, "Check for Updates", Win32.MB_OK | Win32.MB_ICONINFORMATION | Win32.MB_SETFOREGROUND);
             return;
         }
+        if (withUi && !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
+        {
+            Win32.MessageBox(IntPtr.Zero, "This PC isn't connected to the internet. Sevo will check for updates when you're back online.",
+                             "Check for Updates", Win32.MB_OK | Win32.MB_ICONINFORMATION | Win32.MB_SETFOREGROUND);
+            return;
+        }
         lock (Gate) _running = Stopwatch.StartNew();
         CoreBridge.SettingSet(LastKey, DateTimeOffset.UtcNow.ToString("O"));
         if (withUi) win_sparkle_check_update_with_ui();

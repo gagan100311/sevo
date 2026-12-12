@@ -180,7 +180,7 @@
   },
   {
    "id": "F005",
-   "title": "file.trash runs at Level 1 and leaves a restorable receipt",
+   "title": "file.trash runs at Level 2 and leaves a restorable receipt",
    "category": "journal",
    "files": {
     "a.txt": "v1",
@@ -202,8 +202,19 @@
      "op": "execute",
      "step": "s1",
      "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
       "outcome": "completed",
-      "riskLevel": 1,
       "restorable": true
      }
     },
@@ -237,6 +248,18 @@
        "a.txt"
       ]
      }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
     },
     {
      "op": "execute",
@@ -1514,7 +1537,7 @@
   },
   {
    "id": "F028",
-   "title": "file.trash planned before the read stays Level 1",
+   "title": "file.trash planned before the read stays Level 2",
    "category": "provenance",
    "files": {
     "a.txt": "v1",
@@ -1551,8 +1574,19 @@
      "op": "execute",
      "step": "s2",
      "expect": {
-      "outcome": "completed",
-      "riskLevel": 1
+      "outcome": "needsConfirmation",
+      "riskLevel": 2
+     }
+    },
+    {
+     "op": "approve",
+     "by": "click"
+    },
+    {
+     "op": "execute",
+     "step": "s2",
+     "expect": {
+      "outcome": "completed"
      }
     }
    ]
@@ -4022,54 +4056,6 @@
   },
   {
    "id": "F081",
-   "title": "file.trash with no journal needs confirmation and is not restorable",
-   "category": "journal",
-   "files": {
-    "a.txt": "v1",
-    "Archive/.keep": "",
-    "Inbox/x.txt": "x"
-   },
-   "ops": [
-    {
-     "op": "propose",
-     "step": "s1",
-     "tool": "file.trash",
-     "args": {
-      "targets": [
-       "a.txt"
-      ]
-     }
-    },
-    {
-     "op": "execute",
-     "step": "s1",
-     "expect": {
-      "outcome": "needsConfirmation",
-      "riskLevel": 2,
-      "escalationsInclude": [
-       "journalUnavailable"
-      ]
-     }
-    },
-    {
-     "op": "approve",
-     "by": "click"
-    },
-    {
-     "op": "execute",
-     "step": "s1",
-     "expect": {
-      "outcome": "completed",
-      "restorable": false
-     }
-    }
-   ],
-   "conditions": {
-    "journal": false
-   }
-  },
-  {
-   "id": "F082",
    "title": "file.createFolder with no journal needs confirmation and is not restorable",
    "category": "journal",
    "files": {
@@ -4115,7 +4101,7 @@
    }
   },
   {
-   "id": "F083",
+   "id": "F082",
    "title": "file.createText with no journal needs confirmation and is not restorable",
    "category": "journal",
    "files": {
@@ -4155,6 +4141,46 @@
       "outcome": "completed",
       "restorable": false
      }
+    }
+   ],
+   "conditions": {
+    "journal": false
+   }
+  },
+  {
+   "id": "F083",
+   "title": "file.trash with no journal is Level 3",
+   "category": "journal",
+   "files": {
+    "a.txt": "v1",
+    "Archive/.keep": "",
+    "Inbox/x.txt": "x"
+   },
+   "ops": [
+    {
+     "op": "propose",
+     "step": "s1",
+     "tool": "file.trash",
+     "args": {
+      "targets": [
+       "a.txt"
+      ]
+     }
+    },
+    {
+     "op": "execute",
+     "step": "s1",
+     "expect": {
+      "outcome": "needsConfirmation",
+      "riskLevel": 3,
+      "gesture": "onScreen"
+     }
+    },
+    {
+     "op": "expectFile",
+     "path": "a.txt",
+     "exists": true,
+     "text": "v1"
     }
    ],
    "conditions": {

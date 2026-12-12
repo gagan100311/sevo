@@ -141,6 +141,20 @@ final class NetworkCenter: ObservableObject {
         ModelCatalogue.isInstalled(model, in: Self.modelsDirectory)
     }
 
+    /// Deletes a downloaded model's folder (Settings > Models > Delete). Refused while a task
+    /// runs; the loaded model is unloaded first. Returns an error line, or nil when deleted.
+    func delete(_ model: ModelCatalogue.Model) -> String? {
+        guard !TaskCenter.shared.isBusy else { return "Wait for the current task to finish, then delete the model." }
+        ModelHost.shared.unload()
+        do {
+            try FileManager.default.removeItem(at: Self.modelsDirectory.appendingPathComponent(model.id, isDirectory: true))
+        } catch {
+            return "Could not delete \(model.name): \(error.localizedDescription)"
+        }
+        objectWillChange.send()
+        return nil
+    }
+
     /// Call only after the user accepted the model's licence.
     func download(_ model: ModelCatalogue.Model) {
         guard let gate, downloads[model.id]?.running != true else { return }
@@ -242,6 +256,8 @@ struct NetworkActivityView: View {
 struct ModelsSection: View {
     @ObservedObject var center: NetworkCenter
     @State private var pending: ModelCatalogue.Model?
+    @State private var deleting: ModelCatalogue.Model?
+    @State private var deleteError: String?
 
     var body: some View {
         Section("Models") {
@@ -254,6 +270,7 @@ struct ModelsSection: View {
                         Text(String(format: "%.1f GB", Double(model.totalBytes) / 1e9)).foregroundStyle(.secondary)
                         if center.isInstalled(model) && center.downloads[model.id]?.running != true {
                             Text("Installed").foregroundStyle(.secondary)
+                            Button("Delete…") { deleting = model }
                         } else {
                             Button("Download…") { pending = model }
                                 .disabled(center.downloads[model.id]?.running == true || center.offline)
@@ -266,6 +283,30 @@ struct ModelsSection: View {
                 }
             }
             if center.offline { Text("Turn off Offline to download models.").font(.caption).foregroundStyle(.secondary) }
+            if let deleteError { Text(deleteError).font(.caption).foregroundStyle(.red) }
+            let installed = (center.catalogue?.models ?? []).filter { center.isInstalled($0) }
+            if installed.count > 1 {
+                Picker("Planner model", selection: Binding(
+                    get: { ModelHost.shared.installedModel()?.id ?? "" },
+                    set: { id in
+                        UserDefaults.standard.set(id, forKey: ModelHost.plannerKey)
+                        ModelHost.shared.unload()
+                        center.objectWillChange.send()
+                    })) {
+                    ForEach(installed) { Text($0.name).tag($0.id) }
+                }
+                .disabled(TaskCenter.shared.isBusy)
+            }
+        }
+        .confirmationDialog(deleting.map { "Delete \($0.name)?" } ?? "", isPresented: Binding(
+            get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                if let model = deleting { deleteError = center.delete(model) }
+                deleting = nil
+            }
+            Button("Cancel", role: .cancel) { deleting = nil }
+        } message: {
+            Text("Its files are removed from this Mac (\(deleting.map { String(format: "%.1f GB", Double($0.totalBytes) / 1e9) } ?? "")). You can download it again later.")
         }
         .alert(item: $pending) { model in
             Alert(

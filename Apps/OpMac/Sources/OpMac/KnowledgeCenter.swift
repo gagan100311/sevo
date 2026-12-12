@@ -3,6 +3,7 @@ import CoreServices
 import Foundation
 import IOKit.ps
 import OpKnowledge
+import OpTools
 import SwiftUI
 
 /// Folder knowledge on the Mac (docs/design/folder-knowledge.md): the index of the folders the
@@ -116,11 +117,11 @@ final class KnowledgeCenter: ObservableObject {
     // MARK: For tasks
 
     /// Read roots for the task's FileScope, the planner's "Indexed folders" block, and the tool.
-    func taskSupport() -> (readRoots: [String], prompt: String?, tool: KnowledgeSearchTool?, index: KnowledgeIndex?) {
+    func taskSupport(taskFolder: String? = nil) -> (readRoots: [String], prompt: String?, tool: KnowledgeSearchTool?, index: KnowledgeIndex?) {
         guard let index else { return ([], nil, nil, nil) }
         let current = (try? index.folders()) ?? []
         guard !current.isEmpty else { return ([], nil, nil, nil) }
-        return (current.map(\.path), KnowledgePrompt.lines(current), KnowledgeSearchTool(index: index), index)
+        return (current.map(\.path), KnowledgePrompt.lines(current), KnowledgeSearchTool(index: index, folderNameRoots: [taskFolder].compactMap { $0 } + FileScope.userFolderRoots()), index)
     }
 
     // MARK: Platform pieces

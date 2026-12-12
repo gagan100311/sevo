@@ -31,7 +31,7 @@ public sealed partial class QuickPanelWindow : Window
         (Scope.Clipboard, "Clipboard", ""),
     ];
 
-    private const double PanelWidth = 680, PanelHeight = 330;
+    private const double PanelWidth = 680, PanelHeight = 140;
 
     /// A request to run (the app starts the task and shows the task window). The flag is true when
     /// the request was spoken.
@@ -251,6 +251,10 @@ public sealed partial class QuickPanelWindow : Window
                 : _scope is { } s ? $"Search {Scopes[(int)s].Title}" : "Search or Ask";
         }
         AutomationProperties.SetName(MicButton, listening ? "Voice input, listening. Click to send." : "Voice input");
+        // Working cue while speech is written down (the task window shows the rest).
+        Working.IsActive = transcribing;
+        Working.Visibility = transcribing ? Visibility.Visible : Visibility.Collapsed;
+        MicButton.Visibility = transcribing ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// A simple level meter: the mic glyph brightens with the voice.

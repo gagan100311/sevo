@@ -23,7 +23,9 @@ import OpStorage
 ///        open Recovery when a file changed since (`needsRecovery`). `force` is ignored.
 /// 0.10.0: network model provider (op_endpoint_*); op_task_start takes "local"; task state has networkModel.
 /// 0.11.0: models bundled with the app (op_configure "bundledModels"; op_models entries say "bundled").
-public let bridgeVersion = "0.11.0"
+/// 0.12.0: op_model_delete removes a downloaded model (never a bundled one, never during a task);
+///         setting plannerModel chooses which installed model plans.
+public let bridgeVersion = "0.12.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -151,6 +153,7 @@ public enum Bridge {
             try NetworkHost.shared.start(store: opened)
             VoiceHost.shared.load(replyAloud: try blocking { try await opened.setting(VoiceHost.replyAloudKey) },
                                   speechModel: try blocking { try await opened.setting(VoiceHost.speechModelKey) })
+            ModelHost.shared.preferredId = try blocking { try await opened.setting(ModelHost.plannerKey) }
             if let gate = NetworkHost.shared.currentGate { try ModelEndpointHost.shared.start(store: opened, gate: gate) }
             store = opened
             BridgeState.shared.dataFolder = folder
@@ -427,6 +430,21 @@ public enum Bridge {
         }
     }
 
+    public static func modelDelete(id: String) -> String {
+        BridgeState.shared.run { _ in
+            let host = ModelHost.shared
+            guard let data = BridgeState.shared.dataFolder else { throw BridgeError.notOpen }
+            guard let model = host.windowsModels.first(where: { $0.id == id }) else { throw BridgeError.badInput("no model \(id)") }
+            guard !TaskRuns.shared.isBusy else { return Reply.error("Wait for the current task to finish, then delete the model.") }
+            guard !host.isBundled(model, data: data) else { return Reply.error("\(model.name) came with Sevo and can't be deleted.") }
+            let folder = ModelHost.modelsFolder(data).appendingPathComponent(model.id, isDirectory: true)
+            guard FileManager.default.fileExists(atPath: folder.path) else { return Reply.error("\(model.name) is not downloaded.") }
+            host.unload()
+            try FileManager.default.removeItem(at: folder)
+            return try Reply.ok("deleted", id)
+        }
+    }
+
     public static func modelCancel(id: String) -> String {
         NetworkHost.shared.cancel(id)
         return (try? Reply.ok("cancelled", id)) ?? Reply.error("encode")
@@ -536,7 +554,7 @@ public enum Bridge {
     /// Settings the shell may read and write. Others stay with the core.
     static let shellSettings: Set<String> = [TaskRuns.folderKey, "firstRunCompleted",
                                              VoiceHost.replyAloudKey, VoiceHost.speechModelKey,
-                                             "updaterAutoCheck", "updaterLastCheck"]
+                                             "updaterAutoCheck", "updaterLastCheck", ModelHost.plannerKey]
 
     public static func settingGet(key: String) -> String {
         BridgeState.shared.run { store in
@@ -553,6 +571,7 @@ public enum Bridge {
             guard shellSettings.contains(key) else { throw BridgeError.badInput("unknown setting \(key)") }
             try blocking { try await store.setSetting(key, value) }
             VoiceHost.shared.settingChanged(key, value)
+            if key == ModelHost.plannerKey { ModelHost.shared.preferredId = value.isEmpty ? nil : value }
             return try Reply.ok("value", value)
         }
     }
@@ -664,6 +683,11 @@ public func op_updater_check(_ url: UnsafePointer<CChar>?, _ purpose: UnsafePoin
 @_cdecl("op_updater_log")
 public func op_updater_log(_ json: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
     makeCString(Bridge.updaterLog(json: string(json) ?? ""))
+}
+
+@_cdecl("op_model_delete")
+public func op_model_delete(_ id: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    makeCString(Bridge.modelDelete(id: string(id) ?? ""))
 }
 
 @_cdecl("op_model_cancel")

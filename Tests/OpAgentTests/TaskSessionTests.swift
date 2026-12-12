@@ -164,6 +164,32 @@ final class TaskSessionTests: XCTestCase {
         XCTAssertTrue(outcome.steps.isEmpty)
     }
 
+    func testPermanentDeleteWithoutThatToolSaysSoAndTrashesNothing() async throws {
+        let planner = FakePlanner([#"{"calls":[{"tool":"file.trash","arguments":{"targets":["a.txt"]}}]}"#])
+        let outcome = try await session(planner).run("permanently delete a.txt") { _ in .approve(.click) }
+        XCTAssertEqual(outcome.answer, TaskSession.cannotDeletePermanently)
+        XCTAssertTrue(outcome.steps.isEmpty)
+        XCTAssertTrue(exists("a.txt"))
+        let prompts = await planner.prompts
+        XCTAssertTrue(prompts.isEmpty, "the model is not asked")
+    }
+
+    func testMoveToTrashAlwaysAsksAndNothingMovesOnDecline() async throws {
+        let planner = FakePlanner([#"{"calls":[{"tool":"file.trash","arguments":{"targets":["a.txt"]}}]}"#])
+        let asked = Counter()
+        let outcome = try await session(planner).run("move a.txt to the Trash") { _ in asked.bump(); return .decline }
+        XCTAssertEqual(asked.value, 1, "Move to Trash asks first (Gagan 2026-12-12)")
+        XCTAssertTrue(exists("a.txt"))
+        XCTAssertFalse(outcome.steps.contains { $0.status == .ran })
+    }
+
+    func testAStepThatCouldNotRunIsNotReportedAsDone() async throws {
+        let planner = FakePlanner([#"{"calls":[{"tool":"file.rename","arguments":{"target":"missing.txt","newName":"b.txt"}}]}"#])
+        let outcome = try await session(planner).run("rename missing.txt to b.txt") { _ in .approve(.click) }
+        XCTAssertFalse(outcome.steps.contains { $0.status == .ran })
+        XCTAssertTrue(outcome.answer?.hasPrefix("I couldn't do that") == true, "\(String(describing: outcome.answer))")
+    }
+
     func testPromptUsesTheSharedContract() async throws {
         let p = try await session(nil).prompt(for: "tidy up")
         XCTAssertTrue(p.hasPrefix(PlannerContract.instructions))
@@ -184,4 +210,11 @@ final class TaskSessionTests: XCTestCase {
         let outcome = try await session(FakePlanner([#"{"calls":[{"tool":"file.trash","arguments":{"targets":["../../etc/hosts"]}}]}"#])).run("x") { _ in .approve(.click) }
         guard case .denied = outcome.steps.first?.status else { return XCTFail("\(outcome.steps)") }
     }
+}
+
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func bump() { lock.lock(); n += 1; lock.unlock() }
+    var value: Int { lock.lock(); defer { lock.unlock() }; return n }
 }

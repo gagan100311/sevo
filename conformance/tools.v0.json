@@ -84,7 +84,7 @@
    "title": "Move to Trash",
    "category": "files",
    "effect": "delete",
-   "destructive": false,
+   "destructive": true,
    "recovery": {
     "class": "restorable",
     "mechanism": "trash"

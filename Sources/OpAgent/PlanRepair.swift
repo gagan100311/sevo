@@ -46,6 +46,12 @@ public enum PlanRepair {
                (path as NSString).pathExtension.lowercased() != "pdf" {
                 call = Call(tool: "file.readText", arguments: .object(["path": .string(path)]))
             }
+            // And the other way: file.readText on a PDF reads it with pdf.readText.
+            if call.tool == "file.readText", toolIds.contains("pdf.readText"),
+               case .object(let args) = call.arguments, case .string(let path)? = args["path"],
+               (path as NSString).pathExtension.lowercased() == "pdf" {
+                call = Call(tool: "pdf.readText", arguments: .object(["path": .string(path)]))
+            }
             if sawRead, textWriteTools.contains(call.tool), isPlaceholder(call.arguments) {
                 deferred.append(call)
                 continue

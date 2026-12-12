@@ -26,7 +26,7 @@ def file(path, text=None, exists=True):
     return o
 receipts = lambda n: {"op": "verifyReceipts", "count": n}
 # R013: every destruction asks first, so file.overwrite needs an approval even when the journal can restore it.
-ASKS = {"file.overwrite"}
+ASKS = {"file.overwrite", "file.trash"}  # R013; trash always asks (Gagan 2026-12-12)
 def run(step, tool, **exp):
     """Execute a step that should complete: approve first when the tool always asks (R013)."""
     if tool in ASKS:
@@ -156,11 +156,13 @@ for by, err in [("voice", "gestureNotAllowed"), ("click", None), ("keypress", No
          FILES, {"freeSpaceBytes": 5 * 1073741824})
 
 # --- journal limits
-for tool in ["file.rename", "file.move", "file.trash", "file.createFolder", "file.createText"]:
+for tool in ["file.rename", "file.move", "file.createFolder", "file.createText"]:
     args, _ = TOOLS[tool]
     flow(f"{tool} with no journal needs confirmation and is not restorable", "journal",
          [prop("s1", tool, args), ex("s1", "needsConfirmation", riskLevel=2, escalationsInclude=["journalUnavailable"]), approve(),
           ex("s1", "completed", restorable=False)], FILES, {"journal": False})
+flow("file.trash with no journal is Level 3", "journal",
+     [prop("s1", "file.trash", {"targets": ["a.txt"]}), ex("s1", "needsConfirmation", riskLevel=3, gesture="onScreen"), file("a.txt", "v1")], FILES, {"journal": False})
 flow("Overwrite with no journal is Level 3", "journal",
      [prop("s1", "file.overwrite", {"target": "a.txt", "text": "v2"}), ex("s1", "needsConfirmation", riskLevel=3, gesture="onScreen")], FILES, {"journal": False})
 flow("Overwrite over the per-task copy cap is Level 3", "journal",

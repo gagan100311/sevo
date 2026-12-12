@@ -152,6 +152,17 @@ final class SearchToolTests: XCTestCase {
         XCTAssertFalse(results(none).contains { $0["match"] == .string("folder") })
     }
 
+    func testFolderNamesInTheTaskFolderIncludingItself() async throws {
+        try FileManager.default.createDirectory(atPath: dir.path + "/Dummy/inner", withIntermediateDirectories: true)
+        let scope = FileScope(root: dir.path + "/Dummy")
+        let exec = StepExecutor(taskId: "t", tools: [KnowledgeSearchTool(index: service.index, folderNameRoots: [dir.path + "/Dummy"])],
+                                confirmations: ConfirmationManager(), journal: nil, receipts: ReceiptChain(sink: MemoryReceiptSink()))
+        _ = scope
+        let found = try await run(exec, "s1", "knowledge.search", ["query": lit("where is the dummy folder")])
+        XCTAssertEqual(results(found).first?["path"], .string(dir.path + "/Dummy"))
+        XCTAssertEqual(results(found).first?["match"], .string("folder"))
+    }
+
     func testReadScopeRefusesOtherFoldersAndEscapes() throws {
         try dir.write("private/secret.txt", "s")
         let scope = FileScope(root: work, readRoots: [docs])

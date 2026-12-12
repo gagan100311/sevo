@@ -79,7 +79,12 @@ final class ExecutorFileToolTests: XCTestCase {
         try write("Inbox/old.pdf", "x")
         let (exec, _, journal) = try makeExecutor()
         try await exec.propose(stepId: "s1", tool: "file.trash", arguments: ["targets": .literal(.array([.string("Inbox/old.pdf")]))])
-        guard case .completed(let receipt, _) = try await exec.execute("s1") else { return XCTFail() }
+        // Move to Trash always asks first (R013, Gagan 2026-12-12): nothing moves before approval.
+        guard case .needsConfirmation(let record, let decision, _) = try await exec.execute("s1") else { return XCTFail() }
+        XCTAssertEqual(decision.riskLevel, .consequential)
+        XCTAssertTrue(exists("Inbox/old.pdf"))
+        _ = try await exec.confirmations.approve(record.confirmationId, by: .voice)
+        guard case .completed(let receipt, _) = try await exec.execute("s1", confirmationId: record.confirmationId) else { return XCTFail() }
         XCTAssertEqual(receipt.objects.groups.first?.change, .trash)
         XCTAssertFalse(exists("Inbox/old.pdf"))
         _ = try await journal!.restore(stepId: "s1")

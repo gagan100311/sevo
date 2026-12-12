@@ -91,7 +91,9 @@ public actor TaskSession {
     let journal: Journal?
     let tools: [ToolDefinition]
     let deterministic: DeterministicPath
-    let provider: (any InferenceProvider)?
+    /// Released when `run` returns: a finished session is kept for Undo, and holding the model
+    /// there kept it in memory past the host's idle unload.
+    private(set) var provider: (any InferenceProvider)?
     let today: CivilDate
     let maxTokens: Int
     /// Workspace file lines shown to the planner ("- path (last modified N days ago)").
@@ -153,7 +155,34 @@ public actor TaskSession {
         return out
     }
 
+    static let cannotDeletePermanently = "Sevo can't delete files permanently. It can move them to the Trash, where Undo brings them back: "
+        + "ask to move them to the Trash if that's what you want."
+
     public func run(_ request: String, confirm: @escaping @Sendable (ConfirmationCard) async -> ConfirmationAnswer) async -> TaskOutcome {
+        defer { provider = nil }  // release the model once the task ends, so idle unload frees it
+        // "Permanently delete" with no permanent-delete tool: say so, never quietly trash instead.
+        let full = NSRange(location: 0, length: (request as NSString).length)
+        if !tools.contains(where: { $0.id == "file.deletePermanent" }),
+           PlanRepair.permanentWord.firstMatch(in: request, range: full) != nil,
+           request.range(of: #"\b(delete|remove|erase|wipe)\b"#, options: [.regularExpression, .caseInsensitive]) != nil {
+            return TaskOutcome(answer: Self.cannotDeletePermanently)
+        }
+        var outcome = await plan(request, confirm: confirm)
+        // Nothing ran and nothing was said: never let that read as "done".
+        if outcome.answer == nil, outcome.error == nil, !outcome.steps.isEmpty, !outcome.steps.contains(where: { $0.status == .ran }) {
+            let reasons = outcome.steps.compactMap { step -> String? in
+                switch step.status {
+                case .denied(let r), .failed(let r), .notRun(let r): return r
+                case .declined: return "you cancelled it"
+                case .ran: return nil
+                }
+            }
+            outcome.answer = "I couldn't do that: " + (reasons.first ?? "nothing could run") + "."
+        }
+        return outcome
+    }
+
+    func plan(_ request: String, confirm: @escaping @Sendable (ConfirmationCard) async -> ConfirmationAnswer) async -> TaskOutcome {
         var outcome = TaskOutcome(answer: nil, steps: [], deterministic: nil, modelTurns: 0, error: nil)
         var first: PlannedCalls
         if let hit = deterministic.route(request) {

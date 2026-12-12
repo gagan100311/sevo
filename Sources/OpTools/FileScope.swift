@@ -20,7 +20,7 @@ public enum FileToolError: Error, Equatable, Sendable, CustomStringConvertible {
         switch self {
         case .missingArgument(let a): return "Missing argument \(a)"
         case .outsideScope(let p): return "\(p) is outside the folder this task may change"
-        case .notFound(let p): return "Nothing at \(p)"
+        case .notFound(let p): return "Couldn't find \(p) in the task folder or the folders Sevo can read"
         case .alreadyExists(let p): return "Something is already at \(p)"
         case .invalidName(let n): return "\"\(n)\" is not a valid name"
         case .notAFolder(let p): return "\(p) is not a folder"
