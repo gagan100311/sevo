@@ -46,8 +46,8 @@ than described.
 - **Trash**: items go to Sevo's own Trash folder, not the Recycle Bin, so Undo can put them
   back. Empty it from `%LOCALAPPDATA%\Sevo\Trash` if you need the space.
 - **No web lookup on Windows yet.**
-- **Unsigned**: SmartScreen and your browser warn before running Setup (see
+- **Unsigned**: SmartScreen and your browser warn before running OpWin.exe (see
   [Windows](windows.md#getting-past-the-unsigned-build-warnings)).
-- **Updates need the first published release**: until then, run the new Setup to update.
+- **No automatic updates on Windows**: download the new zip and replace the folder.
 - **x64 only.** ARM PCs are not supported yet.
 - The Quick Panel is one frosted surface rather than the Mac's separate glass shapes.

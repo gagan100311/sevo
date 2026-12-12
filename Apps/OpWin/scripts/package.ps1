@@ -1,24 +1,22 @@
-# Builds the Windows installer: Apps/OpWin/out/release/<AppName>-Setup-<version>-<arch>.exe
-# plus SHA256SUMS.txt. Settings come from Packaging/release.psd1.
-#   pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0 [-Arch x64|ARM64] [-Step all|payload|installer] [-SkipTests]
+# Builds the Windows download: Apps/OpWin/out/release/<AppName>-<version>-<arch>.zip plus
+# SHA256SUMS.txt (decided 2026-12-12: a portable zip, no installer). Settings come from
+# Packaging/release.psd1.
+#   pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0 [-Arch x64|ARM64] [-Step all|payload|portable] [-SkipTests] [-NoModel]
 #
 # Steps (the release workflow runs them separately so SignPath can sign in between):
 #   payload    Self-contained build (.NET included), staged in out/package-<arch>/app with
 #              TERMS.txt, LICENSE and THIRD_PARTY_NOTICES.md, plus files.txt listing every
 #              shipped file. Our own binaries are signed if OP_SIGN_MODE is set (sign.ps1).
-#   installer  Inno Setup turns the staged app into Setup.exe (signed the same way).
-#   portable   The Windows deliverable (decided 2026-12-12: no installer needed): the staged app
-#              plus the bundled model (BundledModel in release.psd1) in out/portable-<arch>/<AppName>,
-#              zipped as out/release/<AppName>-<version>-<arch>.zip. Unzip and run OpWin.exe;
-#              nothing to install. No updater.json (WinSparkle updates installed copies only).
-#              -NoModel leaves the model out (quick local runs).
-#   all        payload, installer and portable (default).
-# Needs the Swift for Windows toolchain, the .NET 10 SDK and Inno Setup 6.3+ or 7
-# (ISCC.exe on PATH, in Program Files, or set OP_ISCC).
+#   portable   The staged app plus the bundled model (BundledModel in release.psd1) in
+#              out/portable-<arch>/<AppName>, zipped. Unzip and run OpWin.exe; nothing to install.
+#              No updater.json, so the in-app updater is off (WinSparkle updates by running an
+#              installer). -NoModel leaves the model out (quick local runs).
+#   all        Both (default).
+# Needs the Swift for Windows toolchain and the .NET 10 SDK.
 param(
     [Parameter(Mandatory)][string]$Version,
     [ValidateSet("x64", "ARM64")][string]$Arch = "x64",
-    [ValidateSet("all", "payload", "installer", "portable")][string]$Step = "all",
+    [ValidateSet("all", "payload", "portable")][string]$Step = "all",
     [switch]$SkipTests,
     [switch]$NoModel
 )
@@ -40,7 +38,7 @@ function Render-Terms([string]$Destination) {
     $text = Get-Content (Join-Path $root "Packaging\TERMS.txt") -Raw
     $text = $text.Replace("{{APP_NAME}}", $config.AppName).Replace("{{PUBLISHER}}", $config.Publisher)
     if ($text -match '\{\{') { throw "TERMS.txt has a placeholder package.ps1 does not fill" }
-    # CRLF so Notepad and the installer's licence page show the line breaks.
+    # CRLF so Notepad shows the line breaks.
     [IO.File]::WriteAllText($Destination, ($text -replace "`r?`n", "`r`n"), [Text.UTF8Encoding]::new($false))
 }
 
@@ -52,7 +50,7 @@ if ($Step -in "all", "payload") {
     Remove-Item $package -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $payload | Out-Null
     Copy-Item (Join-Path $root "out\$Arch\*") $payload -Recurse -Force
-    # Debug symbols stay out of the installer (they are kept as a CI artifact).
+    # Debug symbols stay out of the download.
     Get-ChildItem $payload -Recurse -Filter *.pdb | Remove-Item -Force
     # The app's UI is English only, so keep only the en-US string resources (.mui) of the
     # Windows App SDK; Windows falls back to them for every other display language.
@@ -90,53 +88,6 @@ if ($Step -in "all", "payload") {
     $total = (Get-ChildItem $payload -Recurse -File | Measure-Object Length -Sum).Sum
     Write-Host "Payload: $((Get-ChildItem $payload -Recurse -File).Count) files, $([Math]::Round($total / 1MB, 1)) MB"
     $files | Write-Host
-}
-
-if ($Step -in "all", "installer") {
-    if (-not (Test-Path (Join-Path $payload "OpWin.exe"))) { throw "No staged app at $payload (run -Step payload first)" }
-    $iscc = $env:OP_ISCC
-    if (-not $iscc) {
-        $found = @(
-            (Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source),
-            "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
-            "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
-            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
-            "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe",
-            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
-        ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-        $iscc = $found
-    }
-    if (-not $iscc) { throw "Inno Setup's ISCC.exe not found (install Inno Setup or set OP_ISCC)" }
-
-    New-Item -ItemType Directory -Force $release | Out-Null
-    $terms = Join-Path $package "TERMS.txt"
-    Render-Terms $terms
-    $name = "$($config.AppName)-Setup-$Version-$Arch"
-    $defines = @{
-        AppName = $config.AppName; Publisher = $config.Publisher; AppId = $config.AppId
-        AppUrl = $config.AppUrl; MinWindows = $config.MinWindows; AppMutex = $config.AppMutex
-        AppVersion = $Version; FileVersion = "$Version.0"
-        ArchAllowed = $(if ($Arch -eq "ARM64") { "arm64" } else { "x64compatible" })
-        PayloadDir = $payload; TermsFile = $terms; OutputDir = $release; OutputName = $name
-        SetupIcon = (Join-Path $root "Shell\Assets\AppIcon.ico")
-    }
-    $isccArgs = @($defines.GetEnumerator() | ForEach-Object { "/D$($_.Key)=$($_.Value)" })
-    $mode = if ($env:OP_SIGN_MODE) { $env:OP_SIGN_MODE.ToLower() } else { "none" }
-    if ($mode -ne "none") {
-        # Inno Setup calls this for Setup.exe and the uninstaller; $f is the file, $q a quote.
-        $isccArgs += "/Sopsign=pwsh -NoProfile -File `$q$sign`$q `$f"
-        $isccArgs += "/DSignTool=opsign"
-    }
-    & $iscc /Qp @isccArgs (Join-Path $root "Packaging\OpWin.iss")
-    if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
-
-    $setup = Join-Path $release "$name.exe"
-    $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-    $sums = Join-Path $release "SHA256SUMS.txt"
-    $lines = @(if (Test-Path $sums) { Get-Content $sums | Where-Object { $_ -notmatch [regex]::Escape(" $name.exe") + '$' } })
-    ($lines + "$hash  $name.exe") | Set-Content $sums
-    Write-Host "Built $setup ($([Math]::Round((Get-Item $setup).Length / 1MB, 1)) MB, sha256 $hash, signing: $mode)"
 }
 
 if ($Step -in "all", "portable") {

@@ -75,7 +75,7 @@ internal sealed class SettingsWindow : Window
         startup.Toggled += (_, _) => StartupEntry.Set(startup.IsOn);
         _column.Children.Add(startup);
 
-        // Updates (installed release builds only)
+        // Updates (builds with updater.json only; the portable zip has none)
         _column.Children.Add(Ui.Section("Updates"));
         if (Updater.IsAvailable)
         {
@@ -90,7 +90,7 @@ internal sealed class SettingsWindow : Window
         }
         else
         {
-            _column.Children.Add(Ui.Caption("This build has no updater. Installed releases check for updates; development builds do not."));
+            _column.Children.Add(Ui.Caption("This build has no automatic updates. To update, quit Sevo, download the new zip and replace this folder; your data is kept."));
         }
     }
 }
