@@ -56,6 +56,12 @@ struct FileToolSupport {
             if let root = scope.readRoots.first(where: { ($0 as NSString).lastPathComponent.lowercased() == name }) {
                 return FileScope.driveForm(root)
             }
+            // "Downloads/report.pdf": a path inside a home folder that is a read root.
+            if let first = name.split(separator: "/").first.map(String.init),
+               FileScope.userFolderNames.contains(where: { $0.lowercased() == first }) {
+                let candidate = FileScope.slashed(Self.home) + "/" + slashed.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                if let resolved = try? scope.resolveForReading(candidate), fs.exists(resolved) { return resolved }
+            }
         }
         throw Self.userFolderError(slashed) ?? FileToolError.notFound(path)
     }

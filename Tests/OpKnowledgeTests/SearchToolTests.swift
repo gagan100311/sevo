@@ -129,6 +129,19 @@ final class SearchToolTests: XCTestCase {
         XCTAssertFalse("\(docsList)".contains("Nothing at"), "\(docsList)")
     }
 
+    func testHomeFoldersListByNameButNeverChange() async throws {
+        try dir.write("home/Downloads/report.pdf", "x")
+        let scope = FileScope(root: work, readRoots: FileScope.userFolderRoots(home: dir.path + "/home"))
+        let exec = StepExecutor(taskId: "t", tools: FileTools.all(scope: scope, trash: FolderTrash(folder: dir.path + "/Trash")),
+                                confirmations: ConfirmationManager(), journal: nil, receipts: ReceiptChain(sink: MemoryReceiptSink()))
+        let list = try await run(exec, "s1", "file.list", ["root": lit("Downloads")])
+        guard case .completed(_, let r) = list else { return XCTFail("\(list)") }
+        XCTAssertTrue(text(r.output).contains("report.pdf"), text(r.output))
+        let rename = try await run(exec, "s2", "file.rename", ["target": lit(dir.path + "/home/Downloads/report.pdf"), "newName": lit("y.pdf")])
+        if case .completed = rename { XCTFail("renamed a file in Downloads") }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dir.path + "/home/Downloads/report.pdf"))
+    }
+
     func testReadScopeRefusesOtherFoldersAndEscapes() throws {
         try dir.write("private/secret.txt", "s")
         let scope = FileScope(root: work, readRoots: [docs])
