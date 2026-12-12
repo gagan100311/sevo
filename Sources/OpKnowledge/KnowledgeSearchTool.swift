@@ -55,8 +55,18 @@ public struct KnowledgeSearchTool: ExecutableTool {
         var results: [JSONValue] = []
         var sources: [ObjectRef] = []
         var excerpts = 0
+        // Folders are not in the index (only files are): "where is the dummy folder?" looks at
+        // the folder names under the indexed folders, so an empty folder is found too.
+        let roots: [String]
+        if case .string(let folder)? = args["folder"], !folder.isEmpty { roots = [KnowledgePaths.normalize(folder)] }
+        else { roots = try index.folders().filter { $0.state == .active }.map(\.path) }
+        for path in FolderNames.find(query, under: roots) {
+            results.append(.object(["n": .number(Double(results.count + 1)), "path": .string(path), "match": .string("folder")]))
+            sources.append(ObjectRef(kind: "folder", id: path, path: path, label: (path as NSString).lastPathComponent))
+        }
+        let offset = results.count
         for (n, hit) in hits.enumerated() {
-            var entry: [String: JSONValue] = ["n": .number(Double(n + 1)), "path": .string(hit.path), "match": .string(hit.match.rawValue)]
+            var entry: [String: JSONValue] = ["n": .number(Double(offset + n + 1)), "path": .string(hit.path), "match": .string(hit.match.rawValue)]
             if let page = hit.page { entry["page"] = .number(Double(page)) }
             if let a = hit.lineStart, let b = hit.lineEnd { entry["lines"] = .string(a == b ? "\(a)" : "\(a)-\(b)") }
             if hit.match == .content {
@@ -80,6 +90,37 @@ public struct KnowledgeSearchTool: ExecutableTool {
         let flat = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }.joined(separator: " ")
         return flat.count <= excerptLength ? flat : String(flat.prefix(excerptLength)) + "…"
+    }
+}
+
+/// Folder names under the indexed folders that contain a word of the query.
+enum FolderNames {
+    static let ignored: Set<String> = ["where", "is", "are", "the", "my", "a", "an", "folder", "folders", "directory",
+                                       "find", "located", "location", "which", "what", "in", "of", "show", "me", "named", "called"]
+    static let maxFolders = 5_000
+    static let maxHits = 5
+
+    static func find(_ query: String, under roots: [String]) -> [String] {
+        let words = KnowledgeQuery.words(query).filter { $0.count >= 3 && !ignored.contains($0) }
+        guard !words.isEmpty else { return [] }
+        let fm = FileManager.default
+        var queue = roots
+        var visited = 0
+        var hits: [String] = []
+        while !queue.isEmpty, visited < maxFolders, hits.count < maxHits {
+            let current = queue.removeFirst()
+            visited += 1
+            guard let names = try? fm.contentsOfDirectory(atPath: current) else { continue }
+            for name in names.sorted() where !name.hasPrefix(".") {
+                let full = current.hasSuffix("/") ? current + name : current + "/" + name
+                guard let type = (try? fm.attributesOfItem(atPath: full))?[.type] as? FileAttributeType,
+                      type == .typeDirectory else { continue }
+                let lower = name.lowercased()
+                if words.contains(where: { lower.contains($0) }), hits.count < maxHits { hits.append(full) }
+                queue.append(full)
+            }
+        }
+        return hits
     }
 }
 
