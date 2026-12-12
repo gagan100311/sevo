@@ -153,7 +153,7 @@ final class TaskCenter: ObservableObject {
         do {
             // Folder knowledge: indexed folders can be searched and read, never changed.
             let knowledge = KnowledgeCenter.shared.taskSupport()
-            let scope = FileScope(root: folder.path, readRoots: knowledge.readRoots)
+            let scope = FileScope(root: folder.path, readRoots: knowledge.readRoots + FileScope.userFolderRoots())
             var tools: [any ExecutableTool] = FileTools.all(scope: scope, index: knowledge.index) + PDFTools.all(scope: scope)
             if let search = knowledge.tool { tools.append(search) }
             var confirmations = ConfirmationManager()

@@ -269,7 +269,7 @@ final class TaskRuns: @unchecked Sendable {
         run.update { $0.phase = .planning }
         // Folder knowledge: indexed folders can be searched and read, never changed.
         let knowledge = KnowledgeHost.shared.taskSupport()
-        let scope = FileScope(root: folder, readRoots: knowledge.readRoots)
+        let scope = FileScope(root: folder, readRoots: knowledge.readRoots + FileScope.userFolderRoots())
         var tools: [any ExecutableTool] = FileTools.all(scope: scope, trash: FolderTrash(folder: environment.trashFolder.path),
                                                         index: knowledge.index)
             + PDFTools.all(scope: scope)

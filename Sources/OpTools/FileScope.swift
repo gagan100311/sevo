@@ -41,6 +41,14 @@ public struct FileScope: Sendable, Hashable {
     public let root: String
     public let readRoots: [String]
 
+    /// The home folders people ask for by name ("what's in my Downloads?"). Apps add them to
+    /// `readRoots`, so tools that only read can list and open them; nothing there is ever changed.
+    public static let userFolderNames = ["Documents", "Downloads", "Desktop"]
+
+    public static func userFolderRoots(home: String = FileManager.default.homeDirectoryForCurrentUser.path) -> [String] {
+        userFolderNames.map { (home as NSString).appendingPathComponent($0) }
+    }
+
     public init(root: String, readRoots: [String] = []) {
         self.root = Self.normalize(root)
         self.readRoots = readRoots.map { Self.normalize(Self.slashed($0)) }
