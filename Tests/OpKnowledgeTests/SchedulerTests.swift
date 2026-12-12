@@ -152,6 +152,7 @@ final class KnowledgeSchedulerTests: XCTestCase {
         let again = expectation(description: "rescanned")
         again.assertForOverFulfill = false
         let scheduler2 = KnowledgeScheduler(service: service, onScanned: { _, report in if report.added > 0 { again.fulfill() } })
+        scheduler2.start()
         scheduler2.scanSoon(dir.path + "/d")
         wait(for: [again], timeout: 10)
         XCTAssertEqual(try service.index.search("guava").count, 1)
