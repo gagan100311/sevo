@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads the model that ships inside the full installers (Windows Setup.exe, Mac DMG) into
+"""Downloads the model that ships inside the downloads (Windows portable zip, Mac full DMG) into
 vendor/models/<id>/, checking every file's size and SHA-256 against catalogue/models.v0.json.
 Files already there with the right size and hash are kept, so CI caches can reuse them.
 

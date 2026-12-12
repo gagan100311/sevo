@@ -86,7 +86,6 @@ Do not edit it by hand.
 | [SwiftSyntax](https://github.com/swiftlang/swift-syntax) | 603.0.2 | Apache-2.0 WITH Swift-exception |
 | [Microsoft Windows SDK Build Tools](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools) | 10.0.28000.3231 | LicenseRef-Microsoft-SDK-BuildTools |
 | [Microsoft Windows SDK Build Tools MSIX (via Windows App SDK Base)](https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools.MSIX) | 1.7.251221100 | LicenseRef-Microsoft-SDK-BuildTools |
-| [Inno Setup](https://jrsoftware.org/isinfo.php) | 6.3+ or 7.x (whatever the build machine has) | LicenseRef-InnoSetup |
 | [llama.cpp server container image](https://github.com/ggml-org/llama.cpp) | server-b13024 (sha256:9e7c030bddeb…) | MIT |
 | [SmolLM2-360M-Instruct (GGUF, Q8_0)](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) | HuggingFaceTB/SmolLM2-360M-Instruct-GGUF@593b5a2e04c8 | Apache-2.0 |
 | [ds_store (Python)](https://github.com/dmgbuild/ds_store) | 1.3.1 | MIT |

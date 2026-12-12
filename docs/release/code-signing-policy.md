@@ -9,9 +9,9 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 ## What is signed
 
-Windows releases of Sevo (`Sevo-Setup-<version>.exe` on the
-[releases page](https://github.com/gagan100311/sevo/releases)) and the program files we build
-from this repository: `OpWin.exe`, `OpWin.dll` and `OpWinBridge.dll`.
+The program files we build from this repository for Windows releases of Sevo (the portable zip
+`Sevo-<version>-x64.zip` on the [releases page](https://github.com/gagan100311/sevo/releases)):
+`OpWin.exe`, `OpWin.dll` and `OpWinBridge.dll`.
 
 Every signed file is built from the source in this repository by GitHub Actions
 (`.github/workflows/release-windows.yml`) on GitHub-hosted runners. No file built on a personal
@@ -50,6 +50,6 @@ Network Activity lists each one. There is no telemetry. Details: [docs/network-b
 
 ## Uninstalling
 
-Settings > Apps > Installed apps > Sevo > Uninstall. Uninstalling removes the program, its Start menu
-entry and its sign-in entry. It keeps the user's data in `%LOCALAPPDATA%\Sevo` (tasks, settings,
-downloaded models), which the user can delete.
+Sevo is a portable folder with nothing installed: turn off "Start Sevo when I sign in" in
+Settings if it is on, quit Sevo and delete the folder. The user's data stays in
+`%LOCALAPPDATA%\Sevo` (tasks, settings, downloaded models), which the user can delete.

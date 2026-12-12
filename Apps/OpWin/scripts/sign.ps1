@@ -1,5 +1,5 @@
 # Authenticode-signs files for the Windows release. Used by package.ps1 for the app's own
-# binaries and by Inno Setup for Setup.exe and the uninstaller.
+# binaries (OpWin.exe, OpWin.dll, OpWinBridge.dll).
 #   pwsh Apps/OpWin/scripts/sign.ps1 <file> [<file> ...]
 #
 # OP_SIGN_MODE picks how (default "none"):

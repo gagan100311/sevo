@@ -10,7 +10,7 @@ stopped linking after Swift 6.1) and plain Win32.
 
 ## What it does (M0)
 - App icon (graphite tile, coral ring and check, same artwork as the Mac app) on the exe,
-  installer, notification area and windows: `Shell/Assets/AppIcon.ico`, made by
+  notification area and windows: `Shell/Assets/AppIcon.ico`, made by
   `Packaging/icon/make_icon.py`.
 - Notification-area icon with a menu: Open Quick Panel, Task Workspace, About and
   Acknowledgements (THIRD_PARTY_NOTICES.md and LICENSE, shipped next to the exe), Quit.
@@ -99,7 +99,9 @@ default. `ModelHost` loads it on the first request that needs it and unloads it 
 like the Mac. Models live in `%LOCALAPPDATA%\Sevo\Models\<id>\`, the Mac's layout.
 
 ### Updates (bridge 0.8)
-Installed releases update with **WinSparkle 0.9.4** (owner's decision, 9 Dec 2026), the Windows
+Off in the portable zip (2026-12-12): WinSparkle updates by running an installer, so the zip
+has no `updater.json`; users replace the folder instead. The machinery stays for later. Builds
+with `updater.json` update with **WinSparkle 0.9.4** (owner's decision, 9 Dec 2026), the Windows
 counterpart of the Mac's Sparkle. `scripts/fetch_winsparkle.py` downloads the official release
 (SHA-256 pinned) and `build.ps1` copies `WinSparkle.dll` next to the exe; `package.ps1` writes
 `updater.json` (feed, EdDSA public key, version), and only builds with that file have an updater.
@@ -115,11 +117,12 @@ with the Mac's Sparkle EdDSA key by `scripts/make_appcast_windows.py` and served
 ## Not yet
 - One frosted plate instead of the Mac's separate glass pill and list: a WinUI
   window can't be cut into separate translucent shapes without extra libraries.
-- Code signing (the installer is built unsigned until SignPath is set up) and MSIX.
+- Code signing (the zip is built unsigned until SignPath is set up), automatic updates for the
+  zip, and MSIX.
 
-## Installer
-`pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0` builds a self-contained, per-user
-Inno Setup installer that shows the end-user terms (`Packaging/TERMS.txt`) before
-installing. CI builds, installs, self-tests and uninstalls it
-(`.github/workflows/release-windows.yml`). Runbook, signing options and owner to-dos:
-`docs/release/windows-alpha.md`.
+## Download (portable zip)
+`pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0` builds `out/release/Sevo-0.1.0-x64.zip`:
+the self-contained app with SmolLM3-3B in `Sevo\Models`. Unzip and run `Sevo\OpWin.exe`;
+nothing to install (decided 2026-12-12, no installer). CI unzips it and self-tests it with no
+.NET or Swift on PATH (`.github/workflows/release-windows.yml`). Runbook, signing options and
+owner to-dos: `docs/release/windows-alpha.md`.

@@ -752,19 +752,6 @@
       }
     },
     {
-      "id": "inno-setup",
-      "name": "Inno Setup",
-      "version": "6.3+ or 7.x (whatever the build machine has)",
-      "licence": "LicenseRef-InnoSetup",
-      "copyright": "Copyright (C) 1997-2026 Jordan Russell, Martijn Laan",
-      "homepage": "https://jrsoftware.org/isinfo.php",
-      "usedBy": "Apps/OpWin/Packaging/OpWin.iss (Windows installer)",
-      "shipsIn": [
-        "build-only"
-      ],
-      "manual": "Installed on the build machine (preinstalled on GitHub's Windows images, else Chocolatey)."
-    },
-    {
       "id": "winsparkle",
       "name": "WinSparkle",
       "version": "0.9.4",

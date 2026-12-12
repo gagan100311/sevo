@@ -1,12 +1,12 @@
 name: Windows release
 
-# Windows edition installer (Inno Setup, per-user, end-user terms shown before install).
-# - Tag push "win-vX.Y.Z": installer uploaded as a DRAFT GitHub release for the owner to
-#   check and publish. Unsigned until signing is set up (the release notes say so).
-# - Manual run: same build, files kept as an artifact, signed if signing is set up.
+# Windows edition: a portable zip (decided 2026-12-12: no installer). Unzip and run OpWin.exe;
+# it carries every runtime and the bundled model, so nothing needs installing.
+# - Tag push "win-vX.Y.Z": the zip and SHA256SUMS.txt uploaded as a DRAFT GitHub release for
+#   the owner to check and publish. Unsigned until signing is set up (the release notes say so).
+# - Manual run: same build, the unzipped folder kept as an artifact, signed if signing is set up.
 # - Pull requests touching packaging: unsigned dry run (secrets are never used on PRs).
-# Every run installs the result silently, runs the self-test from the installed copy with
-# no .NET or Swift on PATH, then uninstalls and checks what is left.
+# Every run unzips the result and runs the self-test from it with no .NET or Swift on PATH.
 # Signing (none yet; options in docs/release/windows-alpha.md):
 #   SignPath:  secret SIGNPATH_API_TOKEN, variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG
 #   PFX file:  secrets WINDOWS_SIGN_PFX_BASE64, WINDOWS_SIGN_PFX_PASSWORD
@@ -26,7 +26,6 @@ on:
       - "Apps/OpWin/Packaging/**"
       - "Apps/OpWin/scripts/package.ps1"
       - "Apps/OpWin/scripts/sign.ps1"
-      - "scripts/make_appcast_windows.py"
       - "scripts/fetch_winsparkle.py"
       - "scripts/fetch_bundled_model.py"
       - "Apps/OpWin/Shell/Assets/**"
@@ -79,20 +78,6 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Inno Setup
-        shell: pwsh
-        run: |
-          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 7\ISCC.exe") |
-            Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) {
-            choco install innosetup -y --no-progress
-            $iscc = Get-ChildItem "$env:ProgramFiles", "${env:ProgramFiles(x86)}" -Filter ISCC.exe -Recurse -Depth 2 -ErrorAction SilentlyContinue |
-              Select-Object -First 1 -ExpandProperty FullName
-          }
-          if (-not $iscc) { throw "Inno Setup not available" }
-          "OP_ISCC=$iscc" >> $env:GITHUB_ENV
-          "Using $iscc"
-
       - name: Signing certificate (PFX)
         if: steps.mode.outputs.signing == 'pfx'
         shell: pwsh
@@ -133,11 +118,6 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: Apps/OpWin/out/package-x64/app
 
-      - name: Build the installer
-        shell: pwsh
-        env:
-          OP_SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
-        run: Apps/OpWin/scripts/package.ps1 -Version $env:OP_VERSION -Arch x64 -Step installer
 
       # The model the portable zip ships (BundledModel in release.psd1, ~1.9 GB from Hugging Face,
       # SHA-256 checked by fetch_bundled_model.py), cached so each run downloads it once.
@@ -185,109 +165,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload installer for SignPath
-        id: installer-artifact
-        if: steps.mode.outputs.signing == 'signpath'
-        uses: actions/upload-artifact@v4
-        with:
-          name: installer-unsigned
-          path: Apps/OpWin/out/release/*.exe
-          retention-days: 1
-      - name: SignPath signs the installer
-        if: steps.mode.outputs.signing == 'signpath'
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
-          artifact-configuration-slug: installer
-          github-artifact-id: ${{ steps.installer-artifact.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: Apps/OpWin/out/release
-      - name: Checksums after SignPath
-        if: steps.mode.outputs.signing == 'signpath'
-        shell: pwsh
-        run: |
-          Set-Location Apps/OpWin/out/release
-          Get-ChildItem *.exe, *.zip | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
-          Get-Content SHA256SUMS.txt
-
-      - name: Install, self-test from the installed copy, uninstall
-        shell: pwsh
-        run: |
-          $setup = Get-ChildItem Apps/OpWin/out/release/*.exe | Select-Object -First 1
-          $sig = Get-AuthenticodeSignature $setup.FullName
-          "Installer signature: $($sig.Status) $($sig.SignerCertificate.Subject)"
-          $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
-          $appDir = Join-Path $env:LOCALAPPDATA "Programs\$($config.AppName)"
-          $log = Join-Path $env:RUNNER_TEMP "install.log"
-          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=`"$log`"" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installer exited with $($p.ExitCode)" }
-          foreach ($f in "OpWin.exe", "OpWinBridge.dll", "AppIcon.ico", "TERMS.txt", "LICENSE", "THIRD_PARTY_NOTICES.md") {
-            if (-not (Test-Path (Join-Path $appDir $f))) { throw "$f missing from $appDir" }
-          }
-          $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$($config.AppId)}_is1"
-          if (-not (Test-Path $uninstallKey)) { throw "no per-user uninstall entry at $uninstallKey" }
-          "Installed apps entry: $((Get-ItemProperty $uninstallKey).DisplayName) $((Get-ItemProperty $uninstallKey).DisplayVersion)"
-          # The exe must carry the app icon as a Win32 resource (Explorer, taskbar, Installed apps).
-          Add-Type -AssemblyName System.Drawing
-          $exeIcon = [System.Drawing.Icon]::ExtractAssociatedIcon((Join-Path $appDir "OpWin.exe")).ToBitmap()
-          $center = $exeIcon.GetPixel([int]($exeIcon.Width / 2), [int]($exeIcon.Height * 0.3))
-          "OpWin.exe icon: $($exeIcon.Width)x$($exeIcon.Height), sample pixel $center"
-
-          # Run as a user would: no Swift toolchain and no .NET SDK on PATH.
-          $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch '\\Swift\\|\\dotnet' }) -join ';'
-          Remove-Item Env:DOTNET_ROOT -ErrorAction SilentlyContinue
-          $report = Join-Path $env:RUNNER_TEMP "installed-selftest.json"
-          $t = Start-Process (Join-Path $appDir "OpWin.exe") -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru -NoNewWindow
-          Get-Content $report
-          if ($t.ExitCode -ne 0) { throw "installed self-test failed with exit code $($t.ExitCode)" }
-
-          # The installed build is trimmed, so also start the real UI: open the Quick Panel
-          # a few times and check it wrote its timings (proves XAML survived trimming).
-          $bench = Join-Path $appDir "benchmark.json"
-          $m = Start-Process (Join-Path $appDir "OpWin.exe") -ArgumentList "--measure-open", "5", "--data-dir", "`"$(Join-Path $env:RUNNER_TEMP 'opwin-installed-ui')`"" -PassThru
-          if (-not $m.WaitForExit(120000)) { $m.Kill(); throw "installed app did not finish --measure-open within 2 minutes" }
-          if (-not (Test-Path $bench)) { throw "installed app wrote no benchmark.json (exit code $($m.ExitCode))" }
-          Get-Content $bench
-          Remove-Item $bench
-
-          $u = Start-Process (Join-Path $appDir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
-          if ($u.ExitCode -ne 0) { throw "uninstaller exited with $($u.ExitCode)" }
-          # The uninstaller finishes by deleting itself from a temporary copy; give it a moment.
-          for ($i = 0; $i -lt 20 -and (Test-Path (Join-Path $appDir "OpWin.exe")); $i++) { Start-Sleep -Milliseconds 500 }
-          if (Test-Path (Join-Path $appDir "OpWin.exe")) { throw "OpWin.exe still present after uninstall" }
-          if (Test-Path $uninstallKey) { throw "uninstall entry still present" }
-          "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Sevo is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Sevo'))"
-
-      # The update feed (WinSparkle), signed with the Mac's Sparkle EdDSA key. Tag pushes only;
-      # it is attached to the draft and goes live when the owner runs "Publish update".
-      - name: Update feed (appcast-windows.xml)
-        if: github.ref_type == 'tag'
-        shell: pwsh
-        env:
-          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
-        run: |
-          if (-not $env:SPARKLE_ED_PRIVATE_KEY) { Write-Warning "SPARKLE_ED_PRIVATE_KEY is not set: no update feed"; exit 0 }
-          $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
-          $previous = Join-Path $env:RUNNER_TEMP "appcast-previous.xml"
-          try { Invoke-WebRequest $config.FeedUrl -OutFile $previous } catch { "No published feed yet: starting a new one" }
-          $setup = Get-ChildItem Apps/OpWin/out/release/*.exe | Select-Object -First 1
-          python -I scripts/make_appcast_windows.py --installer $setup.FullName --version $env:OP_VERSION `
-            --tag $env:GITHUB_REF_NAME --previous $previous --out Apps/OpWin/out/release/appcast-windows.xml
-          if ($LASTEXITCODE -ne 0) { throw "writing the update feed failed" }
-
-      - name: Keep the files
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-${{ env.OP_VERSION }}-${{ steps.mode.outputs.signing != 'none' && 'signed' || 'unsigned' }}
-          path: |
-            Apps/OpWin/out/release/
-            Apps/OpWin/out/package-x64/files.txt
-            Apps/OpWin/out/package-x64/TERMS.txt
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Draft GitHub release (owner publishes)
         if: github.ref_type == 'tag'
@@ -297,10 +174,9 @@ jobs:
           SIGNING: ${{ steps.mode.outputs.signing }}
         run: |
           $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
-          # Installer, SHA256SUMS.txt and appcast-windows.xml (the feed goes live only through
-          # the "Publish update" workflow, after the owner publishes this release).
+          # The portable zip and SHA256SUMS.txt.
           $files = @(Get-ChildItem Apps/OpWin/out/release/* | ForEach-Object FullName)
-          $notes = "Alpha installer for Windows 10 (2004) and later, x64. Installs for the current user, no administrator rights needed. You accept the end-user terms during setup."
+          $notes = "Alpha for Windows 10 (2004) and later, x64. Unzip anywhere and run $($config.AppName)\OpWin.exe: nothing to install, no administrator rights, and the model is included. The end-user terms are in TERMS.txt; using the app means accepting them."
           if ($env:SIGNING -eq "none") {
             $notes += " This build is NOT code-signed: Windows SmartScreen will warn about an unknown publisher. For private testing only."
           }
