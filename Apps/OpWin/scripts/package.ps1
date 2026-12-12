@@ -158,12 +158,24 @@ if ($Step -in "all", "portable") {
     $name = "$($config.AppName)-$Version-$Arch"
     $zip = Join-Path $release "$name.zip"
     Remove-Item $zip -ErrorAction SilentlyContinue
-    # Stored where compression gains nothing (model weights); the zip holds the <AppName> folder.
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::CreateFromDirectory($portable, $zip, [IO.Compression.CompressionLevel]::Fastest, $true)
+    # The zip holds the <AppName> folder. Model weights are stored (deflate gains nothing and
+    # would grow them slightly); everything else gets the strongest deflate, to stay under 2 GiB.
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $base = Split-Path $portable
+        foreach ($file in Get-ChildItem $portable -Recurse -File) {
+            $entry = $file.FullName.Substring($base.Length + 1).Replace('\', '/')
+            $level = if ($file.Extension -in ".gguf", ".safetensors") { [IO.Compression.CompressionLevel]::NoCompression }
+                     else { [IO.Compression.CompressionLevel]::SmallestSize }
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry, $level)
+        }
+    } finally {
+        $archive.Dispose()
+    }
     $size = (Get-Item $zip).Length
     # GitHub refuses release files of 2 GiB or more; keep a margin.
-    if ($size -ge 2GB - 16MB) { throw "$name.zip is $([Math]::Round($size / 1GB, 2)) GiB: over GitHub's 2 GiB release-file cap" }
+    if ($size -ge 2GB - 4MB) { throw "$name.zip is $([Math]::Round($size / 1GB, 2)) GiB: over GitHub's 2 GiB release-file cap" }
     $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
     $sums = Join-Path $release "SHA256SUMS.txt"
     $lines = @(if (Test-Path $sums) { Get-Content $sums | Where-Object { $_ -notmatch [regex]::Escape(" $name.zip") + '$' } })
