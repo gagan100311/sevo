@@ -15,6 +15,7 @@ on:
       - "skills/builtin/**"
       - "scripts/fetch_pdfium.py"
       - "scripts/fetch_llama_windows.py"
+      - "scripts/fetch_winsparkle.py"
       - "catalogue/**"
       - "Providers/OpInferenceLlama/**"
       - ".github/workflows/windows-shell.yml"

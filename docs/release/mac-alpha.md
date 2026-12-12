@@ -35,7 +35,7 @@ Tester-facing install, uninstall, privacy and known-limitations pages: [docs/tes
 2. `git tag mac-v0.1.0 && git push origin mac-v0.1.0`.
 3. The workflow builds, signs, notarises the app, staples it, builds the DMG, signs, notarises and staples it, runs `verify.sh --release`, adds the release to `appcast.xml` and creates a draft release.
 4. Download the DMG from the draft, install on a Mac, smoke test (below).
-5. Publish the draft. Only then does `releases/latest/download/appcast.xml` point at it, so testers get the update.
+5. Publish the draft, then run **Actions > Publish update** with the tag. It copies the draft's `appcast.xml` to the fixed `updates` release, where `SUFeedURL` points, so testers get the update. (Re-run with an older tag to roll back.)
 
 The same steps run on the owner's Mac without CI:
 ```sh
