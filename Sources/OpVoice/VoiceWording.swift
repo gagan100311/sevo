@@ -15,6 +15,8 @@ public enum VoiceWording {
     public static let needsModel = "Voice needs its speech model first. You can download it in Settings, under Voice."
     /// The first hold: the system is asking for microphone access.
     public static let allowMic = "Allow the microphone, then hold the shortcut again."
+    /// A request made while another task runs waits its turn.
+    public static let queued = "Got it. I'll do that next."
     /// Spoken when a task finished without a written answer.
     public static let done = "Done. The details are in the task window."
     public static let failed = "That didn't work. The task window says why."

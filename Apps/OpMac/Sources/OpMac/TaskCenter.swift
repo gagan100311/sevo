@@ -54,6 +54,8 @@ final class TaskCenter: ObservableObject {
     /// A task has run since launch: the menu offers "Last Task" to reopen its window.
     var hasRun: Bool { current != nil }
     var isBusy: Bool { current.map { $0.phase != .done && $0.phase != .undone } ?? false }
+    /// Requests made while a task runs (typed or spoken), run one after another in order.
+    @Published private(set) var queued: [(request: String, inputMode: String)] = []
 
     func start(store: SQLiteStore) {
         Task {
@@ -83,7 +85,13 @@ final class TaskCenter: ObservableObject {
     /// `inPanel`: the Quick Panel shows "Thinking…" and, when the task only read and answered,
     /// the answer with its sources; otherwise (a change, a card, an error) the task window opens.
     func run(_ request: String, inputMode: String = "text", local: Bool = false, inPanel: Bool = false) {
-        guard !isBusy, let store = AppModel.shared.store else { showWindow(); return }
+        guard let store = AppModel.shared.store else { showWindow(); return }
+        if isBusy {
+            // Gagan, 2026-12-12: commands given while Sevo works are queued, not dropped.
+            queued.append((request, inputMode))
+            VoiceCenter.shared.queued(spoken: inputMode == "voice")
+            return
+        }
         let taskId = UUID().uuidString.lowercased()
         let folder = self.folder
         current = Run(id: taskId, request: request, folder: folder, phase: ModelHost.shared.isLoaded ? .planning : .loadingModel)
@@ -114,7 +122,15 @@ final class TaskCenter: ObservableObject {
             await AppModel.shared.reload()
             await RecoveryCenter.shared.applyRetention()
             ModelHost.shared.keepAlive()
+            runNextQueued()
         }
+    }
+
+    /// Starts the oldest queued request once nothing is running (its window shows its progress).
+    private func runNextQueued() {
+        guard !isBusy, !queued.isEmpty else { return }
+        let next = queued.removeFirst()
+        run(next.request, inputMode: next.inputMode)
     }
 
     /// The answer to show in the Quick Panel: the task answered, nothing failed or was asked,

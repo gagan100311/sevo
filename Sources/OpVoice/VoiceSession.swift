@@ -148,8 +148,9 @@ public struct VoiceSession: Sendable, Equatable {
             state = .pressed(atMs: t)
             return []
         case (.micClicked(let t), .working):
+            // openPanel turns the mic coral: without it the panel showed a plain mic while listening.
             state = .listening(sinceMs: t, byClick: true)
-            return [.startCapture]
+            return [.openPanel(listening: true), .startCapture]
 
         // The microphone opens only once the hold is recognised, so a tap never turns it on.
         case (.tick(let t), .pressed(let start)) where t - start >= Self.holdThresholdMs:
