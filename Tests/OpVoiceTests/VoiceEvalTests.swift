@@ -83,5 +83,8 @@ final class SpokenFormsTests: XCTestCase {
         XCTAssertEqual(VoiceSession.requestText("What date is two weeks before March 1, 2027?"), "What date is 2 weeks before March 1, 2027?")
         XCTAssertEqual(VoiceSession.requestText("Someone said hello"), "Someone said hello", "'one' inside a word stays")
         XCTAssertEqual(VoiceSession.requestText("Set the volume to 15."), "Set the volume to 15")
+        XCTAssertEqual(VoiceSession.requestText("Volume Zero."), "Volume 0")
+        XCTAssertEqual(VoiceSession.requestText("Set the volume to five"), "Set the volume to 5")
+        XCTAssertEqual(VoiceSession.requestText("Go to one folder"), "Go to one folder")
     }
 }

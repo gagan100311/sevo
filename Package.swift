@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "OpTools", targets: ["OpTools"]),
         .library(name: "OpSkills", targets: ["OpSkills"]),
         .library(name: "OpStorage", targets: ["OpStorage"]),
+        .library(name: "OpKnowledge", targets: ["OpKnowledge"]),
         .library(name: "OpInference", targets: ["OpInference"]),
         .library(name: "OpNetwork", targets: ["OpNetwork"]),
         // Network model provider: an OpenAI-compatible endpoint on the user's own network, through NetworkGate.
@@ -34,6 +35,8 @@ let package = Package(
         .library(name: "OpDocuments", targets: ["OpDocuments"]),
         .library(name: "OpAgent", targets: ["OpAgent"]),
         .library(name: "OpEvalExec", targets: ["OpEvalExec"]),
+        // Folder knowledge evals: the fixture indexed, tasks run through TaskSession (op-eval knowledge).
+        .library(name: "OpKnowledgeEval", targets: ["OpKnowledgeEval"]),
         // Recovery Centre core (M7): history, restore plans, recovery.restore, retention.
         .library(name: "OpRecovery", targets: ["OpRecovery"]),
         // Push-to-talk session, spoken replies and voice confirmations (M14). Portable: platforms
@@ -66,6 +69,8 @@ let package = Package(
                 .define("SQLITE_DEFAULT_WAL_SYNCHRONOUS", to: "1"),
                 .define("SQLITE_LIKE_DOESNT_MATCH_BLOBS"),
                 .define("SQLITE_ENABLE_MATH_FUNCTIONS"),
+                // Folder knowledge search (docs/design/folder-knowledge.md).
+                .define("SQLITE_ENABLE_FTS5"),
             ],
             linkerSettings: [
                 .linkedLibrary("m", .when(platforms: [.linux])),
@@ -93,6 +98,8 @@ let package = Package(
             name: "CZlibVendored",
             exclude: ["LICENSE"]
         ),
+        // Folder knowledge's raw-deflate helper for Office files (our code, on the vendored zlib).
+        .target(name: "CKnowledgeInflate", dependencies: ["CZlibVendored"]),
         .target(
             name: "CJPEGVendored",
             exclude: ["LICENSE.md", "README.ijg"],
@@ -143,6 +150,20 @@ let package = Package(
             ]
         ),
         .target(name: "OpDocuments", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpTools", "CQPDFVendored"]),
+        // Folder knowledge: the full-text index of the user's chosen folders, in its own SQLite file.
+        .target(
+            name: "OpKnowledge",
+            dependencies: [
+                "OpCore",
+                "OpJournal",
+                "OpSafety",
+                "OpTools",
+                "OpDocuments",
+                "CKnowledgeInflate",
+                .target(name: "CSQLite3", condition: .when(platforms: systemSQLitePlatforms)),
+                .target(name: "CSQLiteVendored", condition: .when(platforms: vendoredSQLitePlatforms)),
+            ]
+        ),
         .target(name: "OpAgent", dependencies: ["OpCore", "OpSafety", "OpSkills", "OpInference", "OpCompute", "OpJournal"]),
         .target(
             name: "OpEvalKit",
@@ -151,8 +172,11 @@ let package = Package(
         ),
         .target(name: "OpRecovery", dependencies: ["OpCore", "OpSafety", "OpJournal", "OpStorage", "OpAgent"]),
         .target(name: "OpEvalExec", dependencies: ["OpEvalKit", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
+        .target(name: "OpKnowledgeEval", dependencies: ["OpKnowledge", "OpAgent", "OpEvalKit", "OpDocuments", "OpTools", "OpSafety",
+                                                        "OpJournal", "OpInference", "OpCompute", "OpCore"]),
         .testTarget(name: "OpEvalKitTests", dependencies: ["OpEvalKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "OpAgentTests", dependencies: ["OpAgent", "OpTools", "OpSafety", "OpJournal", "OpCore", "OpSkills"]),
+        .testTarget(name: "OpKnowledgeEvalTests", dependencies: ["OpKnowledgeEval", "OpKnowledge", "OpAgent", "OpInference", "OpCore"]),
         .testTarget(name: "OpEvalExecTests", dependencies: ["OpEvalExec", "OpEvalKit", "OpCore"]),
         .testTarget(name: "OpCoreTests", dependencies: ["OpCore"]),
         .testTarget(name: "OpSafetyTests", dependencies: ["OpSafety", "OpJournal", "OpCore"]),
@@ -168,6 +192,7 @@ let package = Package(
                                    "OpJournal", "OpCompute"]),
         .testTarget(name: "OpWebTests", dependencies: ["OpWeb", "OpSafety", "OpNetwork", "OpCore"]),
         .testTarget(name: "OpComputeTests", dependencies: ["OpCompute"]),
+        .testTarget(name: "OpKnowledgeTests", dependencies: ["OpKnowledge", "OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
         .testTarget(name: "OpVoiceTests", dependencies: ["OpVoice", "OpCore"]),
         .testTarget(name: "OpDocumentsTests", dependencies: ["OpDocuments", "OpTools", "OpSafety", "OpJournal", "OpCore"]),
     ],

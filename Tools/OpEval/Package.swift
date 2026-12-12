@@ -38,6 +38,8 @@ let package = Package(
             dependencies: [
                 .product(name: "OpEvalKit", package: "sevo"),
                 .product(name: "OpEvalExec", package: "sevo"),
+                .product(name: "OpKnowledge", package: "sevo"),
+                .product(name: "OpKnowledgeEval", package: "sevo"),
                 .product(name: "OpCore", package: "sevo"),
                 .product(name: "OpInference", package: "sevo"),
                 .product(name: "OpInferenceRemote", package: "sevo"),

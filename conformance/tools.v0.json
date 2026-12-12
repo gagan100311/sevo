@@ -678,6 +678,44 @@
    "permissions": [
     "network"
    ]
+  },
+  {
+   "contractVersion": "0",
+   "id": "knowledge.search",
+   "version": "0.1.0",
+   "title": "Search indexed folders",
+   "category": "knowledge",
+   "effect": "read",
+   "destructive": false,
+   "recovery": {
+    "class": "restorable",
+    "mechanism": "none"
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "folder": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "argumentRoles": {
+    "query": "payload",
+    "folder": "control"
+   },
+   "supportsDryRun": false,
+   "editions": [
+    "direct"
+   ],
+   "permissions": [
+    "fileRead"
+   ]
   }
  ]
 }

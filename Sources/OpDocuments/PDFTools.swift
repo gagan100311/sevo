@@ -30,9 +30,10 @@ struct PDFSupport {
         }
     }
 
-    /// An existing PDF inside the scope, with its page count.
-    func pdf(_ given: String) throws -> (path: String, pages: Int) {
-        let full = try scope.resolve(given)
+    /// An existing PDF inside the scope, with its page count. `forReading` also accepts the
+    /// scope's read roots (indexed folders); only `pdf.readText` passes it.
+    func pdf(_ given: String, forReading: Bool = false) throws -> (path: String, pages: Int) {
+        let full = forReading ? try scope.resolveForReading(given) : try scope.resolve(given)
         guard fs.exists(full) else { throw FileToolError.notFound(given) }
         guard !fs.isDirectory(full), (full as NSString).pathExtension.lowercased() == "pdf" else {
             throw PDFToolError.notPDF(scope.display(full))
@@ -122,7 +123,7 @@ public struct MergePDFTool: ExecutableTool {
     struct Plan { let sources: [(path: String, pages: Int)]; let output: String }
 
     func plan(_ args: [String: JSONValue]) throws -> Plan {
-        let sources = try s.strings(args, "sources").map(s.pdf)
+        let sources = try s.strings(args, "sources").map { try s.pdf($0) }
         guard sources.count >= 2 else { throw PDFToolError.needsTwoFiles }
         let output: String
         if let given = s.optionalString(args, "output") {
@@ -327,7 +328,7 @@ public struct ReadPDFTextTool: ExecutableTool {
     public func journalTargets(_ args: [String: JSONValue]) throws -> [JournalTarget] { [] }
 
     public func run(_ args: [String: JSONValue], permit: ExecutionPermit) throws -> ToolResult {
-        let (path, count) = try s.pdf(try s.string(args, "path"))
+        let (path, count) = try s.pdf(try s.string(args, "path"), forReading: true)
         let range = try s.optionalString(args, "pages").map { try PageRange($0, pageCount: count) }
         let read: (pageCount: Int, pages: [(number: Int, text: String)], truncated: Bool)
         do {

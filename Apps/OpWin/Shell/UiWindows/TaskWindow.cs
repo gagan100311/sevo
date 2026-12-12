@@ -254,6 +254,20 @@ internal sealed class TaskWindow : Window
         var body = new StackPanel { Spacing = 10 };
         if (outcome.Str("error") is { } error) body.Children.Add(Ui.Text(error, color: Ui.Red, select: true));
         if (outcome.Str("answer") is { } answer) body.Children.Add(Ui.Text(answer, select: true));
+        var sources = outcome.Arr("sources").ToList();
+        if (sources.Count > 0)
+        {
+            var list = new StackPanel { Spacing = 4 };
+            list.Children.Add(Ui.Caption("Sources"));
+            for (var n = 0; n < sources.Count; n++)
+            {
+                var path = sources[n].Str("path") ?? "";
+                var full = Path.IsPathRooted(path) ? path : Path.Combine(task.Str("folder") ?? "", path);
+                var show = Ui.Button("Show in Explorer", () => KnowledgeWatcher.ShowInExplorer(full));
+                list.Children.Add(Ui.Split(Ui.Text($"[{n + 1}] {sources[n].Str("label")}", wrap: false), show));
+            }
+            body.Children.Add(list);
+        }
         foreach (var step in outcome.Arr("steps"))
         {
             var status = step.Str("status");

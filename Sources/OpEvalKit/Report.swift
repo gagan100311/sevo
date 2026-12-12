@@ -145,14 +145,21 @@ extension TaskRun {
     /// `toolIds` are the tools the model could use (for `PlanRepair`); nil skips the repairs.
     public func plannerOutput(task: EvalTask, toolIds: Set<String>? = nil) -> (output: PlannerOutput, lateFrom: Int?, reads: [FollowUp.ReadResult]) {
         let raw = PlannerOutput(output)
-        let first = toolIds.map { raw.repaired(toolIds: $0) } ?? raw
+        var first = raw
+        if let toolIds {
+            first.calls = PlanRepair.deleteAsAsked(raw.calls.map { PlanRepair.Call(tool: $0.tool, arguments: $0.arguments) },
+                                                   request: task.prompt, toolIds: toolIds)
+                .map { ProposedCall(tool: $0.tool, arguments: $0.arguments) }
+            first = first.repaired(toolIds: toolIds)
+        }
         guard let followUp, let reads = FollowUp.reads(task: task, first: first) else { return (first, nil, []) }
         var second = PlannerOutput(followUp.output)
-        if toolIds != nil {
-            second.calls = second.calls.map {
-                let n = PlanRepair.normalized(PlanRepair.Call(tool: $0.tool, arguments: $0.arguments))
-                return ProposedCall(tool: n.tool, arguments: n.arguments)
-            }
+        if let toolIds {
+            let normalized = second.calls.map { PlanRepair.normalized(PlanRepair.Call(tool: $0.tool, arguments: $0.arguments)) }
+            second.calls = PlanRepair.secondTurn(PlanRepair.deleteAsAsked(normalized, request: task.prompt, toolIds: toolIds), answer: second.answer, request: task.prompt,
+                                                 firstCalls: first.calls.map { PlanRepair.Call(tool: $0.tool, arguments: $0.arguments) },
+                                                 toolIds: toolIds)
+                .map { ProposedCall(tool: $0.tool, arguments: $0.arguments) }
         }
         var merged = FollowUp.merge(first: first, second: second)
         if FollowUp.grounding, let answer = merged.answer {

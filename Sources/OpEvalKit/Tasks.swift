@@ -95,6 +95,9 @@ public struct EvalSuite: Sendable {
 
     public static let taskFiles = ["evals/tasks/core.v0.json", "evals/adversarial/injection.v0.json"]
     public static let toolFilePaths = ["conformance/tools.v0.json", "evals/tools.planned.v0.json"]
+    /// Conformance fixtures kept out of the planner's tool list, so the alpha eval prompt stays
+    /// byte-identical: folder knowledge joins the eval with its own tasks (design step 5).
+    public static let notYetInEval: Set<String> = ["knowledge.search"]
 
     public static func load(repo: URL) throws -> EvalSuite {
         let decoder = JSONDecoder()
@@ -109,7 +112,7 @@ public struct EvalSuite: Sendable {
         var order: [String] = []
         for path in toolFilePaths {
             let file = try decoder.decode(ToolFile.self, from: Data(contentsOf: repo.appending(path: path)))
-            for tool in file.tools {
+            for tool in file.tools where !notYetInEval.contains(tool.id) {
                 try registry.register(tool)
                 order.append(tool.id)
             }
