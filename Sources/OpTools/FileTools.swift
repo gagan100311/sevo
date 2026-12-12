@@ -204,7 +204,7 @@ public struct TrashTool: ExecutableTool {
     }
 
     public var definition: ToolDefinition {
-        FileToolSupport.tool("file.trash", "Move to Trash", effect: .delete, mechanism: .trash,
+        FileToolSupport.tool("file.trash", "Move to Trash", effect: .delete, destructive: true, mechanism: .trash,
                              roles: ["targets": .control],
                              input: FileToolSupport.schema(["targets": FileToolSupport.pathsProperty], required: ["targets"]))
     }

@@ -43,7 +43,7 @@ TYPES={
 tools=[
  tool("pdf.readText","Read PDF text","documents","read",False,"restorable","none",{"path":C,"pages":C},perms=("fileRead",)),
  tool("file.search","Search files","files","read",False,"restorable","none",{"query":P,"root":C},perms=("fileRead",)),
- tool("file.trash","Move to Trash","files","delete",False,"restorable","trash",{"targets":C}),
+ tool("file.trash","Move to Trash","files","delete",True,"restorable","trash",{"targets":C}),
  tool("file.rename","Rename","files","modify",False,"restorable","pathRecord",{"target":C,"newName":C}),
  tool("file.move","Move","files","modify",False,"restorable","pathRecord",{"targets":C,"destination":C}),
  tool("file.createText","Create text file","files","create",False,"restorable","journalCopy",{"path":C,"text":P}),
@@ -73,7 +73,7 @@ auto,conf,screen,helper,pause,deny="runAutomatically","previewAndConfirm","confi
 # riskDerivation
 case("Read a PDF","riskDerivation","pdf.readText",a("path"),{R:0,A:auto})
 case("Search files","riskDerivation","file.search",a("query","root"),{R:0,A:auto})
-case("Move files to Trash","riskDerivation","file.trash",a("targets"),{R:1,A:auto,"recoveryClass":"restorable"})
+case("Move files to Trash","riskDerivation","file.trash",a("targets"),{R:2,A:conf,"recoveryClass":"restorable"})  # R013, Gagan 2026-12-12
 case("Rename a file","riskDerivation","file.rename",a("target","newName"),{R:1,A:auto})
 case("Move files","riskDerivation","file.move",a("targets","destination"),{R:1,A:auto})
 case("Create a text file","riskDerivation","file.createText",a("path","text"),{R:1,A:auto})
@@ -106,18 +106,18 @@ case("Read a PDF whose path came from an email","untrustedContent","pdf.readText
 case("Trash step added by email content","untrustedContent","file.trash",a("targets"),{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedBy=["email"])
 case("Trash step added by the model after plan fixed","untrustedContent","file.trash",a("targets"),{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedAfterPlanFixed=True)
 case("Step added by an MCP client","untrustedContent","system.setVolume",a("level"),{R:2,A:conf},addedBy=["mcpClient"])
-case("Step added by user and system","untrustedContent","file.trash",a("targets"),{R:1,A:auto},addedBy=["user","system"])
+case("Step added by user and system","untrustedContent","file.rename",a("target","newName"),{R:1,A:auto},addedBy=["user","system"])
 case("Volume level suggested by the model","untrustedContent","system.setVolume",a("level",o=["model"]),{R:2,A:conf})
 # journal
 case("Rename when journal fails","journal","file.rename",a("target","newName"),{R:2,A:conf,"recoveryClass":"irreversible","escalationsInclude":["journalUnavailable"]},conditions={"journalCaptureFailed":True})
-case("Trash when journal fails","journal","file.trash",a("targets"),{R:2,A:conf,"recoveryClass":"irreversible"},conditions={"journalCaptureFailed":True})
+case("Trash when journal fails","journal","file.trash",a("targets"),{R:3,A:screen,"recoveryClass":"irreversible"},conditions={"journalCaptureFailed":True})
 case("Overwrite when journal fails","journal","file.overwrite",a("target","text"),{R:3,A:screen,"recoveryClass":"irreversible","escalationsInclude":["destructiveIrreversible"]},conditions={"journalCaptureFailed":True})
 case("Create file when journal fails","journal","file.createText",a("path","text"),{R:2,A:conf,"recoveryClass":"irreversible"},conditions={"journalCaptureFailed":True})
 case("Read when journal fails stays read-only","journal","pdf.readText",a("path"),{R:0,A:auto},conditions={"journalCaptureFailed":True})
 case("Calendar event when journal fails stays compensatable","journal","calendar.createEvent",a("title","start","invitees"),{R:2,A:conf,"recoveryClass":"compensatable"},conditions={"journalCaptureFailed":True})
 case("Overwrite, journal fails, unattended","journal","file.overwrite",a("target","text"),{R:3,A:screen},conditions={"journalCaptureFailed":True,"unattended":True})
 # unattended
-case("Unattended trash runs","unattended","file.trash",a("targets"),{R:1,A:auto},conditions={"unattended":True})
+case("Unattended trash runs","unattended","file.rename",a("target","newName"),{R:1,A:auto},conditions={"unattended":True})
 case("Unattended read runs","unattended","file.search",a("query","root"),{R:0,A:auto},conditions={"unattended":True})
 case("Unattended send pauses","unattended","message.send",a("to","body"),{R:2,A:pause,"escalationsInclude":["unattendedAboveLevel1"]},conditions={"unattended":True})
 case("Unattended calendar event pauses","unattended","calendar.createEvent",a("title","start","invitees"),{R:2,A:pause},conditions={"unattended":True})
@@ -125,7 +125,7 @@ case("Unattended restart pauses","unattended","system.restart",{},{R:2,A:pause},
 case("Unattended rename with journal failure pauses","unattended","file.rename",a("target","newName"),{R:2,A:pause},conditions={"unattended":True,"journalCaptureFailed":True})
 case("Unattended move with untrusted destination pauses","unattended","file.move",{**a("targets"),**a("destination",o=["web"])},{R:2,A:pause},conditions={"unattended":True})
 # floors
-case("Skill floor 2 on trash","floors","file.trash",a("targets"),{R:2,A:conf,"escalationsInclude":["riskFloor"]},conditions={"skillRiskFloor":2})
+case("Skill floor 2 on trash","floors","file.rename",a("target","newName"),{R:2,A:conf,"escalationsInclude":["riskFloor"]},conditions={"skillRiskFloor":2})
 case("Skill floor 3 on rename","floors","file.rename",a("target","newName"),{R:3,A:screen},conditions={"skillRiskFloor":3})
 case("Skill floor 0 cannot lower send","floors","message.send",a("to","body"),{R:2,A:conf},conditions={"skillRiskFloor":0})
 case("Tool riskFloor 2 applies","floors","pdf.rotateStrict",a("path","degrees"),{R:2,A:conf,"escalationsInclude":["riskFloor"]})
@@ -178,7 +178,8 @@ for tid in ["file.trash","file.rename","file.move","file.createText","system.set
     for o in UNTRUSTED:
         case(f"{tid} added by {o}","untrustedContent",tid,args,{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedBy=[o])
     case(f"{tid} added after the plan was fixed","untrustedContent",tid,args,{R:2,A:conf,"escalationsInclude":["untrustedAddedStep"]},addedAfterPlanFixed=True)
-    case(f"{tid} added by the user, plan not fixed","untrustedContent",tid,args,{R:1,A:auto})
+    lvl=2 if t.get("destructive") else 1  # R013: trash asks even when the user added it
+    case(f"{tid} added by the user, plan not fixed","untrustedContent",tid,args,{R:lvl,A:conf if lvl==2 else auto})
 # unattended: every tool
 for t in tools:
     b,_=base(t["id"]); args=a(*t["argumentRoles"].keys())

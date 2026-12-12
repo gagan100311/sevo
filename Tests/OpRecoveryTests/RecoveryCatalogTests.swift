@@ -51,7 +51,12 @@ final class RecoveryCatalogTests: XCTestCase {
         let exec = StepExecutor(taskId: id, tools: tools, confirmations: ConfirmationManager(), journal: env.journal,
                                 receipts: ReceiptChain(sink: env.store))
         _ = try await exec.propose(stepId: "s1", tool: tool, arguments: args.mapValues { .literal($0) })
-        guard case .completed(let receipt, _) = try await exec.execute("s1") else {
+        var result = try await exec.execute("s1")
+        if case .needsConfirmation(let record, _, _) = result {  // Move to Trash asks first (R013)
+            _ = try await exec.confirmations.approve(record.confirmationId, by: .click)
+            result = try await exec.execute("s1", confirmationId: record.confirmationId)
+        }
+        guard case .completed(let receipt, _) = result else {
             XCTFail("step did not complete"); throw RecoveryError.notRun("test")
         }
         try await env.store.updateStatus(taskId: id, to: .succeeded, at: Date().timeIntervalSince1970)

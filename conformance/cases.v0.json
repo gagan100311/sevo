@@ -57,8 +57,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically",
+    "riskLevel": 2,
+    "action": "previewAndConfirm",
     "recoveryClass": "restorable"
    }
   },
@@ -860,9 +860,15 @@
    "id": "C038",
    "title": "Step added by user and system",
    "category": "untrustedContent",
-   "tool": "file.trash",
+   "tool": "file.rename",
    "arguments": {
-    "targets": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
      "value": "x",
      "origins": [
       "user"
@@ -941,8 +947,8 @@
     }
    },
    "expect": {
-    "riskLevel": 2,
-    "action": "previewAndConfirm",
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
     "recoveryClass": "irreversible"
    },
    "conditions": {
@@ -1095,9 +1101,15 @@
    "id": "C047",
    "title": "Unattended trash runs",
    "category": "unattended",
-   "tool": "file.trash",
+   "tool": "file.rename",
    "arguments": {
-    "targets": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
      "value": "x",
      "origins": [
       "user"
@@ -1275,9 +1287,15 @@
    "id": "C054",
    "title": "Skill floor 2 on trash",
    "category": "floors",
-   "tool": "file.trash",
+   "tool": "file.rename",
    "arguments": {
-    "targets": {
+    "target": {
+     "value": "x",
+     "origins": [
+      "user"
+     ]
+    },
+    "newName": {
      "value": "x",
      "origins": [
       "user"
@@ -5538,8 +5556,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    }
   },
   {
@@ -6722,8 +6740,11 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "pauseForApproval",
+    "escalationsInclude": [
+     "unattendedAboveLevel1"
+    ]
    },
    "conditions": {
     "unattended": true
@@ -7119,8 +7140,8 @@
     }
    },
    "expect": {
-    "riskLevel": 2,
-    "action": "previewAndConfirm",
+    "riskLevel": 3,
+    "action": "confirmOnScreen",
     "recoveryClass": "irreversible",
     "escalationsInclude": [
      "journalUnavailable"
@@ -7355,8 +7376,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    },
    "conditions": {
     "skillRiskFloor": 0
@@ -7376,8 +7397,8 @@
     }
    },
    "expect": {
-    "riskLevel": 1,
-    "action": "runAutomatically"
+    "riskLevel": 2,
+    "action": "previewAndConfirm"
    },
    "conditions": {
     "skillRiskFloor": 1
@@ -7398,10 +7419,7 @@
    },
    "expect": {
     "riskLevel": 2,
-    "action": "previewAndConfirm",
-    "escalationsInclude": [
-     "riskFloor"
-    ]
+    "action": "previewAndConfirm"
    },
    "conditions": {
     "skillRiskFloor": 2
