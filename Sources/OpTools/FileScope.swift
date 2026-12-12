@@ -13,6 +13,8 @@ public enum FileToolError: Error, Equatable, Sendable, CustomStringConvertible {
     case invalidName(String)
     case notAFolder(String)
     case emptyTargets
+    /// A home folder such as Documents that is neither the task folder nor indexed.
+    case userFolderNotAvailable(String)
 
     public var description: String {
         switch self {
@@ -23,6 +25,8 @@ public enum FileToolError: Error, Equatable, Sendable, CustomStringConvertible {
         case .invalidName(let n): return "\"\(n)\" is not a valid name"
         case .notAFolder(let p): return "\(p) is not a folder"
         case .emptyTargets: return "No files given"
+        case .userFolderNotAvailable(let p):
+            return "Sevo can only see your task folder and the folders in Settings > Knowledge. Add \(p) there, or make it the task folder."
         }
     }
 }

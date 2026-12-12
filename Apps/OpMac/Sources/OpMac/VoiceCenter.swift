@@ -175,7 +175,14 @@ final class VoiceCenter: ObservableObject {
             do { try capture.start() } catch { send(.micUnavailable) }
         case .notDetermined:
             send(.captureRefused(VoiceWording.allowMic))
-            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+            // The macOS prompt takes focus; keep the panel up so the hint and mic stay there.
+            panel.holdOpen = true
+            AVCaptureDevice.requestAccess(for: .audio) { _ in
+                Task { @MainActor in
+                    QuickPanelController.shared.holdOpen = false
+                    QuickPanelController.shared.refocus()
+                }
+            }
         default:
             send(.micUnavailable)
         }
