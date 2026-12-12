@@ -1,4 +1,4 @@
-# Photo tools: design (proposed 2026-12-12, awaiting owner approval)
+# Photo tools: design (approved by the owner on 2026-12-12; build right after the alpha, HEIC Mac-only at first)
 
 The owner asked for photo editing. Today Sevo has none: no image tool in `skills/builtin`, `evals/tools.planned.v0.json` or `Sources`, and PRD v2.4 only mentions images as screenshots for Context Lens (M10). libjpeg-turbo and zlib are already vendored, for qpdf.
 
@@ -40,7 +40,7 @@ New module `OpImaging` in the portable core, so Mac and Windows share code, test
 ## When: right after the alpha (recommended)
 The alpha is the priority, and this adds three vendored libraries, a module, a skill and an eval category: about 2 to 3 weeks of thread work and ~3 h of the owner's time (review this doc, the code PRs, one Mac and one Windows check). Proposed as the first post-alpha milestone, or folded into the alpha only if the owner wants it there.
 
-## Decisions for the owner
+## Decisions (all approved 2026-12-12)
 1. Approve the tool list and the "new file by default, confirm to replace" rule.
 2. Approve the shared engine (libjpeg-turbo, libspng, libwebp, stb_image_resize2).
 3. HEIC Mac-only at first: yes or no.
