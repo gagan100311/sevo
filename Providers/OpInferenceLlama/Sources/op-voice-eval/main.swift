@@ -41,6 +41,10 @@ if CommandLine.arguments.dropFirst().first == "record" {
     exit(0)
 }
 
+/// Progress on stderr (unbuffered), so a crash in CI shows how far the run got. Windows CI has
+/// crashed at random just after start since PR 59 ("failed to allocate" a garbage size).
+func stage(_ line: String) { FileHandle.standardError.write(Data("op-voice-eval: \(line)\n".utf8)) }
+
 let engineName = option("--engine") ?? "whisper"
 guard let clipsPath = option("--clips"), let audioPath = option("--audio"),
       engineName == "apple" || option("--model") != nil,
@@ -55,7 +59,9 @@ let skillFiles = try FileManager.default.contentsOfDirectory(at: URL(fileURLWith
     .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
 let manifests = try skillFiles.map { try JSONDecoder().decode(SkillManifest.self, from: Data(contentsOf: $0)) }
 let today = CivilDate(iso: set.referenceDate) ?? .today()
+stage("\(set.clips.count) clips, \(manifests.count) skill files")
 let path = DeterministicPath(manifests: manifests, today: today)
+stage("no-model routes ready")
 let vad = option("--vad").map { URL(fileURLWithPath: $0) }
 let engine: any SpeechToText
 var systemInfo = ""
@@ -132,10 +138,12 @@ func transcribe(_ clip: AudioClip) async -> (String?, Int?, String?) {
     }
 }
 
+stage("engine \(engine.name)")
 let audioFolder = URL(fileURLWithPath: audioPath)
 var rows: [Row] = []
 var warmed = false
 for clip in set.clips {
+    stage(clip.id)
     var audio: AudioClip
     if clip.silence == true {
         audio = VoiceEval.silence(seconds: 3)
