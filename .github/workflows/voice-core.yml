@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch sources and model
         run: python3 -I spikes/voice-ggml/fetch.py "$RUNNER_TEMP/work"
       - name: Build ggml and libllama from llama.cpp b13024
@@ -73,7 +73,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch sources and model
         run: python3 -I spikes/voice-ggml/fetch.py "$RUNNER_TEMP/work"
       - name: Fetch llama.xcframework b13024 (SHA-256 pinned, same as Providers/OpInferenceLlama)
@@ -107,9 +107,9 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Cached llama.cpp Windows build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/llama
           key: llama-win-x64-${{ hashFiles('scripts/fetch_llama_windows.py') }}
@@ -160,7 +160,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch the test model, VAD model and sample clip
         run: python3 -I spikes/voice-ggml/fetch.py "$RUNNER_TEMP/work"
       - name: Build op-speech-smoke
@@ -195,7 +195,7 @@ jobs:
           cat "$W/results/voice-eval-macos-speechanalyzer.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the eval report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: voice-eval-macos
           path: ${{ runner.temp }}/work/results
@@ -205,7 +205,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: sevo  # SwiftPM path dependencies use the folder name
       - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
@@ -213,7 +213,7 @@ jobs:
           branch: swift-6.2.4-release
           tag: 6.2.4-RELEASE
       - name: Cached llama.cpp Windows build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: sevo/vendor/llama
           key: llama-win-x64-${{ hashFiles('sevo/scripts/fetch_llama_windows.py') }}
@@ -275,7 +275,7 @@ jobs:
           exit $code
       - name: Keep the eval report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: voice-eval-windows
           path: ${{ runner.temp }}\work\results
