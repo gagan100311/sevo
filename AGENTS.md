@@ -20,6 +20,7 @@ Rules for any coding agent (Codex, Claude) or contributor changing this reposito
 - Add unit tests; add conformance cases (`contracts/examples`, later `conformance/`) and eval tasks for new capabilities.
 - Contract change: update the schema, its examples (valid and `invalid-*`), and the Swift mirror together. Breaking changes bump the contract version.
 - Report: files changed, build and test results, eval deltas, security and licence issues.
+- On a machine other sessions also use (a shared Mac checkout), work in your own worktree: `scripts/worktree.sh <branch>` makes `../worktrees/<branch>/sevo` (the folder must be named `sevo`: the Mac packages depend on the root package by that name) with its own build folders and a link to the shared models. Never switch the branch of a checkout you didn't create; another session may be building or running an eval in it.
 - New dependencies (SwiftPM, binary, NuGet, vendored code, models, fonts or other assets) need a licence compatible with MPL 2.0 and an entry in `third_party/components.json`; then run `python3 -I scripts/third_party.py .` to regenerate `THIRD_PARTY_NOTICES.md`. CI fails otherwise. Don't copy code from elsewhere without recording it the same way.
 
 ## Commands
