@@ -250,11 +250,32 @@ public actor RecoveryCatalog {
     /// Applies retention from settings: removes expired copies, marks their receipts as no
     /// longer restorable, and empties expired items from Sevo's own Trash folder. Run at launch,
     /// after each task and once a day.
+    /// `history: false` leaves tasks and receipts alone (used while a data folder is being opened,
+    /// when an import of older tasks may have just run).
     @discardableResult
-    public func applyRetention() async throws -> RetentionReport {
+    public func applyRetention(history: Bool = true) async throws -> RetentionReport {
         let settings = try await RetentionSettings.load(from: store)
         let removed = try await journal.prune(maxAge: settings.maxAge, maxTotalBytes: settings.maxBytes)
-        return try await finish(removed)
+        var report = try await finish(removed)
+        // History (tasks and receipts) is kept a year, separately from the copies (decision 2).
+        guard history else { return report }
+        let cutoff = now().addingTimeInterval(-Double(SQLiteStore.defaultHistoryRetentionDays) * 86_400)
+        report.receiptsRemoved = try await store.pruneHistory(olderThan: cutoff.timeIntervalSince1970)
+        return report
+    }
+
+    /// "Clear history": every task and receipt, and every restore copy (nothing could reach them
+    /// any more). The next receipt starts a new chain. The app confirms on screen first (Level 3).
+    @discardableResult
+    public func clearHistory() async throws -> RetentionReport {
+        let report = try await forgetAll()
+        try await store.clearHistory(at: now())
+        return report
+    }
+
+    /// Checks the stored receipt chain from its start or its checkpoint.
+    public func verifyHistory() async throws -> ReceiptChain.Verification {
+        ReceiptChain.verify(try await store.receipts(), from: try await store.receiptCheckpoint())
     }
 
     /// "Forget copies for this task": frees its journal space; it can no longer be restored.
@@ -305,5 +326,7 @@ public struct RetentionReport: Sendable, Hashable {
     public var freedBytes: Int64 = 0
     public var receiptsMarked = 0
     public var trashItemsEmptied = 0
+    /// Receipts removed by history retention (older than a year).
+    public var receiptsRemoved = 0
     public init() {}
 }

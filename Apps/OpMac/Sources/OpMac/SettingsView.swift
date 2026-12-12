@@ -43,6 +43,7 @@ struct SettingsView: View {
             VoiceSection(voice: VoiceCenter.shared, center: network)
             TaskFolderSection(tasks: TaskCenter.shared)
             KnowledgeSection(center: KnowledgeCenter.shared)
+            RecoverySection()
             Section("Network") {
                 Toggle("Offline: block every network request", isOn: Binding(get: { network.offline }, set: { network.setOffline($0) }))
                 LabeledContent("Activity log", value: "Every request is logged on this Mac for 30 days")

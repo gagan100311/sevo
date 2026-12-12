@@ -27,6 +27,8 @@ internal sealed class TaskWindow : Window
     internal VoiceController? Voice { get; set; }
 
     public event Action? Changed;
+    /// "See in Recovery", or Undo found files changed since: open Recovery at this task.
+    public event Action<string>? OpenRecovery;
 
     /// A task is planning or waiting for an answer.
     public bool IsBusy { get; private set; }
@@ -247,6 +249,14 @@ internal sealed class TaskWindow : Window
         _timer.Start();
     }
 
+    /// After a restore from Recovery: re-read the task, if it is the one shown.
+    public void Refresh(string taskId)
+    {
+        if (_taskId != taskId) return;
+        var reply = CoreBridge.TaskState(taskId);
+        if (reply.Ok) Render(reply["task"]);
+    }
+
     // MARK: Result card
 
     private UIElement ResultCard(JsonElement task, JsonElement outcome, bool undone)
@@ -284,14 +294,17 @@ internal sealed class TaskWindow : Window
         }
         if (outcome.Str("deterministic") is not null) body.Children.Add(Ui.Caption("Done on this PC without the model."));
         if (task.Str("undoText") is { } undoText) body.Children.Add(Ui.Text(undoText));
+        var buttons = Ui.Row();
+        buttons.HorizontalAlignment = HorizontalAlignment.Right;
+        if (task.Str("id") is { } id) buttons.Children.Add(Ui.Button("See in Recovery", () => OpenRecovery?.Invoke(id)));
         if (outcome.Bool("canUndo") && !undone)
         {
             var undoing = task.Bool("undoing");
             var undo = Ui.Button(undoing ? "Undoing…" : "Undo", Undo);
             undo.IsEnabled = !undoing;
-            undo.HorizontalAlignment = HorizontalAlignment.Right;
-            body.Children.Add(undo);
+            buttons.Children.Add(undo);
         }
+        body.Children.Add(buttons);
         return Ui.Card(body);
     }
 
@@ -299,7 +312,12 @@ internal sealed class TaskWindow : Window
     {
         if (_taskId is null) return;
         var reply = CoreBridge.TaskUndo(_taskId);
-        if (reply.Ok) Render(reply["task"]);
+        if (reply.Ok)
+        {
+            Render(reply["task"]);
+            // A file changed since the task: the user chooses per file in Recovery.
+            if (reply["task"].Bool("needsRecovery")) OpenRecovery?.Invoke(_taskId);
+        }
         else _column.Children.Insert(Math.Min(2, _column.Children.Count), Ui.Text(reply.Error ?? "Could not undo.", color: Ui.Red));
         Changed?.Invoke();
     }

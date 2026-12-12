@@ -34,6 +34,7 @@ let package = Package(
                 .product(name: "OpSafety", package: "sevo"),
                 .product(name: "OpStorage", package: "sevo"),
                 .product(name: "OpJournal", package: "sevo"),
+                .product(name: "OpRecovery", package: "sevo"),
                 .product(name: "OpTools", package: "sevo"),
                 .product(name: "OpDocuments", package: "sevo"),
                 .product(name: "OpSkills", package: "sevo"),

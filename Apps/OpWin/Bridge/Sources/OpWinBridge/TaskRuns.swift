@@ -98,6 +98,8 @@ struct RunState: Encodable, Sendable {
     var outcome: Outcome?
     var undoText: String?
     var undoing: Bool
+    /// Undo found files changed since: the shell should open Recovery for this task (0.9.0).
+    var needsRecovery = false
 }
 
 enum TaskRunError: Error, CustomStringConvertible {
@@ -223,7 +225,7 @@ final class TaskRuns: @unchecked Sendable {
             throw TaskRunError.noFolder(folder)
         }
         if isBusy { throw TaskRunError.busy }
-        let journal = try journalInstance(environment.journalFolder.path)
+        let journal = try sharedJournal(environment.journalFolder.path)
         let id = UUID().uuidString.lowercased()
         let run = TaskRun(state: RunState(id: id, request: request, folder: folder, phase: .planning,
                                           card: nil, outcome: nil, undoText: nil, undoing: false))
@@ -239,6 +241,9 @@ final class TaskRuns: @unchecked Sendable {
             let failed = outcome.error != nil || outcome.steps.contains { if case .failed = $0.status { return true }; return false }
             try? await store.updateStatus(taskId: id, to: failed ? .failed : .succeeded, at: Date().timeIntervalSince1970)
             run.update { $0.outcome = TaskRun.view(outcome); $0.card = nil; $0.phase = .done }
+            if let catalog = try? RecoveryHost.shared.catalog(store: store, environment: environment) {
+                _ = try? await catalog.applyRetention()
+            }
         }
         return run.state
     }
@@ -294,6 +299,17 @@ final class TaskRuns: @unchecked Sendable {
         return run.state
     }
 
+    /// After a restore from Recovery: the task window shows what happened.
+    func noteRestored(taskId: String, text: String) {
+        guard let run = lock.withLock({ runs[taskId] }) else { return }
+        run.update {
+            $0.undoText = text
+            $0.phase = .undone
+            $0.undoing = false
+            $0.needsRecovery = false
+        }
+    }
+
     static func undoText(_ report: RestoreReport) -> String {
         let put = report.restored.count
         var text = put == 0 ? "Nothing needed putting back." : "Put back \(put) change\(put == 1 ? "" : "s")."
@@ -304,7 +320,8 @@ final class TaskRuns: @unchecked Sendable {
         return text
     }
 
-    private func journalInstance(_ root: String) throws -> Journal {
+    /// The one journal for the data folder; tasks write to it and Recovery restores from it.
+    func sharedJournal(_ root: String) throws -> Journal {
         try lock.withLock {
             if let journal, journalRoot == root { return journal }
             let j = try Journal(root: root)
