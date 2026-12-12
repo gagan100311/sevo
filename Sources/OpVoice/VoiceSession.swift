@@ -47,8 +47,10 @@ public struct VoiceSession: Sendable, Equatable {
         case shortcutUp(atMs: Int)
         case micClicked(atMs: Int)
         case escape
-        /// A clock tick while capturing, for the hold threshold and the clip cap.
+        /// A clock tick while capturing, for the hold threshold, the clip cap and end of speech.
         case tick(atMs: Int)
+        /// The microphone's peak level (0...1) for a chunk of audio just captured.
+        case level(Float)
         case micUnavailable
         /// Listening can't start for another reason (no speech model yet, permission being asked);
         /// the line says what to do.
@@ -80,11 +82,22 @@ public struct VoiceSession: Sendable, Equatable {
     }
 
     public static let holdThresholdMs = 300
+    /// Click to talk has no release, so it ends by itself: this long after the last speech...
+    public static let endOfSpeechMs = 1_500
+    /// ...or this long after the click when nothing was said ("I didn't hear anything").
+    public static let noSpeechMs = 8_000
+    /// A chunk peaking at or above this counts as speech (room noise peaks well below it).
+    public static let speechLevel: Float = 0.08
     public static let maxClipMs = 30_000
     /// Shorter transcripts are treated as noise ("I didn't catch that").
     public static let minRequestCharacters = 2
 
-    public private(set) var state: State = .idle
+    public private(set) var state: State = .idle {
+        didSet { if case .listening = state {} else { lastSpeechMs = nil } }
+    }
+    /// The latest tick time, and the tick time at which speech was last heard while listening.
+    var lastTickMs = 0
+    var lastSpeechMs: Int?
     /// Where a tap returns to (a running request stays running).
     var beforePress: State = .idle
     public private(set) var pendingConfirmation: VoiceConfirmation?
@@ -105,6 +118,7 @@ public struct VoiceSession: Sendable, Equatable {
     }
 
     public mutating func handle(_ event: Event) -> [Effect] {
+        if case .tick(let t) = event { lastTickMs = t }
         switch (event, state) {
         // Barge-in: the shortcut or the mic stops speech at once; holding goes on to listen.
         case (.shortcutDown(let t), .speaking):
@@ -149,6 +163,16 @@ public struct VoiceSession: Sendable, Equatable {
              (.micClicked, .listening(_, byClick: true)):
             state = .transcribing
             return [.stopCapture(send: true)]
+        // Click to talk: stop once the speaker has paused, or give up if nothing was said.
+        case (.level(let peak), .listening(let start, byClick: true)):
+            if peak >= Self.speechLevel { lastSpeechMs = max(lastTickMs, start) }
+            return []
+        case (.tick(let t), .listening(_, byClick: true)) where lastSpeechMs.map { t - $0 >= Self.endOfSpeechMs } ?? false:
+            state = .transcribing
+            return [.stopCapture(send: true)]
+        case (.tick(let t), .listening(let start, byClick: true)) where lastSpeechMs == nil && t - start >= Self.noSpeechMs:
+            state = .idle
+            return [.stopCapture(send: false), .hint(VoiceWording.heardNothing)]
         case (.tick(let t), .listening(let start, _)) where t - start >= Self.maxClipMs:
             state = .transcribing
             return [.stopCapture(send: true)]
@@ -283,11 +307,21 @@ public struct VoiceSession: Sendable, Equatable {
         return words.joined(separator: " ")
     }
 
-    /// A typed request started; replies follow `replyAloud` for typed input.
-    public mutating func typedRequestStarted() {
+    /// A typed request started; replies follow `replyAloud` for typed input. Typing wins over a
+    /// microphone that is still open (the panel opened listening, then the user typed instead):
+    /// the returned effects close it and drop what it heard.
+    @discardableResult
+    public mutating func typedRequestStarted() -> [Effect] {
+        var effects: [Effect] = []
+        switch state {
+        case .pressed, .listening: effects = [.stopCapture(send: false)]
+        case .speaking: effects = [.stopSpeaking]
+        default: break
+        }
         lastRequestWasSpoken = false
         pendingConfirmation = nil
         state = .working
+        return effects
     }
 
     /// A fixed line as a hint, also spoken if the request was spoken and speech is allowed.

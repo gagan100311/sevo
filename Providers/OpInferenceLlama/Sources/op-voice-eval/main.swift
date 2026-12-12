@@ -41,6 +41,16 @@ if CommandLine.arguments.dropFirst().first == "record" {
     exit(0)
 }
 
+/// Progress on stderr (unbuffered), so a crash in CI shows how far the run got. Windows CI has
+/// crashed at random just after start since PR 59 ("failed to allocate" a garbage size).
+func stage(_ line: String) { FileHandle.standardError.write(Data("op-voice-eval: \(line)\n".utf8)) }
+
+/// The first of the given files that doesn't exist (nil entries are skipped).
+func firstMissingFile(_ paths: [String?]) -> String? {
+    for case let file? in paths where !FileManager.default.fileExists(atPath: file) { return file }
+    return nil
+}
+
 let engineName = option("--engine") ?? "whisper"
 guard let clipsPath = option("--clips"), let audioPath = option("--audio"),
       engineName == "apple" || option("--model") != nil,
@@ -55,7 +65,9 @@ let skillFiles = try FileManager.default.contentsOfDirectory(at: URL(fileURLWith
     .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
 let manifests = try skillFiles.map { try JSONDecoder().decode(SkillManifest.self, from: Data(contentsOf: $0)) }
 let today = CivilDate(iso: set.referenceDate) ?? .today()
+stage("\(set.clips.count) clips, \(manifests.count) skill files")
 let path = DeterministicPath(manifests: manifests, today: today)
+stage("no-model routes ready")
 let vad = option("--vad").map { URL(fileURLWithPath: $0) }
 let engine: any SpeechToText
 var systemInfo = ""
@@ -70,8 +82,10 @@ case "apple":
     #endif
 default:
     let modelPath = option("--model")!
-    for path in [modelPath] + (option("--vad").map { [$0] } ?? []) where !FileManager.default.fileExists(atPath: path) {
-        FileHandle.standardError.write(Data("No file at \(path). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
+    // In a function, not inline: the inline check (a `for ... where` over an array literal in
+    // async top-level code) crashed at random on Windows CI with a garbage-size allocation.
+    if let missing = firstMissingFile([modelPath, option("--vad")]) {
+        FileHandle.standardError.write(Data("No file at \(missing). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
         exit(2)
     }
     engine = WhisperSpeechToText(modelPath: URL(fileURLWithPath: modelPath), vadModelPath: vad,
@@ -130,10 +144,12 @@ func transcribe(_ clip: AudioClip) async -> (String?, Int?, String?) {
     }
 }
 
+stage("engine \(engine.name)")
 let audioFolder = URL(fileURLWithPath: audioPath)
 var rows: [Row] = []
 var warmed = false
 for clip in set.clips {
+    stage(clip.id)
     var audio: AudioClip
     if clip.silence == true {
         audio = VoiceEval.silence(seconds: 3)

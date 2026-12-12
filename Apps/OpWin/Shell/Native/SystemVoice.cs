@@ -17,6 +17,9 @@ internal sealed class SystemVoice : IDisposable
 
     public SystemVoice()
     {
+        // A little quicker than the system's normal rate (Gagan, 2026-12-12). The voice itself is
+        // the one picked in Windows Settings.
+        _synthesizer.Options.SpeakingRate = 1.1;
         _player.MediaEnded += (_, _) => Finished?.Invoke();
         _player.MediaFailed += (_, _) => Finished?.Invoke();
     }

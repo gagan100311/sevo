@@ -16,6 +16,8 @@ final class VoiceCenter: ObservableObject {
     static let shared = VoiceCenter()
     static let replyAloudKey = "voiceReplyAloud"
     static let speechModelKey = "voiceSpeechModel"
+    static let speakerKey = "voiceSpeaker"
+    static let speedKey = "voiceSpeed"
 
     @Published var replyAloud: ReplyAloud = .whenSpoken {
         didSet { session.replyAloud = replyAloud; save(Self.replyAloudKey, replyAloud.rawValue) }
@@ -26,6 +28,14 @@ final class VoiceCenter: ObservableObject {
             save(Self.speechModelKey, speechModelId)
             if oldValue != speechModelId, let stt { Task { await stt.unload() }; self.stt = nil }
         }
+    }
+    /// The system voice that reads replies ("" = the best installed English voice, see SystemVoice).
+    @Published var speakerId: String = "" {
+        didSet { speaker.voiceId = speakerId; save(Self.speakerKey, speakerId) }
+    }
+    /// Reading speed, as a multiple of the system's normal rate.
+    @Published var speed: Double = SystemVoice.defaultSpeed {
+        didSet { speaker.speed = speed; save(Self.speedKey, String(speed)) }
     }
     @Published private(set) var listening = false
     @Published private(set) var lastDecodeMs: Int?
@@ -43,11 +53,16 @@ final class VoiceCenter: ObservableObject {
 
     func start() {
         speaker.onFinish = { [weak self] in self?.send(.speechFinished) }
-        capture.onLevel = { [weak self] level in self?.panel.setVoiceLevel(level) }
+        capture.onLevel = { [weak self] level in
+            self?.panel.setVoiceLevel(level)
+            self?.send(.level(level))  // click to talk ends by itself after a pause
+        }
         guard let store = AppModel.shared.store else { return }
         Task {
             if let raw = try? await store.setting(Self.replyAloudKey), let value = ReplyAloud(rawValue: raw) { replyAloud = value }
             if let id = try? await store.setting(Self.speechModelKey), !id.isEmpty { speechModelId = id }
+            if let id = try? await store.setting(Self.speakerKey) { speakerId = id }
+            if let raw = try? await store.setting(Self.speedKey), let value = Double(raw) { speed = value }
             if speechModelId.isEmpty, let id = NetworkCenter.shared.catalogue?.defaultSpeechModel?.id { speechModelId = id }
         }
     }
@@ -62,6 +77,9 @@ final class VoiceCenter: ObservableObject {
     }
 
     func shortcutUp() { send(.shortcutUp(atMs: nowMs)) }
+
+    /// Settings > Voice: reads a sample line with the chosen voice and speed.
+    func preview() { speaker.speak("Done. I merged 3 PDFs into combined.pdf in Documents.") }
 
     func micClicked() {
         send(.micClicked(atMs: nowMs))
@@ -79,7 +97,11 @@ final class VoiceCenter: ObservableObject {
         }
     }
 
-    func typedRequestStarted() { session.typedRequestStarted() }
+    func typedRequestStarted() {
+        for effect in session.typedRequestStarted() { perform(effect) }
+        listening = false
+        stopTicker()
+    }
 
     func cardShown(_ card: ConfirmationCard) {
         let first = card.record.consequences.first.map { " \($0)" } ?? ""
@@ -239,6 +261,9 @@ final class MicCapture: @unchecked Sendable {
     enum CaptureError: Error { case noInput }
 
     func start() throws {
+        // A second start while running would install a second tap, which AVAudioEngine refuses
+        // with an exception: drop the old capture first.
+        if running { _ = stop() }
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw CaptureError.noInput }
@@ -273,10 +298,43 @@ final class MicCapture: @unchecked Sendable {
 }
 
 /// The system voice (AVSpeechSynthesizer). Runs on the device; no voice files ship with Sevo.
+/// Unless the user picks one in Settings, it reads with the best English voice installed:
+/// Premium, then Enhanced, then the basic ones, a female voice first (Gagan's choice, 2026-12-12),
+/// then one for the user's own region. Premium and Enhanced voices are free downloads in System
+/// Settings > Accessibility > Spoken Content > System voice > Manage Voices.
 @MainActor
 final class SystemVoice: NSObject, AVSpeechSynthesizerDelegate {
+    static let defaultSpeed = 1.1
     private let synthesizer = AVSpeechSynthesizer()
     var onFinish: (() -> Void)?
+    /// An AVSpeechSynthesisVoice identifier, or "" for the automatic choice.
+    var voiceId = ""
+    var speed = SystemVoice.defaultSpeed
+
+    /// The English voices installed on this Mac, best first.
+    static func englishVoices() -> [AVSpeechSynthesisVoice] {
+        let region = Locale.current.region?.identifier ?? ""
+        func score(_ v: AVSpeechSynthesisVoice) -> Int {
+            let quality = switch v.quality { case .premium: 300; case .enhanced: 200; default: 100 }
+            // Novelty voices (Bells, Bubbles, Zarvox and the like) sound like effects, not a reader.
+            let novelty = v.voiceTraits.contains(.isNoveltyVoice) ? -1_000 : 0
+            return quality + novelty + (v.gender == .female ? 20 : 0) + (v.language.hasSuffix("-" + region) ? 5 : 0)
+                + (v.language == "en-US" || v.language == "en-GB" ? 1 : 0)
+        }
+        return AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("en") && !$0.voiceTraits.contains(.isPersonalVoice) }
+            .sorted { (score($0), $1.name) > (score($1), $0.name) }
+    }
+
+    static func label(_ v: AVSpeechSynthesisVoice) -> String {
+        let quality = switch v.quality { case .premium: " (Premium)"; case .enhanced: " (Enhanced)"; default: "" }
+        return "\(v.name)\(quality), \(v.language)"
+    }
+
+    private func chosenVoice() -> AVSpeechSynthesisVoice? {
+        if !voiceId.isEmpty, let v = AVSpeechSynthesisVoice(identifier: voiceId) { return v }
+        return Self.englishVoices().first
+    }
 
     override init() {
         super.init()
@@ -286,7 +344,8 @@ final class SystemVoice: NSObject, AVSpeechSynthesizerDelegate {
     func speak(_ text: String) {
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: Locale.current.language.languageCode.map { "\($0.identifier)" } ?? "en")
+        utterance.voice = chosenVoice() ?? AVSpeechSynthesisVoice(language: "en")
+        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * Float(speed))
         synthesizer.speak(utterance)
     }
 
@@ -335,6 +394,20 @@ struct VoiceSection: View {
                     }
                 }
             }
+            Picker("Reading voice", selection: $voice.speakerId) {
+                Text("Automatic (best installed)").tag("")
+                ForEach(SystemVoice.englishVoices(), id: \.identifier) { v in
+                    Text(SystemVoice.label(v)).tag(v.identifier)
+                }
+            }
+            HStack {
+                Text("Reading speed")
+                Slider(value: $voice.speed, in: 0.8...1.5, step: 0.05)
+                Text(String(format: "%.2f×", voice.speed)).monospacedDigit().foregroundStyle(.secondary)
+                Button("Preview") { voice.preview() }
+            }
+            Text("More natural voices are free in System Settings > Accessibility > Spoken Content > System voice > Manage Voices. Pick one marked Premium or Enhanced.")
+                .font(.caption).foregroundStyle(.secondary)
             LabeledContent("Privacy", value: "Speech is turned into text on this Mac. Audio is never saved or sent.")
             LabeledContent("Confirmations", value: "A spoken yes works only for steps you can undo. Others need a click.")
             if let ms = voice.lastDecodeMs { LabeledContent("Last transcription", value: "\(ms) ms") }
