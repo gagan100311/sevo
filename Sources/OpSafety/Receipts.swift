@@ -34,11 +34,13 @@ public actor ReceiptChain {
         case broken(sequence: Int, reason: String)
     }
 
-    /// Checks a full chain, in sequence order, from the first receipt.
-    public static func verify(_ receipts: [ActionReceipt]) -> Verification {
-        var previousHash = ActionReceipt.genesisHash
+    /// Checks a full chain, in sequence order, from the first receipt, or from a checkpoint left by
+    /// history retention (the first kept receipt must follow it and link to its hash).
+    public static func verify(_ receipts: [ActionReceipt], from checkpoint: ReceiptCheckpoint? = nil) -> Verification {
+        var previousHash = checkpoint?.hash ?? ActionReceipt.genesisHash
+        let first = (checkpoint?.sequence ?? -1) + 1
         for (index, receipt) in receipts.sorted(by: { $0.sequence < $1.sequence }).enumerated() {
-            if receipt.sequence != index { return .broken(sequence: receipt.sequence, reason: "gap before this receipt") }
+            if receipt.sequence != first + index { return .broken(sequence: receipt.sequence, reason: "gap before this receipt") }
             if receipt.prevHash != previousHash { return .broken(sequence: receipt.sequence, reason: "prevHash does not match") }
             guard let computed = try? receipt.computeHash(), computed == receipt.hash else {
                 return .broken(sequence: receipt.sequence, reason: "content does not match its hash")

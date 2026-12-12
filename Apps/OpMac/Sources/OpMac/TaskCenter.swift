@@ -41,7 +41,6 @@ final class TaskCenter: ObservableObject {
 
     private var continuation: CheckedContinuation<ConfirmationAnswer, Never>?
     private var session: TaskSession?
-    private var journal: Journal?
     private var window: NSWindow?
 
     /// The planner can run: a model is installed.
@@ -97,6 +96,7 @@ final class TaskCenter: ObservableObject {
             try? await store.updateStatus(taskId: taskId, to: failed ? .failed : .succeeded, at: Date().timeIntervalSince1970)
             VoiceCenter.shared.finished(answer: failed ? nil : outcome.answer, failed: failed)
             await AppModel.shared.reload()
+            await RecoveryCenter.shared.applyRetention()
             ModelHost.shared.keepAlive()
         }
     }
@@ -163,25 +163,25 @@ final class TaskCenter: ObservableObject {
         }
     }
 
-    func undo(force: Bool = false) {
-        guard let session, current?.outcome?.canUndo == true else { return }
+    /// Undo goes through the Recovery Centre (M7): a restore step with its own receipt. With no
+    /// conflicts it runs straight away; otherwise the Recovery window asks about each file.
+    func undo() {
+        guard let run = current, run.outcome?.canUndo == true else { return }
         current?.undoing = true
         Task {
-            do {
-                let report = try await session.undo(force: force)
-                let put = report.restored.count
-                var text = put == 0 ? "Nothing needed putting back." : "Put back \(put) change\(put == 1 ? "" : "s")."
-                if !report.conflicts.isEmpty {
-                    text += " \(report.conflicts.count) file\(report.conflicts.count == 1 ? " was" : "s were") changed since, so left as they are: "
-                        + report.conflicts.map(\.path).joined(separator: ", ")
-                }
-                current?.undoText = text
-                current?.phase = .undone
-            } catch {
-                current?.undoText = "Couldn't undo: \(error)"
+            if await RecoveryCenter.shared.prepareRestore(taskId: run.id, title: run.request, quick: true) {
+                RecoveryCenter.shared.show(taskId: run.id)
             }
             current?.undoing = false
         }
+    }
+
+    /// Called by the Recovery Centre after a restore of `taskId`.
+    func noteRestored(taskId: String, text: String) {
+        guard current?.id == taskId else { return }
+        current?.undoText = text
+        current?.phase = .undone
+        current?.undoing = false
     }
 
     func showWindow() {
@@ -198,11 +198,7 @@ final class TaskCenter: ObservableObject {
     }
 
     private func journalInstance() throws -> Journal {
-        if let journal { return journal }
-        let root = AppModel.storeURL.deletingLastPathComponent().appendingPathComponent("Journal", isDirectory: true)
-        let j = try Journal(root: root.path)
-        journal = j
-        return j
+        try RecoveryCenter.shared.sharedJournal()
     }
 
     /// Built-in skills whose tools are all available here; others are left out.
@@ -351,6 +347,7 @@ struct ResultCardView: View {
                 if outcome.error != nil, run.networkModel != nil, center.hasLocalModel {
                     Button("Run on this Mac instead") { center.run(run.request, local: true) }
                 }
+                Button("See in Recovery") { RecoveryCenter.shared.show(taskId: run.id) }
                 if outcome.canUndo && run.phase != .undone {
                     Button(run.undoing ? "Undoing…" : "Undo") { center.undo() }.disabled(run.undoing)
                 }

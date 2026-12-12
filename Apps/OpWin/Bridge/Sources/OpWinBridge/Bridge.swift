@@ -19,8 +19,10 @@ import OpStorage
 /// 0.7.0: folder knowledge (op_knowledge_*); a task outcome lists its sources.
 /// 0.8.0: the updater asks before each check and logs what WinSparkle did (op_updater_check,
 ///        op_updater_log); settings updaterAutoCheck and updaterLastCheck.
-/// 0.9.0: network model provider (op_endpoint_*); op_task_start takes "local"; task state has networkModel.
-public let bridgeVersion = "0.9.0"
+/// 0.9.0: Recovery Centre (op_recovery_*); op_task_undo restores through it and asks the shell to
+///        open Recovery when a file changed since (`needsRecovery`). `force` is ignored.
+/// 0.10.0: network model provider (op_endpoint_*); op_task_start takes "local"; task state has networkModel.
+public let bridgeVersion = "0.10.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -141,6 +143,7 @@ public enum Bridge {
             let url = folder.appendingPathComponent(storeFileName)
             store = nil  // close any earlier store before opening another
             TaskRuns.shared.reset()
+            RecoveryHost.shared.reset()
             let opened = try SQLiteStore(path: url.path)
             let imported = try LegacyTaskLog.importIfPresent(in: folder, into: opened)
             let version = try blocking { try await opened.schemaVersionOnDisk() }
@@ -152,6 +155,10 @@ public enum Bridge {
             BridgeState.shared.dataFolder = folder
             // Knowledge is optional: if its index can't open, tasks still run without it.
             do { try KnowledgeHost.shared.start(dataFolder: folder) } catch { KnowledgeHost.shared.stop() }
+            // Copy retention runs at launch: expired copies go, receipts are marked, expired items leave
+            // Sevo's Trash. History (a year) is pruned after tasks, not here, so an import of older
+            // tasks on this open is never removed straight away. Best effort: never blocks opening.
+            if let catalog = try? recoveryCatalog(opened) { _ = try? blocking { try await catalog.applyRetention(history: false) } }
             return try Reply.json(Opened(path: url.path, schemaVersion: version, importedTasks: imported))
         }
     }
@@ -282,8 +289,35 @@ public enum Bridge {
         }
     }
 
+    /// Undo through the Recovery Centre (0.6.0): a recovery.restore step with its own receipt. When a
+    /// file changed since the task, nothing is restored here: the state says `needsRecovery`, and the
+    /// shell opens Recovery, where the user chooses per file. `force` is ignored (nothing is
+    /// overwritten silently).
     public static func taskUndo(id: String, force: Bool) -> String {
-        do { return try Reply.ok("task", TaskRuns.shared.undo(id, force: force)) } catch { return Reply.error("\(error)") }
+        BridgeState.shared.run { store in
+            let run = try TaskRuns.shared.run(id)
+            guard run.state.outcome?.canUndo == true, run.state.phase == .done else { throw TaskRunError.cannotUndo }
+            let catalog = try recoveryCatalog(store)
+            let plan = try blocking { await catalog.plan(taskId: id) }
+            if !plan.conflicts.isEmpty || !plan.laterSteps.isEmpty {
+                let n = plan.conflicts.count
+                run.update {
+                    $0.undoText = n > 0
+                        ? "\(n) file\(n == 1 ? " was" : "s were") changed since. Open Recovery to choose what happens to \(n == 1 ? "it" : "them")."
+                        : "A later task changed the same files. Open Recovery to restore them together."
+                    $0.needsRecovery = true
+                }
+                return try Reply.ok("task", run.state)
+            }
+            run.update { $0.undoing = true }
+            let result = try blocking { try await catalog.restore(taskId: id, plan: plan) }
+            run.update {
+                $0.undoText = result.text
+                if result.notRun == nil { $0.phase = .undone }
+                $0.undoing = false
+            }
+            return try Reply.ok("task", run.state)
+        }
     }
 
     // MARK: Models (0.4.0)

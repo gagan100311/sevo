@@ -47,6 +47,7 @@ final class AppModel: ObservableObject {
         }
         if let store {
             NetworkCenter.shared.start(store: store)
+            RecoveryCenter.shared.start(store: store)
             TaskCenter.shared.start(store: store)
             KnowledgeCenter.shared.start()
         }

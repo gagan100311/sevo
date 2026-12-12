@@ -303,6 +303,86 @@ public actor SQLiteStore {
         return changed
     }
 
+    // MARK: History retention (M7)
+
+    public static let receiptCheckpointKey = "receipts.checkpoint"
+    public static let historyClearedKey = "history.clearedAt"
+    /// Receipts and the task list are kept a year by default (M7 decision 2).
+    public static let defaultHistoryRetentionDays = 365
+
+    /// Where the kept receipt chain starts, when older receipts were removed.
+    public func receiptCheckpoint() throws -> ReceiptCheckpoint? {
+        guard let text = try setting(Self.receiptCheckpointKey) else { return nil }
+        return try JSONDecoder().decode(ReceiptCheckpoint.self, from: Data(text.utf8))
+    }
+
+    /// Removes tasks created before `cutoff` and their receipts. Receipts go as a prefix of the
+    /// chain (everything up to the newest receipt of an old task), and the last removed receipt
+    /// becomes the checkpoint, so the rest still verifies. Returns the number of receipts removed.
+    @discardableResult
+    public func pruneHistory(olderThan cutoff: Double) throws -> Int {
+        let db = try handle()
+        let last = try Statement(db, """
+            SELECT r.sequence, r.hash FROM receipts r JOIN tasks t ON t.id = r.task_id
+            WHERE t.created_at < ? ORDER BY r.sequence DESC LIMIT 1;
+            """)
+        last.bind(1, cutoff)
+        var newest: (Int64, String)?
+        if try last.step() { newest = (last.int64(0), last.text(1)) }
+        // Never empty the chain: the next receipt must still link to the one before it. If every
+        // receipt is old, keep the newest and checkpoint at its predecessor.
+        let top = try Statement(db, "SELECT sequence, prev_hash FROM receipts ORDER BY sequence DESC LIMIT 1;")
+        if let n = newest, try top.step(), top.int64(0) == n.0 {
+            newest = n.0 > 0 ? (n.0 - 1, top.text(1)) : nil
+        }
+        var removed = 0
+        try Self.exec(db, "BEGIN;")
+        do {
+            if let (sequence, hash) = newest {
+                let checkpoint = ReceiptCheckpoint(sequence: Int(sequence), hash: hash)
+                let count = try Statement(db, "SELECT COUNT(*) FROM receipts WHERE sequence <= ?;")
+                count.bind(1, sequence)
+                if try count.step() { removed = Int(count.int64(0)) }
+                let delete = try Statement(db, "DELETE FROM receipts WHERE sequence <= ?;")
+                delete.bind(1, sequence)
+                _ = try delete.step()
+                let save = try Statement(db, "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value;")
+                save.bind(1, Self.receiptCheckpointKey)
+                save.bind(2, try CanonicalJSON.string(checkpoint))
+                _ = try save.step()
+            }
+            let tasks = try Statement(db, "DELETE FROM tasks WHERE created_at < ? AND id NOT IN (SELECT task_id FROM receipts);")
+            tasks.bind(1, cutoff)
+            _ = try tasks.step()
+            try Self.exec(db, "COMMIT;")
+        } catch {
+            try? Self.exec(db, "ROLLBACK;")
+            throw error
+        }
+        return removed
+    }
+
+    /// "Clear history": removes every receipt and task. The next receipt starts a new chain from
+    /// the genesis hash; the time of the clear is recorded so the gap is explained, not hidden.
+    public func clearHistory(at time: Date = Date()) throws {
+        let db = try handle()
+        try Self.exec(db, "BEGIN;")
+        do {
+            try Self.exec(db, "DELETE FROM receipts; DELETE FROM tasks;")
+            let drop = try Statement(db, "DELETE FROM settings WHERE key = ?;")
+            drop.bind(1, Self.receiptCheckpointKey)
+            _ = try drop.step()
+            let save = try Statement(db, "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value;")
+            save.bind(1, Self.historyClearedKey)
+            save.bind(2, Timestamp.string(time))
+            _ = try save.step()
+            try Self.exec(db, "COMMIT;")
+        } catch {
+            try? Self.exec(db, "ROLLBACK;")
+            throw error
+        }
+    }
+
     private static func decodeReceipt(_ json: String) throws -> ActionReceipt {
         try JSONDecoder().decode(ActionReceipt.self, from: Data(json.utf8))
     }
