@@ -43,7 +43,7 @@ calls into `PlanStep`s, asks `OpSafety.RiskEngine` for a decision on each, and s
 Nothing executes: plans are scored, not run.
 
 On a Mac that other sessions also use, run from your own worktree (`scripts/worktree.sh <branch>`, which
-makes `../sevo-<branch>` so `../models` still resolves). A shared checkout can switch branches mid-build
+makes `../worktrees/<branch>/sevo`, keeps the folder name `sevo` that Tools/OpEval needs, and links `../models`). A shared checkout can switch branches mid-build
 and the eval then quietly tests another branch's code (eval v9, first attempt).
 
 ```sh
