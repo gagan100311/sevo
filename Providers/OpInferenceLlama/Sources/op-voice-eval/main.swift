@@ -45,6 +45,12 @@ if CommandLine.arguments.dropFirst().first == "record" {
 /// crashed at random just after start since PR 59 ("failed to allocate" a garbage size).
 func stage(_ line: String) { FileHandle.standardError.write(Data("op-voice-eval: \(line)\n".utf8)) }
 
+/// The first of the given files that doesn't exist (nil entries are skipped).
+func firstMissingFile(_ paths: [String?]) -> String? {
+    for case let file? in paths where !FileManager.default.fileExists(atPath: file) { return file }
+    return nil
+}
+
 let engineName = option("--engine") ?? "whisper"
 guard let clipsPath = option("--clips"), let audioPath = option("--audio"),
       engineName == "apple" || option("--model") != nil,
@@ -76,10 +82,10 @@ case "apple":
     #endif
 default:
     let modelPath = option("--model")!
-    // `file`, not `path`: the global `path` (the no-model route) must not be shadowed here. The
-    // shadowing version crashed at random on Windows CI with a garbage allocation (PR 59 to 63).
-    for file in [modelPath] + (option("--vad").map { [$0] } ?? []) where !FileManager.default.fileExists(atPath: file) {
-        FileHandle.standardError.write(Data("No file at \(file). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
+    // In a function, not inline: the inline check (a `for ... where` over an array literal in
+    // async top-level code) crashed at random on Windows CI with a garbage-size allocation.
+    if let missing = firstMissingFile([modelPath, option("--vad")]) {
+        FileHandle.standardError.write(Data("No file at \(missing). Download it first: scripts/voice_clips.py model catalogue/models.v0.json <id> <folder>\n".utf8))
         exit(2)
     }
     engine = WhisperSpeechToText(modelPath: URL(fileURLWithPath: modelPath), vadModelPath: vad,
