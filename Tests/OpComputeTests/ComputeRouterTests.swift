@@ -39,6 +39,12 @@ final class ComputeRouterTests: XCTestCase {
         XCTAssertTrue(a?.text.contains("20,758.36") ?? false, a?.text ?? "")
     }
 
+    func testMonthlyPaymentWithoutTheWordLoan() {
+        let a = router.answer("monthly payment on 500000 at 9% for 5 years")
+        XCTAssertEqual(a?.kind, .loan)
+        XCTAssertEqual(a?.value ?? 0, 10379.18, accuracy: 0.01)
+    }
+
     func testMilesToKm() { assertValue("convert 5 miles to km", 8.04672) }
 
     func testDaysAfter() { assertDate("what date is 45 days after 6 December 2026?", "2027-01-20") }

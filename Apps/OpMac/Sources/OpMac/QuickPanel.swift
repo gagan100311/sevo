@@ -724,8 +724,17 @@ final class AnswerView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func set(result value: String, detail line: String) {
+        // "2 + 2 = 4": the small line shows the sum, the big one the result. A sentence
+        // ("13 days from ... to ...") is shown once, at reading size, wrapped.
+        let sentence = value == line
+        detail.isHidden = sentence
+        detail.stringValue = sentence ? "" : line
         result.stringValue = value
-        detail.stringValue = line
+        result.font = sentence ? .systemFont(ofSize: 20, weight: .medium) : .systemFont(ofSize: 40, weight: .semibold)
+        result.maximumNumberOfLines = sentence ? 4 : 1
+        result.lineBreakMode = sentence ? .byWordWrapping : .byTruncatingTail
+        result.cell?.wraps = sentence
+        result.preferredMaxLayoutWidth = sentence ? max(bounds.width, 480) : 0
         setAccessibilityLabel(line)
     }
 }

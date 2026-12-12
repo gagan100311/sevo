@@ -14,7 +14,14 @@ public struct KnowledgeSearchTool: ExecutableTool {
     public static let excerptHits = 3
     public static let excerptLength = 1_000
 
-    public init(index: KnowledgeIndex) { self.index = index }
+    /// More folders whose folder names are searched (the task folder, Documents, Downloads,
+    /// Desktop); their files are not indexed and their text is not searched.
+    let folderNameRoots: [String]
+
+    public init(index: KnowledgeIndex, folderNameRoots: [String] = []) {
+        self.index = index
+        self.folderNameRoots = folderNameRoots.map { KnowledgePaths.normalize($0) }
+    }
 
     public var definition: ToolDefinition {
         var d = ToolDefinition(
@@ -59,7 +66,10 @@ public struct KnowledgeSearchTool: ExecutableTool {
         // the folder names under the indexed folders, so an empty folder is found too.
         let roots: [String]
         if case .string(let folder)? = args["folder"], !folder.isEmpty { roots = [KnowledgePaths.normalize(folder)] }
-        else { roots = try index.folders().filter { $0.state == .active }.map(\.path) }
+        else {
+            let indexed = try index.folders().filter { $0.state == .active }.map(\.path)
+            roots = indexed + folderNameRoots.filter { r in !indexed.contains { r == $0 || KnowledgePaths.isInside(r, $0) } }
+        }
         for path in FolderNames.find(query, under: roots) {
             results.append(.object(["n": .number(Double(results.count + 1)), "path": .string(path), "match": .string("folder")]))
             sources.append(ObjectRef(kind: "folder", id: path, path: path, label: (path as NSString).lastPathComponent))
@@ -106,7 +116,11 @@ enum FolderNames {
         let fm = FileManager.default
         var queue = roots
         var visited = 0
-        var hits: [String] = []
+        // A root can itself be the folder asked for ("where is Dummy?" with Dummy the task folder).
+        var hits: [String] = roots.filter { r in
+            let name = (r as NSString).lastPathComponent.lowercased()
+            return words.contains { name.contains($0) }
+        }
         while !queue.isEmpty, visited < maxFolders, hits.count < maxHits {
             let current = queue.removeFirst()
             visited += 1
