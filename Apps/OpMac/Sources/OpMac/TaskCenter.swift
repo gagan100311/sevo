@@ -34,6 +34,10 @@ final class TaskCenter: ObservableObject {
         var undoing = false
         /// The network model's label when it planned this task ("qwen3-32b on NAS").
         var networkModel: String?
+        /// Started from the Quick Panel: a plain answer (reads only, nothing asked) shows there.
+        var inPanel = false
+        var readOnlyTools: Set<String> = []
+        var asked = false
     }
 
     @Published private(set) var current: Run?
@@ -76,13 +80,16 @@ final class TaskCenter: ObservableObject {
     /// Plans and runs `request` in the task folder; shows the task window.
     /// `local` skips the network model (the result card's "Run on this Mac instead"). There is no
     /// silent fallback: an unreachable network model stops the task and offers this instead.
-    func run(_ request: String, inputMode: String = "text", local: Bool = false) {
+    /// `inPanel`: the Quick Panel shows "Thinking…" and, when the task only read and answered,
+    /// the answer with its sources; otherwise (a change, a card, an error) the task window opens.
+    func run(_ request: String, inputMode: String = "text", local: Bool = false, inPanel: Bool = false) {
         guard !isBusy, let store = AppModel.shared.store else { showWindow(); return }
         let taskId = UUID().uuidString.lowercased()
         let folder = self.folder
         current = Run(id: taskId, request: request, folder: folder, phase: ModelHost.shared.isLoaded ? .planning : .loadingModel)
+        current?.inPanel = inPanel
         if !local, let e = ModelEndpointCenter.shared.endpointInUse { current?.networkModel = "\(e.model) on \(e.name)" }
-        showWindow()
+        if !inPanel { showWindow() }
         Task {
             let now = Date().timeIntervalSince1970
             // Receipts reference tasks(id): the row must exist before any step runs.
@@ -95,10 +102,27 @@ final class TaskCenter: ObservableObject {
             let failed = outcome.error != nil || outcome.steps.contains { if case .failed = $0.status { return true }; return false }
             try? await store.updateStatus(taskId: taskId, to: failed ? .failed : .succeeded, at: Date().timeIntervalSince1970)
             VoiceCenter.shared.finished(answer: failed ? nil : outcome.answer, failed: failed)
+            if let run = current, run.id == taskId, run.inPanel {
+                if let answer = Self.panelAnswer(outcome, run: run), QuickPanelController.shared.isShowingTask {
+                    QuickPanelController.shared.showTaskAnswer(answer, sources: KnowledgeCitations.sources(
+                        steps: outcome.steps.filter { $0.status == .ran }.map { ($0.tool, $0.output) }, answer: answer), folder: folder)
+                } else {
+                    QuickPanelController.shared.taskMovedToWindow()
+                    showWindow()
+                }
+            }
             await AppModel.shared.reload()
             await RecoveryCenter.shared.applyRetention()
             ModelHost.shared.keepAlive()
         }
+    }
+
+    /// The answer to show in the Quick Panel: the task answered, nothing failed or was asked,
+    /// and every step only read.
+    static func panelAnswer(_ outcome: TaskOutcome, run: Run) -> String? {
+        guard !run.asked, outcome.error == nil, let answer = outcome.answer, !answer.isEmpty,
+              outcome.steps.allSatisfy({ $0.status == .ran && run.readOnlyTools.contains($0.tool) }) else { return nil }
+        return answer
     }
 
     private func plan(_ request: String, taskId: String, folder: URL, store: SQLiteStore, local: Bool) async -> TaskOutcome {
@@ -120,6 +144,7 @@ final class TaskCenter: ObservableObject {
                 tools += web.tools
                 confirmations = web.confirmations  // the gate's disclosure check reads these
             }
+            current?.readOnlyTools = Set(tools.map(\.definition).filter { $0.effect == .read }.map(\.id))
             let skills = Self.loadSkills(for: tools.map(\.definition))
             let files = await Task.detached { Self.listing(folder) }.value
             let session = TaskSession(taskId: taskId, tools: tools, journal: try journalInstance(),
@@ -135,6 +160,8 @@ final class TaskCenter: ObservableObject {
 
     /// Shows the card and waits for Confirm or Cancel.
     func ask(_ card: ConfirmationCard) async -> ConfirmationAnswer {
+        current?.asked = true
+        if current?.inPanel == true { QuickPanelController.shared.taskMovedToWindow() }
         current?.card = card
         current?.phase = .confirming
         showWindow()

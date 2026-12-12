@@ -244,8 +244,15 @@ struct KnowledgeSection: View {
         if case .scanning(let path) = activity, path == f.path { return "Indexing… \(f.fileCount) files so far" }
         if f.state == .paused { return "Paused · \(f.fileCount) files" }
         guard let last = f.lastScan else { return "Waiting to index" }
-        let when = RelativeDateTimeFormatter().localizedString(for: Date(timeIntervalSince1970: last), relativeTo: Date())
-        return "\(f.fileCount) files · up to date \(when)"
+        return "\(f.fileCount) files · up to date \(Self.since(Date(timeIntervalSince1970: last)))"
+    }
+
+    /// "just now" for the last minute, then "5 minutes ago", "yesterday".
+    static func since(_ date: Date, now: Date = Date()) -> String {
+        if now.timeIntervalSince(date) < 60 { return "just now" }
+        let f = RelativeDateTimeFormatter()
+        f.dateTimeStyle = .named
+        return f.localizedString(for: date, relativeTo: now)
     }
 
     static func activityText(_ a: KnowledgeActivity) -> String {

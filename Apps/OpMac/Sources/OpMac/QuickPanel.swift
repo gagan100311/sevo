@@ -2,6 +2,7 @@ import AppKit
 import QuartzCore
 import SwiftUI
 import OpCompute
+import OpKnowledge
 import OpWeb
 
 /// The Quick Panel: a floating "Search or Ask" pill with a scope list below it.
@@ -59,6 +60,8 @@ final class QuickPanelController {
     }
 
     var isVisible: Bool { panel?.isVisible ?? false }
+    /// Still showing "Thinking…" for a task (not closed, not typed over).
+    var isShowingTask: Bool { isVisible && sourcesView?.isHidden == false }
 
     func prepare(model: AppModel) {
         self.model = model
@@ -332,13 +335,20 @@ final class QuickPanelController {
             hide()
             return
         }
-        // With a model installed, anything the deterministic router can't answer is planned and
-        // run in the task window (M6). The router's answers stay in the panel.
+        // With a model installed, anything the deterministic router can't answer is planned (M6).
+        // A plain answer (the task only read) shows here with its sources; a task that changes
+        // files or needs a confirmation moves to the task window.
         if TaskCenter.shared.canPlan, ComputeRouter(today: .today()).answer(value) == nil {
-            textView?.string = ""
-            scope = nil
-            hide()
-            TaskCenter.shared.run(value, inputMode: inputMode)
+            if TaskCenter.shared.isBusy {
+                textView?.string = ""
+                hide()
+                TaskCenter.shared.run(value, inputMode: inputMode)
+                return
+            }
+            showSources()
+            sourcesView?.showMessage("Thinking\u{2026}", detail: value)
+            hintLabel?.stringValue = "Working on this Mac \u{00B7} Esc to close (a task that changes files opens its own window)"
+            TaskCenter.shared.run(value, inputMode: inputMode, inPanel: true)
             return
         }
         if let answer = model?.submit(value, inputMode: inputMode) {
@@ -402,6 +412,30 @@ final class QuickPanelController {
             VoiceCenter.shared.finished(answer: lookup.results.isEmpty ? "I couldn't find anything on the web for that." : "Here's what I found on the web. The sources are on screen.")
         }
         textView?.selectAll(nil)
+    }
+
+    /// A task's answer from the Quick Panel, with the files it came from.
+    func showTaskAnswer(_ text: String, sources: [KnowledgeCitations.Source], folder: URL) {
+        guard let sourcesView else { return }
+        showSources()
+        let files = sources.map { s in
+            (label: s.label, url: s.path.hasPrefix("/") ? URL(fileURLWithPath: s.path) : folder.appendingPathComponent(s.path))
+        }
+        sourcesView.show(answer: text, files: files)
+        hintLabel?.stringValue = files.isEmpty
+            ? "Answered on this Mac \u{00B7} Return or Esc to close \u{00B7} keep typing for a new request"
+            : "From your files \u{00B7} click a source to show it in Finder \u{00B7} Return or Esc to close"
+        textView?.selectAll(nil)
+        NSAccessibility.post(element: sourcesView, notification: .announcementRequested,
+                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
+    /// The task needs its window (a change, a confirmation, an error): the panel steps aside.
+    func taskMovedToWindow() {
+        guard isVisible, let sourcesView, !sourcesView.isHidden else { return }
+        textView?.string = ""
+        scope = nil
+        hide()
     }
 
     private func showSources() {
@@ -683,6 +717,8 @@ final class SourcesView: NSView {
     private let snippet = NSTextField(wrappingLabelWithString: "")
     private let links = NSStackView()
     private var urls: [URL] = []
+    /// Files to show in Finder instead of links to open (answers from your files).
+    private var revealsFiles = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -720,6 +756,9 @@ final class SourcesView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func showMessage(_ text: String, detail: String) {
+        revealsFiles = false
+        title.isHidden = false
+        snippet.maximumNumberOfLines = 4
         heading.stringValue = ""
         heading.isHidden = true
         title.stringValue = text
@@ -728,7 +767,39 @@ final class SourcesView: NSView {
         setLinks([])
     }
 
+    /// A task's answer, with the files it came from as "Show in Finder" links.
+    func show(answer: String, files: [(label: String, url: URL)]) {
+        heading.stringValue = files.isEmpty ? "ANSWER" : "FROM YOUR FILES \u{00B7} \(files.count) SOURCE\(files.count == 1 ? "" : "S")"
+        heading.isHidden = false
+        title.stringValue = ""
+        title.isHidden = true
+        snippet.stringValue = answer
+        snippet.isHidden = false
+        snippet.maximumNumberOfLines = 6
+        for view in links.arrangedSubviews { links.removeArrangedSubview(view); view.removeFromSuperview() }
+        urls = []
+        revealsFiles = true
+        for (index, f) in files.enumerated() {
+            urls.append(f.url)
+            let button = NSButton(title: "", target: self, action: #selector(open(_:)))
+            button.isBordered = false
+            button.tag = urls.count - 1
+            let text = NSMutableAttributedString(string: "\(index + 1)  ", attributes: [
+                .foregroundColor: QuickPanelTheme.coral, .font: NSFont.systemFont(ofSize: 13, weight: .semibold)])
+            text.append(NSAttributedString(string: f.label, attributes: [
+                .foregroundColor: QuickPanelTheme.text, .font: NSFont.systemFont(ofSize: 13, weight: .medium)]))
+            button.attributedTitle = text
+            button.toolTip = f.url.path
+            button.setAccessibilityLabel("Source \(index + 1): \(f.label). Show in Finder")
+            links.addArrangedSubview(button)
+        }
+        links.isHidden = urls.isEmpty
+    }
+
     func show(results: [WebResult], provider: String) {
+        revealsFiles = false
+        title.isHidden = false
+        snippet.maximumNumberOfLines = 4
         guard let top = results.first else { return }
         let name = WebLookupCenter.providers.first { $0.id == provider }?.name ?? provider
         heading.stringValue = "FROM \(name.uppercased()) \u{00B7} \(results.count) RESULT\(results.count == 1 ? "" : "S")"
@@ -764,6 +835,10 @@ final class SourcesView: NSView {
 
     @objc private func open(_ sender: NSButton) {
         guard urls.indices.contains(sender.tag) else { return }
-        NSWorkspace.shared.open(urls[sender.tag])
+        if revealsFiles {
+            NSWorkspace.shared.activateFileViewerSelecting([urls[sender.tag]])
+        } else {
+            NSWorkspace.shared.open(urls[sender.tag])
+        }
     }
 }
