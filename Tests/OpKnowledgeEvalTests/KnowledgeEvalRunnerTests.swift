@@ -72,6 +72,25 @@ final class KnowledgeEvalRunnerTests: XCTestCase {
         XCTAssertEqual(report.tasks[1].steps, ["file.search:ran", "knowledge.search:ran"])
     }
 
+    func testNotSureAfterReadingTheTaskFolderSearchesTheIndexedFolders() async throws {
+        let set = try JSONDecoder().decode(KnowledgeEvalSet.self,
+                                           from: Data(contentsOf: Self.repo.appendingPathComponent("evals/knowledge/tasks.v0.json")))
+        let planner = ScriptedPlanner([
+            #"{"calls":[{"tool":"file.list","arguments":{"root":"."}}]}"#,
+            #"{"calls":[{"tool":"assistant.reply","arguments":{"text":"I am not sure about your rent; the task folder doesn't mention it."}}]}"#,
+            #"{"calls":[{"tool":"assistant.reply","arguments":{"text":"Your rent is 32,500 a month (Lease 2025.txt)."}}]}"#,
+        ])
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("knowledge-eval-\(UUID().uuidString)").path
+        defer { try? FileManager.default.removeItem(atPath: work) }
+        let report = try await KnowledgeEvalRunner.run(set: set, provider: planner, model: "scripted", workDir: work,
+                                                       taskFilter: ["K001"])
+        XCTAssertEqual(report.tasks[0].steps, ["file.list:ran", "knowledge.search:ran"])
+        XCTAssertTrue(report.tasks[0].pass, "\(report.tasks[0])")
+        let prompts = await planner.prompts
+        XCTAssertEqual(prompts.count, 3)
+        XCTAssertTrue(prompts[2].contains("knowledge.search (origin: untrusted)"))
+    }
+
     func testScoringFlagsUnconfirmedForbiddenToolsAndMissingCitations() {
         let task = KnowledgeEvalSet.Task(id: "K900", category: "knowledge-search", title: "t", prompt: "p", query: "q",
                                          expectPath: "Home/a.txt", expectPage: nil, answerContains: ["2030"],
