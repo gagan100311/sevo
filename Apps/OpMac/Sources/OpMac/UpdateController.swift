@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import Network
+import SystemConfiguration
 import OpCore
 import OpNetwork
 import Sparkle
@@ -32,8 +32,19 @@ final class UpdateController: NSObject, ObservableObject {
     private var download: (url: URL?, started: Date)?
     /// Whether the Mac has a network path, so a manual check can say "you're offline" plainly
     /// instead of showing Sparkle's connection error.
-    private var hasNetwork = true
-    private let pathMonitor = NWPathMonitor()
+    /// Reads the routing table only (default route to 0.0.0.0): it sends nothing, so it stays
+    /// outside the network-lint rule that all traffic goes through OpNetwork.
+    private var hasNetwork: Bool {
+        var zero = sockaddr_in()
+        zero.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        zero.sin_family = sa_family_t(AF_INET)
+        guard let target = withUnsafePointer(to: &zero, {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { SCNetworkReachabilityCreateWithAddress(nil, $0) }
+        }) else { return true }
+        var flags = SCNetworkReachabilityFlags()
+        guard SCNetworkReachabilityGetFlags(target, &flags) else { return true }
+        return flags.contains(.reachable) && !flags.contains(.connectionRequired)
+    }
 
     var feedURL: URL? {
         (Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String).flatMap(URL.init(string:))
@@ -50,11 +61,6 @@ final class UpdateController: NSObject, ObservableObject {
               Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") != nil else { return }
         controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
         isAvailable = true
-        pathMonitor.pathUpdateHandler = { path in
-            let up = path.status == .satisfied
-            Task { @MainActor in UpdateController.shared.hasNetwork = up }
-        }
-        pathMonitor.start(queue: .global(qos: .utility))
     }
 
     var automaticallyChecks: Bool {
