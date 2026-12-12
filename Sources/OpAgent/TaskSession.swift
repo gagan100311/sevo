@@ -244,6 +244,17 @@ public actor TaskSession {
                 // name against the files that were read or found (grounding g2).
                 context += planned.calls.map { JSONText.compact($0.arguments) }
                 if let answer = planned.answer {
+                    // Read the task folder and still doesn't know: look in the indexed folders once
+                    // and give the model their excerpts before settling on "not sure".
+                    if turn < Self.maxModelTurns, fresh.isEmpty, Self.admitsNotKnowing(answer), toolIds.contains("knowledge.search"),
+                       !earlierCalls.contains(where: { $0.tool == "knowledge.search" }) {
+                        let search = PlannedCalls.Call(tool: "knowledge.search", arguments: .object(["query": .string(request)]))
+                        let found = await runCalls([search], startingAt: outcome.steps.count + 1, confirm: confirm)
+                        outcome.steps += found
+                        earlierCalls.append(search)
+                        reads = found.filter { $0.status == .ran }
+                        if !reads.isEmpty { continue }
+                    }
                     outcome.answer = AnswerGrounding.guardedCited(answer, context: context, files: fileTexts).answer
                     break
                 }

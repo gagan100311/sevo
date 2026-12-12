@@ -34,16 +34,43 @@ struct FileToolSupport {
     /// A relative name missing from the task folder is looked up in the indexed folders, in order
     /// (planners often write "Inbox" for an indexed folder's Inbox).
     func existingForReading(_ path: String) throws -> String {
-        let full = try scope.resolveForReading(path)
-        if fs.exists(full) { return full }
         let slashed = FileScope.slashed(path)
+        // "~/Documents": the user's home, readable only where it is indexed.
+        if slashed == "~" || slashed.hasPrefix("~/") {
+            let full = FileScope.slashed(Self.home) + slashed.dropFirst()
+            if let resolved = try? scope.resolveForReading(full), fs.exists(resolved) { return resolved }
+            throw Self.userFolderError(slashed) ?? FileToolError.outsideScope(path)
+        }
+        let full: String
+        do { full = try scope.resolveForReading(path) } catch {
+            throw Self.userFolderError(slashed) ?? error
+        }
+        if fs.exists(full) { return full }
         if !(slashed.hasPrefix("/") || FileScope.hasDrive(slashed)) {
             for readRoot in scope.readRoots {
                 let candidate = readRoot + "/" + slashed
                 if let resolved = try? scope.resolveForReading(candidate), fs.exists(resolved) { return resolved }
             }
+            // "Documents" for an indexed folder named Documents (planners name the folder, not its path).
+            let name = slashed.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
+            if let root = scope.readRoots.first(where: { ($0 as NSString).lastPathComponent.lowercased() == name }) {
+                return FileScope.driveForm(root)
+            }
         }
-        throw FileToolError.notFound(path)
+        throw Self.userFolderError(slashed) ?? FileToolError.notFound(path)
+    }
+
+    static var home: String { FileManager.default.homeDirectoryForCurrentUser.path }
+
+    /// Home folders people ask for by name. A plain "Nothing at Documents" reads as if the folder
+    /// were empty; say where Sevo can look instead.
+    static let userFolders = ["documents", "downloads", "desktop", "pictures", "music", "movies", "videos"]
+
+    static func userFolderError(_ slashed: String) -> FileToolError? {
+        var name = slashed.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if name.hasPrefix("~/") { name.removeFirst(2) }
+        guard !name.contains("/"), userFolders.contains(name.lowercased()) else { return nil }
+        return .userFolderNotAvailable(name.prefix(1).uppercased() + name.dropFirst())
     }
 
     func ref(_ full: String) -> ObjectRef {

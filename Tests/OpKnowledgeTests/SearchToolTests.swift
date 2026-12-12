@@ -118,6 +118,17 @@ final class SearchToolTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: docs + "/lease.txt"))
     }
 
+    func testHomeFoldersByNameReadIndexedOnesAndExplainTheRest() async throws {
+        // "docs" is indexed: its name finds it, as "Documents" would for ~/Documents.
+        let list = try await run(executor(), "s1", "file.list", ["root": lit("docs")])
+        guard case .completed(_, let r) = list else { return XCTFail("\(list)") }
+        XCTAssertTrue(text(r.output).contains("lease.txt"), text(r.output))
+        // Documents is neither the task folder nor indexed: say where Sevo can look.
+        let docsList = try await run(executor(), "s2", "file.list", ["root": lit("Documents")])
+        XCTAssertTrue("\(docsList)".contains("Settings > Knowledge"), "\(docsList)")
+        XCTAssertFalse("\(docsList)".contains("Nothing at"), "\(docsList)")
+    }
+
     func testReadScopeRefusesOtherFoldersAndEscapes() throws {
         try dir.write("private/secret.txt", "s")
         let scope = FileScope(root: work, readRoots: [docs])
