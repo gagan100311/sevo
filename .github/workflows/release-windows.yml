@@ -28,6 +28,7 @@ on:
       - "Apps/OpWin/scripts/sign.ps1"
       - "scripts/make_appcast_windows.py"
       - "scripts/fetch_winsparkle.py"
+      - "scripts/fetch_bundled_model.py"
       - "Apps/OpWin/Shell/Assets/**"
       # build.ps1 alone is covered by the Windows shell workflow.
       - ".github/workflows/release-windows.yml"
@@ -132,7 +133,15 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: Apps/OpWin/out/package-x64/app
 
-      - name: Build the installer
+      # The model the full installer ships (BundledModel in release.psd1, ~1.9 GB from Hugging
+      # Face, SHA-256 checked by fetch_bundled_model.py), cached so each run downloads it once.
+      - name: Cached bundled model
+        uses: actions/cache@v4
+        with:
+          path: vendor/models
+          key: bundled-model-${{ hashFiles('catalogue/models.v0.json', 'Apps/OpWin/Packaging/release.psd1') }}
+
+      - name: Build the installers (Setup with the model, Update without)
         shell: pwsh
         env:
           OP_SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
@@ -169,7 +178,8 @@ jobs:
       - name: Install, self-test from the installed copy, uninstall
         shell: pwsh
         run: |
-          $setup = Get-ChildItem Apps/OpWin/out/release/*.exe | Select-Object -First 1
+          $setup = Get-ChildItem Apps/OpWin/out/release/*-Setup-*.exe | Select-Object -First 1
+          if (-not $setup) { throw "no full installer (*-Setup-*.exe) was built" }
           $sig = Get-AuthenticodeSignature $setup.FullName
           "Installer signature: $($sig.Status) $($sig.SignerCertificate.Subject)"
           $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
@@ -180,6 +190,15 @@ jobs:
           foreach ($f in "OpWin.exe", "OpWinBridge.dll", "AppIcon.ico", "TERMS.txt", "LICENSE", "THIRD_PARTY_NOTICES.md") {
             if (-not (Test-Path (Join-Path $appDir $f))) { throw "$f missing from $appDir" }
           }
+          # The bundled model, byte for byte as the catalogue pins it.
+          $catalogue = Get-Content Apps/OpWin/out/package-x64/app/models.v0.json -Raw | ConvertFrom-Json
+          $bundled = $catalogue.models | Where-Object id -eq $config.BundledModel
+          foreach ($file in $bundled.files) {
+            $path = Join-Path $appDir "Models\$($bundled.id)\$($file.path)"
+            if (-not (Test-Path $path)) { throw "bundled model file $($file.path) missing from $appDir\Models" }
+            if ((Get-FileHash $path -Algorithm SHA256).Hash.ToLower() -ne $file.sha256) { throw "bundled model file $($file.path) differs from the catalogue" }
+          }
+          "Bundled model installed: $($bundled.name)"
           $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$($config.AppId)}_is1"
           if (-not (Test-Path $uninstallKey)) { throw "no per-user uninstall entry at $uninstallKey" }
           "Installed apps entry: $((Get-ItemProperty $uninstallKey).DisplayName) $((Get-ItemProperty $uninstallKey).DisplayVersion)"
@@ -196,6 +215,8 @@ jobs:
           $t = Start-Process (Join-Path $appDir "OpWin.exe") -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru -NoNewWindow
           Get-Content $report
           if ($t.ExitCode -ne 0) { throw "installed self-test failed with exit code $($t.ExitCode)" }
+          $selftest = Get-Content $report -Raw | ConvertFrom-Json
+          if ($selftest.activeModel -ne $config.BundledModel) { throw "the installed app does not use the bundled model (active: $($selftest.activeModel))" }
 
           # The installed build is trimmed, so also start the real UI: open the Quick Panel
           # a few times and check it wrote its timings (proves XAML survived trimming).
@@ -211,6 +232,7 @@ jobs:
           # The uninstaller finishes by deleting itself from a temporary copy; give it a moment.
           for ($i = 0; $i -lt 20 -and (Test-Path (Join-Path $appDir "OpWin.exe")); $i++) { Start-Sleep -Milliseconds 500 }
           if (Test-Path (Join-Path $appDir "OpWin.exe")) { throw "OpWin.exe still present after uninstall" }
+          if (Test-Path (Join-Path $appDir "Models")) { throw "the bundled model is still present after uninstall" }
           if (Test-Path $uninstallKey) { throw "uninstall entry still present" }
           "Uninstalled cleanly; user data folder %LOCALAPPDATA%\Sevo is kept: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Sevo'))"
 
@@ -226,7 +248,8 @@ jobs:
           $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
           $previous = Join-Path $env:RUNNER_TEMP "appcast-previous.xml"
           try { Invoke-WebRequest $config.FeedUrl -OutFile $previous } catch { "No published feed yet: starting a new one" }
-          $setup = Get-ChildItem Apps/OpWin/out/release/*.exe | Select-Object -First 1
+          # The feed points at the update installer (no model): updates stay small and keep the model.
+          $setup = Get-ChildItem Apps/OpWin/out/release/*-Update-*.exe | Select-Object -First 1
           python -I scripts/make_appcast_windows.py --installer $setup.FullName --version $env:OP_VERSION `
             --tag $env:GITHUB_REF_NAME --previous $previous --out Apps/OpWin/out/release/appcast-windows.xml
           if ($LASTEXITCODE -ne 0) { throw "writing the update feed failed" }

@@ -49,6 +49,33 @@ final class ModelHostTests: XCTestCase {
         XCTAssertEqual(try parse(Bridge.models())["active"] as? String, "qwen3.5-4b-q4km")
     }
 
+    func testBundledModelIsInstalledAndADownloadedCopyWins() throws {
+        let smol = try XCTUnwrap(ModelHost.shared.catalogue?.models.first { $0.id == "smollm3-3b-q4km" })
+        let file = try XCTUnwrap(smol.files.first?.path)
+        let bundled = data + "-app/Models"
+        defer { try? FileManager.default.removeItem(atPath: data + "-app") }
+        try FileManager.default.createDirectory(atPath: bundled + "/" + smol.id, withIntermediateDirectories: true)
+        try Data().write(to: URL(fileURLWithPath: bundled + "/" + smol.id + "/" + file))
+        let reply = try parse(Bridge.configure(json: #"{"catalogue":"\#(repo.path)/catalogue/models.v0.json","bundledModels":"\#(bundled)"}"#))
+        XCTAssertEqual(reply["ok"] as? Bool, true, "\(reply)")
+        defer { ModelHost.shared.bundledFolder = nil }
+
+        var list = try parse(Bridge.models())
+        var entry = try XCTUnwrap((list["models"] as? [[String: Any]])?.first { $0["id"] as? String == smol.id })
+        XCTAssertEqual(entry["installed"] as? Bool, true)
+        XCTAssertEqual(entry["bundled"] as? Bool, true)
+        XCTAssertEqual(list["active"] as? String, smol.id)
+        XCTAssertEqual(ModelHost.shared.folder(of: smol, data: URL(fileURLWithPath: data))?.path,
+                       URL(fileURLWithPath: bundled + "/" + smol.id, isDirectory: true).path)
+
+        let own = data + "/Models/" + smol.id
+        try FileManager.default.createDirectory(atPath: own, withIntermediateDirectories: true)
+        try Data().write(to: URL(fileURLWithPath: own + "/" + file))
+        list = try parse(Bridge.models())
+        entry = try XCTUnwrap((list["models"] as? [[String: Any]])?.first { $0["id"] as? String == smol.id })
+        XCTAssertEqual(entry["bundled"] as? Bool, false)
+    }
+
     func testWithoutARuntimeTheCheckSaysSo() throws {
         let reply = try parse(Bridge.runtimeCheck())
         let runtime = try XCTUnwrap(reply["runtime"] as? [String: Any])

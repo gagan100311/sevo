@@ -333,6 +333,7 @@ extension Bridge {
                            source: "huggingface.co/\(m.repo) at \(m.revision.prefix(12))", bytes: m.totalBytes,
                            isDefault: m.id == catalogue?.defaultSpeechModel?.id,
                            installed: root.map { ModelCatalogue.isInstalled(m, in: $0) } ?? false,
+                           bundled: false,
                            download: NetworkHost.shared.downloadStates[m.id])
             }
             let vad = catalogue?.voiceActivityModel

@@ -64,12 +64,34 @@ if $release; then
   spctl --assess --type execute --verbose=2 "$app" || fail "Gatekeeper rejects the app"
   ok "notarised app accepted by Gatekeeper"
   version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
-  dmg="build/${OP_APP_NAME}-${version}.dmg"
-  if [[ -f "$dmg" ]]; then
-    codesign --verify --strict "$dmg" || fail "DMG signature"
-    xcrun stapler validate "$dmg" || fail "DMG has no stapled ticket"
-    spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg" || fail "Gatekeeper rejects the DMG"
-    ok "DMG signed, notarised, accepted"
-  fi
+  for dmg in "build/${OP_APP_NAME}-${version}.dmg" "build/${OP_APP_NAME}-${version}-update.dmg"; do
+    if [[ -f "$dmg" ]]; then
+      codesign --verify --strict "$dmg" || fail "DMG signature ($dmg)"
+      xcrun stapler validate "$dmg" || fail "DMG has no stapled ticket ($dmg)"
+      spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg" || fail "Gatekeeper rejects $dmg"
+      ok "$dmg signed, notarised, accepted"
+    fi
+  done
+fi
+# The full DMG: the app inside carries the bundled model and a valid signature over it.
+version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
+full="build/${OP_APP_NAME}-${version}.dmg"
+if [[ -f "$full" && -n "${OP_BUNDLED_MODEL:-}" ]]; then
+  mnt="$(mktemp -d)"
+  hdiutil attach "$full" -readonly -nobrowse -noautoopen -mountpoint "$mnt" >/dev/null || fail "cannot open $full"
+  inner="$mnt/${OP_APP_NAME}.app"
+  status=0
+  python3 -I - "$inner/Contents/Resources/Models/$OP_BUNDLED_MODEL" "$OP_BUNDLED_MODEL" ../../catalogue/models.v0.json <<'PY' || status=1
+import json, os, sys
+folder, model_id, catalogue = sys.argv[1:]
+model = next(m for m in json.load(open(catalogue))["models"] if m["id"] == model_id)
+bad = [f["path"] for f in model["files"] if os.path.getsize(os.path.join(folder, f["path"])) != f["size"]] if os.path.isdir(folder) else ["(folder)"]
+sys.exit(f"bundled model files missing or wrong size: {bad}" if bad else 0)
+PY
+  codesign --verify --deep --strict "$inner" || status=2
+  if $release && (( status == 0 )); then spctl --assess --type execute "$inner" || status=3; fi
+  hdiutil detach "$mnt" -quiet || true
+  (( status == 0 )) || fail "full DMG: bundled model or the app's signature (step $status)"
+  ok "full DMG carries $OP_BUNDLED_MODEL and its app is signed over it"
 fi
 echo "verify: all checks passed"

@@ -36,6 +36,7 @@ Do not edit it by hand.
 | [llamafile sgemm (in ggml)](https://github.com/Mozilla-Ocho/llamafile) | see llama.cpp b13024 | MIT |
 | [stb_image (in llama.cpp mtmd)](https://github.com/nothings/stb) | see llama.cpp b13024 | MIT |
 | [miniaudio (in llama.cpp mtmd)](https://github.com/mackron/miniaudio) | see llama.cpp b13024 | MIT-0 |
+| [SmolLM3-3B (Hugging Face)](https://huggingface.co/HuggingFaceTB/SmolLM3-3B) | MLX 4-bit (mlx-community) and GGUF Q4_K_M (ggml-org), revisions pinned in catalogue/models.v0.json | Apache-2.0 |
 | [qpdf](https://qpdf.sourceforge.io) | 12.4.3 | Apache-2.0 |
 | [libjpeg-turbo](https://libjpeg-turbo.org) | 3.2.1 | IJG |
 | [zlib](https://zlib.net) | 1.3.2 | Zlib |
@@ -58,6 +59,7 @@ Do not edit it by hand.
 | [.NET runtime (Microsoft.NETCore.App)](https://github.com/dotnet/runtime) | 10.0 (from the .NET 10 SDK on the build machine) | MIT |
 | [C#/WinRT runtime (WinRT.Runtime.dll)](https://github.com/microsoft/CsWinRT) | from the .NET 10 Windows SDK targeting pack | MIT |
 | [Windows SDK projection for .NET (Microsoft.Windows.SDK.NET.dll)](https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref) | from the .NET 10 Windows SDK targeting pack | LicenseRef-Microsoft-WindowsSDK |
+| [SmolLM3-3B (Hugging Face)](https://huggingface.co/HuggingFaceTB/SmolLM3-3B) | MLX 4-bit (mlx-community) and GGUF Q4_K_M (ggml-org), revisions pinned in catalogue/models.v0.json | Apache-2.0 |
 | [qpdf](https://qpdf.sourceforge.io) | 12.4.3 | Apache-2.0 |
 | [libjpeg-turbo](https://libjpeg-turbo.org) | 3.2.1 | IJG |
 | [zlib](https://zlib.net) | 1.3.2 | Zlib |

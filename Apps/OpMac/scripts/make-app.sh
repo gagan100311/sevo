@@ -13,7 +13,8 @@
 #                     runtimes load with library validation, without a Developer ID)
 #
 # Built with xcodebuild, not `swift build`: only xcodebuild compiles MLX's Metal shaders
-# (mlx-swift_Cmlx.bundle/default.metallib). Models are not bundled; the app downloads them.
+# (mlx-swift_Cmlx.bundle/default.metallib). The app itself has no model: make-dmg.sh adds the
+# bundled one (OP_BUNDLED_MODEL) to the full DMG only.
 # Settings that do not change per build live in Packaging/release.env.
 set -euo pipefail
 cd "$(dirname "$0")/.."

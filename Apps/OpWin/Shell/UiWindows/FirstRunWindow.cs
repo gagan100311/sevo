@@ -14,7 +14,8 @@ internal sealed class FirstRunWindow : Window
     private readonly ModelsPanel _models;
     private readonly StackPanel _buttons = new() { Orientation = Orientation.Horizontal, Spacing = 10 };
 
-    /// First run is for people without the default model who have not finished or skipped it.
+    /// First run is for people without the default model who have not finished or skipped it
+    /// (also with the bundled model: it still welcomes them and offers the default as an upgrade).
     public static bool ShouldShow()
     {
         var completed = CoreBridge.SettingGet(CompletedKey) is { Ok: true } r && r.Root.Str("value") == "true";
@@ -34,8 +35,15 @@ internal sealed class FirstRunWindow : Window
 
         _models = new ModelsPanel(this, defaultOnly: true);
         _models.Changed += UpdateButtons;
-        _column.Children.Add(Step(1, "Download the model", Ui.Caption("Sevo uses it to plan tasks and answer questions. It runs on this PC " +
-            "and is downloaded once from Hugging Face. A graphics card helps but isn't needed."), _models.View));
+        // The full installer ships a smaller model (SmolLM3-3B), so Sevo works straight away;
+        // the default model is then an optional upgrade.
+        if (_models.AnyInstalled && !_models.DefaultInstalled)
+            _column.Children.Add(Step(1, "Your model is ready", Ui.Caption("Sevo came with a model that plans tasks and answers questions " +
+                "on this PC, with nothing to download. For better results you can download the larger default model now or later in Settings. " +
+                "A graphics card helps but isn't needed."), _models.View));
+        else
+            _column.Children.Add(Step(1, "Download the model", Ui.Caption("Sevo uses it to plan tasks and answer questions. It runs on this PC " +
+                "and is downloaded once from Hugging Face. A graphics card helps but isn't needed."), _models.View));
         _column.Children.Add(Step(2, "Open the Quick Panel",
             Ui.Text($"Press {Native.TrayHost.ShortcutLabel} anywhere, type what you need, then press Enter."),
             Ui.Caption("Calculations, dates and unit conversions work now, without the model. Sevo lives in the notification area.")));
@@ -54,7 +62,7 @@ internal sealed class FirstRunWindow : Window
     private void UpdateButtons()
     {
         _buttons.Children.Clear();
-        if (_models.DefaultInstalled) _buttons.Children.Add(Ui.Button("Done", Finish, accent: true));
+        if (_models.AnyInstalled) _buttons.Children.Add(Ui.Button("Done", Finish, accent: true));
         else _buttons.Children.Add(Ui.Button("Skip for Now", Finish));
     }
 

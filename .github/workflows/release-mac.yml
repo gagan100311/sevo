@@ -26,6 +26,7 @@ on:
       - "Apps/OpMac/scripts/make-dmg.sh"
       - "Apps/OpMac/scripts/notarize.sh"
       - "Apps/OpMac/scripts/make-appcast.sh"
+      - "scripts/fetch_bundled_model.py"
       - ".github/workflows/release-mac.yml"
 
 permissions:
@@ -116,7 +117,15 @@ jobs:
             echo "APPLE_NOTARY_KEY_PATH=$RUNNER_TEMP/notary-key.p8"
           } >> "$GITHUB_ENV"
 
-      - name: Build, sign, notarise, DMG, verify
+      # The model the full DMG ships (OP_BUNDLED_MODEL in release.env, ~1.75 GB from Hugging Face,
+      # SHA-256 checked by fetch_bundled_model.py), cached so each run downloads it once.
+      - name: Cached bundled model
+        uses: actions/cache@v4
+        with:
+          path: vendor/models
+          key: bundled-model-mac-${{ hashFiles('catalogue/models.v0.json', 'Apps/OpMac/Packaging/release.env') }}
+
+      - name: Build, sign, notarise, DMGs (full with the model, update without), verify
         env:
           APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
           APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
@@ -147,7 +156,7 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           [[ "$GITHUB_REF_TYPE" == "tag" ]] || tag="mac-v${OP_VERSION}"
           SPARKLE_BIN="$tools/bin" SPARKLE_ED_KEY_FILE="$RUNNER_TEMP/sparkle-ed-key" \
-            Apps/OpMac/scripts/make-appcast.sh "Apps/OpMac/build/${OP_APP_NAME}-${OP_VERSION}.dmg" "$tag" \
+            Apps/OpMac/scripts/make-appcast.sh "Apps/OpMac/build/${OP_APP_NAME}-${OP_VERSION}-update.dmg" "$tag" \
             "$RUNNER_TEMP/previous/appcast.xml"
           rm -f "$RUNNER_TEMP/sparkle-ed-key"
 
@@ -167,7 +176,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           source Apps/OpMac/Packaging/release.env
-          files=("Apps/OpMac/build/${OP_APP_NAME}-${OP_VERSION}.dmg")
+          # Full DMG (with the model) for people installing; -update.dmg is what the feed points at.
+          files=("Apps/OpMac/build/${OP_APP_NAME}-${OP_VERSION}.dmg" "Apps/OpMac/build/${OP_APP_NAME}-${OP_VERSION}-update.dmg")
           [[ -f Apps/OpMac/build/appcast.xml ]] && files+=(Apps/OpMac/build/appcast.xml)
           gh release create "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --draft \
             --title "${OP_APP_NAME} ${OP_VERSION} for Mac (alpha)" \

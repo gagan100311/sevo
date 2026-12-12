@@ -180,7 +180,8 @@ internal static class CoreBridge
             Environment.SetEnvironmentVariable("OP_PDFIUM_PATH", pdfium);
         }
         return Call(() => op_configure("{\"skills\":" + Quote(Path.Combine(AppContext.BaseDirectory, "skills"))
-            + ",\"catalogue\":" + Quote(Path.Combine(AppContext.BaseDirectory, "models.v0.json")) + "}"));
+            + ",\"catalogue\":" + Quote(Path.Combine(AppContext.BaseDirectory, "models.v0.json"))
+            + ",\"bundledModels\":" + Quote(Path.Combine(AppContext.BaseDirectory, "Models")) + "}"));
     }
 
     /// The Windows (llama.cpp) models in the catalogue, whether each is downloaded, and the active one.

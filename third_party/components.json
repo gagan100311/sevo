@@ -670,8 +670,10 @@
       "licence": "Apache-2.0",
       "copyright": "Copyright Hugging Face; quantised by mlx-community and ggml-org",
       "homepage": "https://huggingface.co/HuggingFaceTB/SmolLM3-3B",
-      "usedBy": "Challenger model, downloaded by the user from Hugging Face after accepting its licence",
+      "usedBy": "Bundled model: the full Windows installer ships the GGUF build and the Mac DMG the MLX build (unmodified, in the app's Models folder), so Sevo works with nothing to download; also downloadable",
       "shipsIn": [
+        "windows-app",
+        "mac-app",
         "model-download"
       ],
       "match": {

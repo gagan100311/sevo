@@ -29,6 +29,8 @@ internal sealed class ModelsPanel
     }
 
     public bool DefaultInstalled { get; private set; }
+    /// Any model is ready, such as the one the full installer ships with the app.
+    public bool AnyInstalled { get; private set; }
 
     public void Refresh()
     {
@@ -39,6 +41,7 @@ internal sealed class ModelsPanel
         var running = false;
         var models = reply.Root.Arr("models").ToList();
         DefaultInstalled = models.Any(m => m.Bool("isDefault") && m.Bool("installed"));
+        AnyInstalled = models.Any(m => m.Bool("installed"));
         if (models.Count == 0) View.Children.Add(Ui.Text("The model catalogue is missing from the app folder. Reinstall Sevo.", color: Ui.Red));
         foreach (var model in models.Where(m => !_defaultOnly || m.Bool("isDefault")))
         {

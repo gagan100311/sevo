@@ -1,6 +1,10 @@
-# Builds the Windows installer: Apps/OpWin/out/release/<AppName>-Setup-<version>-<arch>.exe
-# plus SHA256SUMS.txt. Settings come from Packaging/release.psd1.
-#   pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0 [-Arch x64|ARM64] [-Step all|payload|installer] [-SkipTests]
+# Builds the Windows installers into Apps/OpWin/out/release/ plus SHA256SUMS.txt:
+#   <AppName>-Setup-<version>-<arch>.exe   full installer with the bundled model (BundledModel in
+#                                          release.psd1), for people installing Sevo
+#   <AppName>-Update-<version>-<arch>.exe  the same app without the model, for the update feed
+# Settings come from Packaging/release.psd1.
+#   pwsh Apps/OpWin/scripts/package.ps1 -Version 0.1.0 [-Arch x64|ARM64] [-Step all|payload|installer] [-SkipTests] [-NoModel]
+# -NoModel builds only the update installer (quick local runs).
 #
 # Steps (the release workflow runs them separately so SignPath can sign in between):
 #   payload    Self-contained build (.NET included), staged in out/package-<arch>/app with
@@ -14,7 +18,8 @@ param(
     [Parameter(Mandatory)][string]$Version,
     [ValidateSet("x64", "ARM64")][string]$Arch = "x64",
     [ValidateSet("all", "payload", "installer")][string]$Step = "all",
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$NoModel
 )
 $ErrorActionPreference = "Stop"
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must be X.Y.Z, got $Version" }
@@ -106,29 +111,47 @@ if ($Step -in "all", "installer") {
     New-Item -ItemType Directory -Force $release | Out-Null
     $terms = Join-Path $package "TERMS.txt"
     Render-Terms $terms
-    $name = "$($config.AppName)-Setup-$Version-$Arch"
-    $defines = @{
-        AppName = $config.AppName; Publisher = $config.Publisher; AppId = $config.AppId
-        AppUrl = $config.AppUrl; MinWindows = $config.MinWindows; AppMutex = $config.AppMutex
-        AppVersion = $Version; FileVersion = "$Version.0"
-        ArchAllowed = $(if ($Arch -eq "ARM64") { "arm64" } else { "x64compatible" })
-        PayloadDir = $payload; TermsFile = $terms; OutputDir = $release; OutputName = $name
-        SetupIcon = (Join-Path $root "Shell\Assets\AppIcon.ico")
-    }
-    $isccArgs = @($defines.GetEnumerator() | ForEach-Object { "/D$($_.Key)=$($_.Value)" })
     $mode = if ($env:OP_SIGN_MODE) { $env:OP_SIGN_MODE.ToLower() } else { "none" }
-    if ($mode -ne "none") {
-        # Inno Setup calls this for Setup.exe and the uninstaller; $f is the file, $q a quote.
-        $isccArgs += "/Sopsign=pwsh -NoProfile -File `$q$sign`$q `$f"
-        $isccArgs += "/DSignTool=opsign"
-    }
-    & $iscc /Qp @isccArgs (Join-Path $root "Packaging\OpWin.iss")
-    if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
-    $setup = Join-Path $release "$name.exe"
-    $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-    $sums = Join-Path $release "SHA256SUMS.txt"
-    $lines = @(if (Test-Path $sums) { Get-Content $sums | Where-Object { $_ -notmatch [regex]::Escape(" $name.exe") + '$' } })
-    ($lines + "$hash  $name.exe") | Set-Content $sums
-    Write-Host "Built $setup ($([Math]::Round((Get-Item $setup).Length / 1MB, 1)) MB, sha256 $hash, signing: $mode)"
+    # GitHub refuses release files of 2 GiB or more; keep a margin.
+    $releaseCap = 2GB - 16MB
+    $model = $null
+    if (-not $NoModel -and $config.BundledModel) {
+        $model = Join-Path $repo "vendor\models\$($config.BundledModel)"
+        python -I (Join-Path $repo "scripts\fetch_bundled_model.py") $config.BundledModel --out $model
+        if ($LASTEXITCODE -ne 0) { throw "fetching the bundled model $($config.BundledModel) failed" }
+    }
+
+    function Build-Installer([string]$Kind, [string]$ModelDir) {
+        $name = "$($config.AppName)-$Kind-$Version-$Arch"
+        $defines = @{
+            AppName = $config.AppName; Publisher = $config.Publisher; AppId = $config.AppId
+            AppUrl = $config.AppUrl; MinWindows = $config.MinWindows; AppMutex = $config.AppMutex
+            AppVersion = $Version; FileVersion = "$Version.0"
+            ArchAllowed = $(if ($Arch -eq "ARM64") { "arm64" } else { "x64compatible" })
+            PayloadDir = $payload; TermsFile = $terms; OutputDir = $release; OutputName = $name
+            SetupIcon = (Join-Path $root "Shell\Assets\AppIcon.ico")
+        }
+        if ($ModelDir) { $defines.ModelDir = $ModelDir; $defines.ModelId = $config.BundledModel }
+        $isccArgs = @($defines.GetEnumerator() | ForEach-Object { "/D$($_.Key)=$($_.Value)" })
+        if ($mode -ne "none") {
+            # Inno Setup calls this for Setup.exe and the uninstaller; $f is the file, $q a quote.
+            $isccArgs += "/Sopsign=pwsh -NoProfile -File `$q$sign`$q `$f"
+            $isccArgs += "/DSignTool=opsign"
+        }
+        & $iscc /Qp @isccArgs (Join-Path $root "Packaging\OpWin.iss")
+        if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($Kind)" }
+
+        $setup = Join-Path $release "$name.exe"
+        $size = (Get-Item $setup).Length
+        if ($size -ge $releaseCap) { throw "$name.exe is $([Math]::Round($size / 1GB, 2)) GiB: over GitHub's 2 GiB release-file cap" }
+        $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+        $sums = Join-Path $release "SHA256SUMS.txt"
+        $lines = @(if (Test-Path $sums) { Get-Content $sums | Where-Object { $_ -notmatch [regex]::Escape(" $name.exe") + '$' } })
+        ($lines + "$hash  $name.exe") | Set-Content $sums
+        Write-Host "Built $setup ($([Math]::Round($size / 1MB, 1)) MB, sha256 $hash, signing: $mode)"
+    }
+
+    if ($model) { Build-Installer "Setup" $model }
+    Build-Installer "Update" $null
 }
