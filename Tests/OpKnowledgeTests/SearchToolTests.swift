@@ -142,6 +142,16 @@ final class SearchToolTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir.path + "/home/Downloads/report.pdf"))
     }
 
+    func testFolderNamesAreFoundEvenWhenEmpty() async throws {
+        try FileManager.default.createDirectory(atPath: docs + "/Old stuff/dummy", withIntermediateDirectories: true)
+        let found = try await run(executor(), "s1", "knowledge.search", ["query": lit("where is the dummy folder")])
+        let first = results(found).first
+        XCTAssertEqual(first?["match"], .string("folder"))
+        XCTAssertEqual(first?["path"], .string(docs + "/Old stuff/dummy"))
+        let none = try await run(executor(), "s2", "knowledge.search", ["query": lit("where is the banana folder")])
+        XCTAssertFalse(results(none).contains { $0["match"] == .string("folder") })
+    }
+
     func testReadScopeRefusesOtherFoldersAndEscapes() throws {
         try dir.write("private/secret.txt", "s")
         let scope = FileScope(root: work, readRoots: [docs])
