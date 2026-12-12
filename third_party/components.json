@@ -759,6 +759,34 @@
         "build-only"
       ],
       "manual": "Installed on the build machine (preinstalled on GitHub's Windows images, else Chocolatey)."
+    },
+    {
+      "id": "ds-store",
+      "name": "ds_store (Python)",
+      "version": "1.3.1",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2014 Alastair Houghton",
+      "homepage": "https://github.com/dmgbuild/ds_store",
+      "usedBy": "Apps/OpMac/Packaging/dmg/dmg_layout.py (writes the DMG window layout when make-dmg.sh runs)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "licenceFile": "ds-store.txt",
+      "manual": "Installed by make-dmg.sh into a private venv from Apps/OpMac/Packaging/dmg/requirements.txt (pinned by hash). Nothing from it is in the DMG."
+    },
+    {
+      "id": "mac-alias",
+      "name": "mac_alias (Python)",
+      "version": "2.2.2",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2014 Alastair Houghton",
+      "homepage": "https://github.com/dmgbuild/mac_alias",
+      "usedBy": "Apps/OpMac/Packaging/dmg/dmg_layout.py (writes the DMG window layout when make-dmg.sh runs)",
+      "shipsIn": [
+        "build-only"
+      ],
+      "licenceFile": "mac-alias.txt",
+      "manual": "Installed by make-dmg.sh into a private venv from Apps/OpMac/Packaging/dmg/requirements.txt (pinned by hash). Nothing from it is in the DMG."
     }
   ]
 }
