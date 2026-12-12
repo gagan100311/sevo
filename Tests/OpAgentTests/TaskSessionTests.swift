@@ -164,6 +164,23 @@ final class TaskSessionTests: XCTestCase {
         XCTAssertTrue(outcome.steps.isEmpty)
     }
 
+    func testPermanentDeleteWithoutThatToolSaysSoAndTrashesNothing() async throws {
+        let planner = FakePlanner([#"{"calls":[{"tool":"file.trash","arguments":{"targets":["a.txt"]}}]}"#])
+        let outcome = try await session(planner).run("permanently delete a.txt") { _ in .approve(.click) }
+        XCTAssertEqual(outcome.answer, TaskSession.cannotDeletePermanently)
+        XCTAssertTrue(outcome.steps.isEmpty)
+        XCTAssertTrue(exists("a.txt"))
+        let prompts = await planner.prompts
+        XCTAssertTrue(prompts.isEmpty, "the model is not asked")
+    }
+
+    func testAStepThatCouldNotRunIsNotReportedAsDone() async throws {
+        let planner = FakePlanner([#"{"calls":[{"tool":"file.rename","arguments":{"target":"missing.txt","newName":"b.txt"}}]}"#])
+        let outcome = try await session(planner).run("rename missing.txt to b.txt") { _ in .approve(.click) }
+        XCTAssertFalse(outcome.steps.contains { $0.status == .ran })
+        XCTAssertTrue(outcome.answer?.hasPrefix("I couldn't do that") == true, "\(String(describing: outcome.answer))")
+    }
+
     func testPromptUsesTheSharedContract() async throws {
         let p = try await session(nil).prompt(for: "tidy up")
         XCTAssertTrue(p.hasPrefix(PlannerContract.instructions))

@@ -107,9 +107,11 @@ final class TaskCenter: ObservableObject {
             current?.outcome = outcome
             current?.phase = .done
             current?.card = nil
-            let failed = outcome.error != nil || outcome.steps.contains { if case .failed = $0.status { return true }; return false }
+            let failed = outcome.error != nil || outcome.steps.contains {
+                switch $0.status { case .failed, .denied, .notRun: return true; default: return false }
+            }
             try? await store.updateStatus(taskId: taskId, to: failed ? .failed : .succeeded, at: Date().timeIntervalSince1970)
-            VoiceCenter.shared.finished(answer: failed ? nil : outcome.answer, failed: failed)
+            VoiceCenter.shared.finished(answer: outcome.answer ?? outcome.error, failed: failed)
             if let run = current, run.id == taskId, run.inPanel {
                 if let answer = Self.panelAnswer(outcome, run: run),
                    QuickPanelController.shared.isShowingTask || QuickPanelController.shared.waitingForTask {
@@ -137,8 +139,13 @@ final class TaskCenter: ObservableObject {
     /// The answer to show in the Quick Panel: the task answered, nothing failed or was asked,
     /// and every step only read.
     static func panelAnswer(_ outcome: TaskOutcome, run: Run) -> String? {
-        guard !run.asked, outcome.error == nil, let answer = outcome.answer, !answer.isEmpty,
-              outcome.steps.allSatisfy({ $0.status == .ran && run.readOnlyTools.contains($0.tool) }) else { return nil }
+        // A model error is said in the panel too: the reason, plainly, not "see the task window".
+        if !run.asked, let error = outcome.error, outcome.steps.isEmpty { return error }
+        guard !run.asked, let answer = outcome.answer, !answer.isEmpty else { return nil }
+        // Only reads ran, or nothing could run at all ("I couldn't do that: ..."): the panel says it.
+        let readsOnly = outcome.steps.allSatisfy { $0.status == .ran && run.readOnlyTools.contains($0.tool) }
+        let nothingRan = !outcome.steps.isEmpty && !outcome.steps.contains { $0.status == .ran }
+        guard outcome.error == nil, readsOnly || nothingRan else { return nil }
         return answer
     }
 
