@@ -34,6 +34,9 @@ public enum MLXProviderError: Error, CustomStringConvertible {
 /// (xgrammar), so the model can only emit output that matches it. No network access:
 /// the model is read from disk only.
 public final class MLXInferenceProvider: InferenceProvider, @unchecked Sendable {
+    /// Frees MLX's buffer cache (call after dropping the last provider).
+    public static func releaseCachedMemory() { MLX.Memory.clearCache() }
+
     public let id: String
     public let capabilities: ProviderCapabilities
     public let directory: URL

@@ -91,7 +91,9 @@ public actor TaskSession {
     let journal: Journal?
     let tools: [ToolDefinition]
     let deterministic: DeterministicPath
-    let provider: (any InferenceProvider)?
+    /// Released when `run` returns: a finished session is kept for Undo, and holding the model
+    /// there kept it in memory past the host's idle unload.
+    private(set) var provider: (any InferenceProvider)?
     let today: CivilDate
     let maxTokens: Int
     /// Workspace file lines shown to the planner ("- path (last modified N days ago)").
@@ -157,6 +159,7 @@ public actor TaskSession {
         + "ask to move them to the Trash if that's what you want."
 
     public func run(_ request: String, confirm: @escaping @Sendable (ConfirmationCard) async -> ConfirmationAnswer) async -> TaskOutcome {
+        defer { provider = nil }  // release the model once the task ends, so idle unload frees it
         // "Permanently delete" with no permanent-delete tool: say so, never quietly trash instead.
         let full = NSRange(location: 0, length: (request as NSString).length)
         if !tools.contains(where: { $0.id == "file.deletePermanent" }),

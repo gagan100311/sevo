@@ -52,7 +52,10 @@ internal sealed class ModelsPanel
             var name = model.Str("name") + (model.Bool("isDefault") ? " (default)" : "");
             var bytes = model.GetProperty("bytes").GetInt64();
             UIElement action;
-            if (installed) action = Ui.Row(Ui.Icon("", Ui.Green), Ui.Text("Downloaded and verified", color: Ui.Green, wrap: false));
+            if (installed && !model.Bool("bundled") && !_defaultOnly)
+                action = Ui.Row(Ui.Icon("", Ui.Green), Ui.Text("Downloaded and verified", color: Ui.Green, wrap: false),
+                                Ui.Button("Delete…", () => _ = Delete(model)));
+            else if (installed) action = Ui.Row(Ui.Icon("", Ui.Green), Ui.Text("Downloaded and verified", color: Ui.Green, wrap: false));
             else if (isRunning) action = Ui.Button("Cancel", () => { CoreBridge.ModelCancel(model.Str("id")!); Refresh(); });
             else
             {
@@ -70,12 +73,42 @@ internal sealed class ModelsPanel
             }
             View.Children.Add(Ui.Card(lines));
         }
+        var installedModels = models.Where(m => m.Bool("installed")).ToList();
+        if (!_defaultOnly && installedModels.Count > 1)
+        {
+            var active = reply.Root.Str("active");
+            var picker = new ComboBox
+            {
+                Header = "Planner model",
+                ItemsSource = installedModels.Select(m => m.Str("name")).ToList(),
+                SelectedIndex = Math.Max(0, installedModels.FindIndex(m => m.Str("id") == active)),
+            };
+            picker.SelectionChanged += (_, _) =>
+            {
+                if (picker.SelectedIndex < 0) return;
+                var id = installedModels[picker.SelectedIndex].Str("id")!;
+                if (id == active) return;
+                CoreBridge.SettingSet("plannerModel", id);
+                Changed?.Invoke();
+            };
+            View.Children.Add(picker);
+        }
         if (offline)
         {
             View.Children.Add(Ui.Row(Ui.Caption("Offline is on, so Sevo will not use the network."),
                 Ui.Button("Turn Off Offline", () => { CoreBridge.SetOffline(false); Refresh(); Changed?.Invoke(); })));
         }
         if (running) _timer.Start(); else _timer.Stop();
+    }
+
+    private async Task Delete(JsonElement model)
+    {
+        var body = $"Its files are removed from this PC ({Ui.Gb(model.GetProperty("bytes").GetInt64())}). You can download it again later.";
+        if (!await Ui.Confirm(_owner, $"Delete {model.Str("name")}?", body, "Delete")) return;
+        var reply = CoreBridge.ModelDelete(model.Str("id")!);
+        Refresh();
+        if (!reply.Ok) View.Children.Insert(0, Ui.Text(reply.Error ?? "Could not delete the model.", color: Ui.Red));
+        Changed?.Invoke();
     }
 
     private async Task Download(JsonElement model)

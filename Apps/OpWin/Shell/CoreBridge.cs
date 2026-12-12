@@ -72,6 +72,8 @@ internal static class CoreBridge
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr op_model_cancel([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr op_model_delete([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
 
     // Recovery Centre (bridge 0.9.0)
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
@@ -197,6 +199,7 @@ internal static class CoreBridge
     /// Call only after the user accepted the model's licence in the dialog.
     public static Reply ModelDownload(string id, bool licenceAccepted) => Call(() => op_model_download(id, licenceAccepted ? 1 : 0));
     public static Reply ModelCancel(string id) => Call(() => op_model_cancel(id));
+    public static Reply ModelDelete(string id) => Call(() => op_model_delete(id));
 
     /// Asks the gate's policy whether the updater may fetch `url` now (refusals are logged).
     public static Reply UpdaterCheck(string url, string purpose) => Call(() => op_updater_check(url, purpose));

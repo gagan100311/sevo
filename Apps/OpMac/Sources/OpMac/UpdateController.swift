@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Network
 import OpCore
 import OpNetwork
 import Sparkle
@@ -29,6 +30,10 @@ final class UpdateController: NSObject, ObservableObject {
     private var appcastLoaded = false
     private var checkBlocked = false
     private var download: (url: URL?, started: Date)?
+    /// Whether the Mac has a network path, so a manual check can say "you're offline" plainly
+    /// instead of showing Sparkle's connection error.
+    private var hasNetwork = true
+    private let pathMonitor = NWPathMonitor()
 
     var feedURL: URL? {
         (Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String).flatMap(URL.init(string:))
@@ -45,6 +50,11 @@ final class UpdateController: NSObject, ObservableObject {
               Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") != nil else { return }
         controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
         isAvailable = true
+        pathMonitor.pathUpdateHandler = { path in
+            let up = path.status == .satisfied
+            Task { @MainActor in UpdateController.shared.hasNetwork = up }
+        }
+        pathMonitor.start(queue: .global(qos: .utility))
     }
 
     var automaticallyChecks: Bool {
@@ -55,7 +65,25 @@ final class UpdateController: NSObject, ObservableObject {
         }
     }
 
-    func checkForUpdates() { controller?.checkForUpdates(nil) }
+    func checkForUpdates() {
+        guard controller != nil else { return }
+        if NetworkCenter.shared.offline {
+            return Self.tell("Offline is on", "Sevo makes no network requests while Offline is on. Turn it off in Settings > Network to check for updates.")
+        }
+        if !hasNetwork {
+            return Self.tell("You're offline", "This Mac isn't connected to the internet. Sevo will check for updates when you're back online.")
+        }
+        controller?.checkForUpdates(nil)
+    }
+
+    private static func tell(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: "OK")
+        Foreground.activate()
+        alert.runModal()
+    }
 
     /// The rules NetworkGate applies to the updater, evaluated before Sparkle connects.
     nonisolated static func decision(for url: URL, offline: Bool) -> PolicyDecision {

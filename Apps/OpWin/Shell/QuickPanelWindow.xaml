@@ -52,14 +52,18 @@
                         AutomationProperties.Name="Voice input">
                     <FontIcon x:Name="MicIcon" Glyph="&#xE720;" FontSize="20" Foreground="#D9FFFFFF" Opacity="0.8" />
                 </Button>
+                <ProgressRing x:Name="Working" Grid.Column="1" Width="22" Height="22" IsActive="False"
+                              Visibility="Collapsed" Foreground="{StaticResource OpCoralBrush}"
+                              AutomationProperties.Name="Working" />
             </Grid>
         </Border>
         <Rectangle Grid.Row="0" Height="2" Width="502" VerticalAlignment="Bottom"
                    HorizontalAlignment="Center" RadiusX="1" RadiusY="1"
                    Fill="{StaticResource OpAccentLine}" IsHitTestVisible="False" />
 
-        <!-- Scope list, filled in code. -->
-        <Border Grid.Row="2" CornerRadius="24" Background="{StaticResource OpListTint}" Padding="8">
+        <!-- Scope list, filled in code. Collapsed: the panel is just the input bar (answers open in
+             the task window on Windows), Gagan 2026-12-12. -->
+        <Border Grid.Row="2" Visibility="Collapsed" CornerRadius="24" Background="{StaticResource OpListTint}" Padding="8">
             <StackPanel x:Name="ScopeList" />
         </Border>
 

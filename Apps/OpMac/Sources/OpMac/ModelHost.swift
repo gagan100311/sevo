@@ -17,10 +17,16 @@ final class ModelHost {
     private var loadedID: String?
     private var unloadTask: Task<Void, Never>?
 
-    /// The default model when it is installed, else the first installed catalogue model.
+    /// UserDefaults key for the model chosen in Settings > Models.
+    static let plannerKey = "plannerModel"
+
+    /// The model chosen in Settings when installed, else the default when installed, else the
+    /// first installed catalogue model.
     func installedModel() -> ModelCatalogue.Model? {
         let center = NetworkCenter.shared
         guard let catalogue = center.catalogue else { return nil }
+        if let id = UserDefaults.standard.string(forKey: Self.plannerKey),
+           let chosen = catalogue.models.first(where: { $0.id == id }), center.isInstalled(chosen) { return chosen }
         if let d = catalogue.defaultModel, center.isInstalled(d) { return d }
         return catalogue.models.first { center.isInstalled($0) }
     }
@@ -64,14 +70,22 @@ final class ModelHost {
         return loaded
     }
 
+    /// Drops the loaded model now (before its files are deleted).
+    func unload() {
+        unloadTask?.cancel()
+        provider = nil
+        loadedID = nil
+        // MLX keeps freed GPU buffers in its cache; give that memory back too.
+        MLXInferenceProvider.releaseCachedMemory()
+    }
+
     /// Restarts the idle countdown.
     func keepAlive() {
         unloadTask?.cancel()
         unloadTask = Task { [weak self] in
             try? await Task.sleep(for: Self.idleLimit)
             guard !Task.isCancelled else { return }
-            self?.provider = nil
-            self?.loadedID = nil
+            self?.unload()
         }
     }
 

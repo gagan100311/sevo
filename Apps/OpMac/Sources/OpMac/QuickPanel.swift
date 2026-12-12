@@ -51,6 +51,12 @@ final class QuickPanelController {
     private var sourcesView: SourcesView?
     private var lookupTask: Task<Void, Never>?
     private var hintLabel: NSTextField?
+    /// The lower card. Shown only while it holds an answer (Gagan, 2026-12-12): on open, while
+    /// typing and while listening the panel is just the input bar and the hint under it.
+    private var listCard: NSView?
+    private var spinner: NSProgressIndicator?
+    private var hintUnderList: NSLayoutConstraint?
+    private var hintUnderPill: NSLayoutConstraint?
     private var micButton: NSButton?
     private static let defaultHint = "Return to submit \u{00B7} Shift+Return for a new line \u{00B7} Esc to close \u{00B7} requests are saved to the Task Workspace"
     private weak var model: AppModel?
@@ -132,10 +138,24 @@ final class QuickPanelController {
         mic.target = self
         mic.action = #selector(micClicked)
 
-        for view in [scroll, mic] {
+        // Working indicator: replaces the mic from the end of a request (Return, or the end of
+        // speech while it is transcribed) until the answer shows.
+        let spinner = NSProgressIndicator()
+        spinner.style = .spinning
+        spinner.controlSize = .regular
+        spinner.isDisplayedWhenStopped = false
+        spinner.appearance = NSAppearance(named: .darkAqua)
+        spinner.setAccessibilityLabel("Working")
+
+        for view in [scroll, mic, spinner] {
             view.translatesAutoresizingMaskIntoConstraints = false
             pillContent.addSubview(view)
         }
+        NSLayoutConstraint.activate([
+            spinner.centerXAnchor.constraint(equalTo: mic.centerXAnchor),
+            spinner.centerYAnchor.constraint(equalTo: mic.centerYAnchor),
+        ])
+        self.spinner = spinner
         NSLayoutConstraint.activate([
             scroll.leadingAnchor.constraint(equalTo: pillContent.leadingAnchor, constant: 30),
             scroll.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -12),
@@ -217,10 +237,17 @@ final class QuickPanelController {
             list.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             list.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             list.heightAnchor.constraint(equalToConstant: listHeight),
-            hint.topAnchor.constraint(equalTo: list.bottomAnchor, constant: 6),
             hint.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             hint.trailingAnchor.constraint(equalTo: root.trailingAnchor),
         ])
+
+        let underList = hint.topAnchor.constraint(equalTo: list.bottomAnchor, constant: 6)
+        let underPill = hint.topAnchor.constraint(equalTo: pill.bottomAnchor, constant: 8)
+        underPill.isActive = true
+        list.isHidden = true
+        self.listCard = list
+        self.hintUnderList = underList
+        self.hintUnderPill = underPill
 
         panel.contentView = root
         panel.onResignKey = { [weak self] in
@@ -257,6 +284,7 @@ final class QuickPanelController {
         textView?.placeholder = on ? "Listening\u{2026}" : (scope.map { "Search \($0.title)" } ?? "Search or Ask")
         textView?.needsDisplay = true
         if on {
+            if !waitingForTask { clearAnswer() }
             hintLabel?.stringValue = "Release to send \u{00B7} Esc to cancel \u{00B7} audio stays on this Mac and is not saved"
         } else if hintLabel?.stringValue.hasPrefix("Release to send") == true {
             hintLabel?.stringValue = Self.defaultHint
@@ -323,6 +351,7 @@ final class QuickPanelController {
 
     func hide() {
         waitingForTask = false
+        setWorking(false)
         panel?.orderOut(nil)
         clearAnswer()
     }
@@ -367,6 +396,7 @@ final class QuickPanelController {
             sourcesView?.showMessage("Thinking\u{2026}", detail: value)
             hintLabel?.stringValue = "Working on this Mac \u{00B7} Esc to close (a task that changes files opens its own window)"
             waitingForTask = true
+            setWorking(true)
             TaskCenter.shared.run(value, inputMode: inputMode, inPanel: true)
             return
         }
@@ -393,6 +423,8 @@ final class QuickPanelController {
         let result = text.components(separatedBy: " = ").last ?? text
         answerView?.set(result: result, detail: text)
         answerView?.isHidden = false
+        setWorking(false)
+        syncList()
         for row in rows { row.isHidden = true }
         hintLabel?.stringValue = "Answered on your Mac, no model used \u{00B7} Return or Esc to close \u{00B7} keep typing for a new request"
         textView?.selectAll(nil)
@@ -414,8 +446,10 @@ final class QuickPanelController {
         sourcesView.showMessage("Looking up \u{201C}\(WebLookupCenter.searchQuery(from: question))\u{201D}\u{2026}", detail: "")
         hintLabel?.stringValue = "Searching through the network gate \u{00B7} Esc to close"
         lookupTask?.cancel()
+        setWorking(true)
         lookupTask = Task { [weak self] in
             let lookup = await web.lookup(question)
+            self?.setWorking(false)
             guard let self, !Task.isCancelled, let view = self.sourcesView, !view.isHidden else { return }
             if let error = lookup.error {
                 view.showMessage("Couldn\u{2019}t look that up", detail: error)
@@ -437,6 +471,7 @@ final class QuickPanelController {
     func showTaskAnswer(_ text: String, sources: [KnowledgeCitations.Source], folder: URL) {
         guard let sourcesView else { return }
         waitingForTask = false
+        setWorking(false)
         showSources()
         let files = sources.map { s in
             (label: s.label, url: s.path.hasPrefix("/") ? URL(fileURLWithPath: s.path) : folder.appendingPathComponent(s.path))
@@ -453,6 +488,7 @@ final class QuickPanelController {
     /// The task needs its window (a change, a confirmation, an error): the panel steps aside.
     func taskMovedToWindow() {
         waitingForTask = false
+        setWorking(false)
         guard isVisible, let sourcesView, !sourcesView.isHidden else { return }
         textView?.string = ""
         scope = nil
@@ -463,9 +499,27 @@ final class QuickPanelController {
         answerView?.isHidden = true
         sourcesView?.isHidden = false
         for row in rows { row.isHidden = true }
+        syncList()
+    }
+
+    /// Spinner in place of the mic while a request is worked on.
+    func setWorking(_ on: Bool) {
+        if on { spinner?.startAnimation(nil) } else { spinner?.stopAnimation(nil) }
+        micButton?.isHidden = on
+        if on, (textView?.string ?? "").isEmpty { textView?.placeholder = "Working\u{2026}"; textView?.needsDisplay = true }
+    }
+
+    /// The lower card shows only with an answer in it; the hint sits under whatever is last.
+    private func syncList() {
+        let empty = (answerView?.isHidden ?? true) && (sourcesView?.isHidden ?? true)
+        listCard?.isHidden = empty
+        hintUnderList?.isActive = false
+        hintUnderPill?.isActive = false
+        (empty ? hintUnderPill : hintUnderList)?.isActive = true
     }
 
     private func clearAnswer() {
+        defer { syncList() }
         lookupTask?.cancel()
         if let sourcesView, !sourcesView.isHidden {
             sourcesView.isHidden = true
