@@ -22,7 +22,8 @@ import OpStorage
 /// 0.9.0: Recovery Centre (op_recovery_*); op_task_undo restores through it and asks the shell to
 ///        open Recovery when a file changed since (`needsRecovery`). `force` is ignored.
 /// 0.10.0: network model provider (op_endpoint_*); op_task_start takes "local"; task state has networkModel.
-public let bridgeVersion = "0.10.0"
+/// 0.11.0: models bundled with the app (op_configure "bundledModels"; op_models entries say "bundled").
+public let bridgeVersion = "0.11.0"
 
 /// The store's file name inside the data folder; the Mac uses the same name.
 let storeFileName = "op.sqlite"
@@ -207,6 +208,8 @@ public enum Bridge {
         var skills: String?
         /// The model catalogue (`models.v0.json` next to OpWin.exe).
         var catalogue: String?
+        /// Models shipped with the app (`Models` next to OpWin.exe), read-only.
+        var bundledModels: String?
     }
 
     /// Tells the core where the app's own files are. Call once, before op_task_start.
@@ -217,6 +220,7 @@ public enum Bridge {
                 throw BridgeError.badInput("\(error)")
             }
             BridgeState.shared.skillsFolder = config.skills.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ModelHost.shared.bundledFolder = config.bundledModels.map { URL(fileURLWithPath: $0, isDirectory: true) }
             let count = TaskRuns.loadSkillCount(BridgeState.shared.skillsFolder)
             var catalogueError: String?
             if let path = config.catalogue {
@@ -332,6 +336,8 @@ public enum Bridge {
         let bytes: Int64
         let isDefault: Bool
         let installed: Bool
+        /// Installed with the app (the full installer's model), not downloaded.
+        let bundled: Bool
         /// While or after a download in this session.
         let download: NetworkHost.Download?
     }
@@ -355,7 +361,8 @@ public enum Bridge {
                 ModelEntry(id: m.id, name: m.name, licence: m.licence, licenceURL: m.licenceURL,
                            source: "huggingface.co/\(m.repo) at \(m.revision.prefix(12))", bytes: m.totalBytes,
                            isDefault: m.id == host.defaultModel?.id,
-                           installed: root.map { ModelCatalogue.isInstalled(m, in: $0) } ?? false,
+                           installed: host.folder(of: m, data: data) != nil,
+                           bundled: host.isBundled(m, data: data),
                            download: NetworkHost.shared.downloadStates[m.id])
             }
             return try Reply.json(ModelList(models: entries, active: data.flatMap { host.installedModel(data: $0)?.id },

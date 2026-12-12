@@ -75,6 +75,11 @@ internal static class SelfTest
 
             var models = configured.Ok ? configured["models"].GetInt32() : 0;
             Check("modelCatalogue", models >= 1, configured.Ok ? $"{models} llama.cpp models" : configured.Error ?? "");
+            // Informational: the model the planner would use (the full installer's bundled one when
+            // nothing was downloaded). The release workflow checks it after installing.
+            var modelList = CoreBridge.Models();
+            report["activeModel"] = modelList.Ok && modelList.Root.TryGetProperty("active", out var active)
+                && active.ValueKind == JsonValueKind.String ? active.GetString() : null;
 
             // llama.cpp: llama.dll, ggml and its backends load from next to the exe. CI runners have no
             // GPU, so this passes on a CPU backend; "gpu" says whether Vulkan initialised.

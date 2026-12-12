@@ -58,6 +58,7 @@ final class NetworkCenter: ObservableObject {
         } else {
             catalogueError = "Model catalogue not found in the app bundle."
         }
+        adoptBundledModels()
         Task {
             let savedOffline = (try? await store.setting("networkOffline")) == "true"
             let policy = NetworkPolicy(offline: savedOffline, modelDownloadDomains: ModelCatalogue.downloadDomains,
@@ -70,6 +71,37 @@ final class NetworkCenter: ObservableObject {
             }
             _ = try? await store.pruneNetworkLog()
             await refresh()
+        }
+    }
+
+    /// The full DMG ships one model in Contents/Resources/Models (make-dmg.sh). Copy it once into
+    /// Models, where every model lives, so it survives updates (the update DMG has no model).
+    /// On APFS the copy is a clone: instant, and no extra disk space. Copied into a temporary
+    /// folder first, so a half-finished copy never looks installed.
+    func adoptBundledModels() {
+        guard let catalogue, let bundled = Bundle.main.resourceURL?.appendingPathComponent("Models", isDirectory: true),
+              FileManager.default.fileExists(atPath: bundled.path) else { return }
+        let pending = catalogue.models.filter { !isInstalled($0) && ModelCatalogue.isInstalled($0, in: bundled) }
+        guard !pending.isEmpty else { return }
+        let root = Self.modelsDirectory
+        let ids = pending.map(\.id)
+        Task.detached(priority: .utility) {
+            let fm = FileManager.default
+            for id in ids {
+                let temp = root.appendingPathComponent(".bundled-\(id)", isDirectory: true)
+                let destination = root.appendingPathComponent(id, isDirectory: true)
+                try? fm.removeItem(at: temp)
+                do {
+                    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+                    try fm.copyItem(at: bundled.appendingPathComponent(id, isDirectory: true), to: temp)
+                    // Anything already there is an unfinished download of the same model.
+                    if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+                    try fm.moveItem(at: temp, to: destination)
+                } catch {
+                    try? fm.removeItem(at: temp)
+                }
+            }
+            await MainActor.run { NetworkCenter.shared.objectWillChange.send() }
         }
     }
 

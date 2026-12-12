@@ -9,7 +9,9 @@ import OpInferenceLlama
 /// The planner model on Windows, as the Mac's ModelHost: loaded on the first request that needs
 /// it, unloaded after 10 minutes without one. Windows has no MLX, so only llama.cpp (GGUF) entries
 /// of the catalogue count. Models live in <data folder>\Models\<id>\, the Mac's layout, and are read
-/// from disk only (downloads go through NetworkGate, in Settings or the first run).
+/// from disk only (downloads go through NetworkGate, in Settings or the first run). The full
+/// installer also ships one model in <app folder>\Models\<id>\ (bundledFolder, 0.11.0); a copy in
+/// the data folder wins over it.
 final class ModelHost: @unchecked Sendable {
     static let shared = ModelHost()
     static let idleSeconds: TimeInterval = 600
@@ -29,13 +31,28 @@ final class ModelHost: @unchecked Sendable {
     var windowsModels: [ModelCatalogue.Model] { catalogue?.models.filter { $0.runtime == Self.runtime } ?? [] }
     var defaultModel: ModelCatalogue.Model? { windowsModels.first }
 
+    /// Models that came with the app (`Models` next to OpWin.exe; op_configure says where).
+    var bundledFolder: URL?
+
     static func modelsFolder(_ data: URL) -> URL { data.appendingPathComponent("Models", isDirectory: true) }
+
+    /// The folder holding `model`'s files (`<root>/<id>`): the data folder's copy, else the
+    /// bundled one; nil when it is in neither.
+    func folder(of model: ModelCatalogue.Model, data: URL?) -> URL? {
+        let roots = [data.map(Self.modelsFolder), bundledFolder].compactMap { $0 }
+        return roots.first { ModelCatalogue.isInstalled(model, in: $0) }?.appendingPathComponent(model.id, isDirectory: true)
+    }
+
+    /// Whether `model` is the bundled copy (installed with the app, not downloaded).
+    func isBundled(_ model: ModelCatalogue.Model, data: URL?) -> Bool {
+        guard let bundled = bundledFolder, let found = folder(of: model, data: data) else { return false }
+        return found.deletingLastPathComponent().standardizedFileURL == bundled.standardizedFileURL
+    }
 
     /// The default model when installed, else the first installed one.
     func installedModel(data: URL) -> ModelCatalogue.Model? {
-        let root = Self.modelsFolder(data)
-        if let d = defaultModel, ModelCatalogue.isInstalled(d, in: root) { return d }
-        return windowsModels.first { ModelCatalogue.isInstalled($0, in: root) }
+        if let d = defaultModel, folder(of: d, data: data) != nil { return d }
+        return windowsModels.first { folder(of: $0, data: data) != nil }
     }
 
     var isLoaded: Bool { lock.withLock { provider != nil } }
@@ -47,7 +64,8 @@ final class ModelHost: @unchecked Sendable {
             return loaded
         }
         guard let gguf = model.files.first(where: { $0.path.hasSuffix(".gguf") }) else { throw HostError.noGGUF(model.id) }
-        let path = Self.modelsFolder(data).appendingPathComponent(model.id).appendingPathComponent(gguf.path)
+        guard let dir = folder(of: model, data: data) else { return nil }
+        let path = dir.appendingPathComponent(gguf.path)
         let loaded = try Self.load(path: path, id: model.id)
         lock.withLock {
             provider = loaded

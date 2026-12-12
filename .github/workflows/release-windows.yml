@@ -28,6 +28,7 @@ on:
       - "Apps/OpWin/scripts/sign.ps1"
       - "scripts/make_appcast_windows.py"
       - "scripts/fetch_winsparkle.py"
+      - "scripts/fetch_bundled_model.py"
       - "Apps/OpWin/Shell/Assets/**"
       # build.ps1 alone is covered by the Windows shell workflow.
       - ".github/workflows/release-windows.yml"
@@ -138,6 +139,52 @@ jobs:
           OP_SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
         run: Apps/OpWin/scripts/package.ps1 -Version $env:OP_VERSION -Arch x64 -Step installer
 
+      # The model the portable zip ships (BundledModel in release.psd1, ~1.9 GB from Hugging Face,
+      # SHA-256 checked by fetch_bundled_model.py), cached so each run downloads it once.
+      - name: Cached bundled model
+        uses: actions/cache@v4
+        with:
+          path: vendor/models
+          key: bundled-model-${{ hashFiles('catalogue/models.v0.json', 'Apps/OpWin/Packaging/release.psd1') }}
+
+      - name: Portable zip (the Windows download; unzip and run, nothing to install)
+        shell: pwsh
+        run: Apps/OpWin/scripts/package.ps1 -Version $env:OP_VERSION -Arch x64 -Step portable
+
+      - name: Portable copy runs from an unzipped folder with the bundled model
+        shell: pwsh
+        run: |
+          $config = Import-PowerShellDataFile Apps/OpWin/Packaging/release.psd1
+          $zip = Get-ChildItem Apps/OpWin/out/release/*.zip | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP "portable"
+          Expand-Archive $zip.FullName $dir -Force
+          $app = Join-Path $dir $config.AppName
+          $catalogue = Get-Content (Join-Path $app "models.v0.json") -Raw | ConvertFrom-Json
+          $bundled = $catalogue.models | Where-Object id -eq $config.BundledModel
+          foreach ($file in $bundled.files) {
+            $path = Join-Path $app "Models\$($bundled.id)\$($file.path)"
+            if (-not (Test-Path $path)) { throw "bundled model file $($file.path) missing" }
+            if ((Get-FileHash $path -Algorithm SHA256).Hash.ToLower() -ne $file.sha256) { throw "bundled model file $($file.path) differs from the catalogue" }
+          }
+          "Bundled model: $($bundled.name), zip $([Math]::Round($zip.Length / 1MB)) MB"
+          # As a user's PC: no Swift toolchain and no .NET on PATH.
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch '\\Swift\\|\\dotnet' }) -join ';'
+          Remove-Item Env:DOTNET_ROOT -ErrorAction SilentlyContinue
+          $report = Join-Path $env:RUNNER_TEMP "portable-selftest.json"
+          $t = Start-Process (Join-Path $app "OpWin.exe") -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru -NoNewWindow
+          Get-Content $report
+          if ($t.ExitCode -ne 0) { throw "portable self-test failed with exit code $($t.ExitCode)" }
+          $active = (Get-Content $report -Raw | ConvertFrom-Json).activeModel
+          if ($active -ne $config.BundledModel) { throw "the portable app does not use the bundled model (active: $active)" }
+
+      - name: Keep the portable folder (download, unzip, run OpWin.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sevo-${{ env.OP_VERSION }}-x64-portable
+          path: Apps/OpWin/out/portable-x64/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload installer for SignPath
         id: installer-artifact
         if: steps.mode.outputs.signing == 'signpath'
@@ -163,7 +210,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location Apps/OpWin/out/release
-          Get-ChildItem *.exe | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+          Get-ChildItem *.exe, *.zip | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
           Get-Content SHA256SUMS.txt
 
       - name: Install, self-test from the installed copy, uninstall

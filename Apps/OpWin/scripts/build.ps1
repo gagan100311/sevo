@@ -1,14 +1,18 @@
 # Builds the Windows shell: the Swift core DLL (Bridge) and the C# WinUI 3 app (Shell).
 # Output: Apps/OpWin/out/<arch>/ with OpWin.exe, OpWinBridge.dll and the Swift runtime DLLs.
-#   pwsh Apps/OpWin/scripts/build.ps1 [-Configuration Release] [-Arch x64|ARM64] [-SkipTests] [-SelfContained]
-# -SelfContained publishes with the .NET runtime included (what the installer ships, so users
-# don't need the .NET 10 Desktop Runtime); without it the build needs that runtime installed.
+#   pwsh Apps/OpWin/scripts/build.ps1 [-Configuration Release] [-Arch x64|ARM64] [-SkipTests] [-FrameworkDependent]
+# By default the build is self-contained: the .NET runtime, the Windows App SDK runtime and the
+# Swift runtime sit next to OpWin.exe, so the folder runs on a clean PC with nothing installed
+# (the same build the installer ships). -FrameworkDependent is a faster developer build that
+# needs the .NET 10 Desktop Runtime installed; never hand that one to testers.
+# -SelfContained is still accepted (it is the default now).
 # Needs the Swift for Windows toolchain (6.2+) and the .NET 10 SDK.
 param(
     [string]$Configuration = "Release",
     [ValidateSet("x64", "ARM64")][string]$Arch = "x64",
     [switch]$SkipTests,
-    [switch]$SelfContained
+    [switch]$SelfContained,
+    [switch]$FrameworkDependent
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -128,7 +132,8 @@ if ($core) {
 
 $rid = if ($Arch -eq "ARM64") { "win-arm64" } else { "win-x64" }
 $project = Join-Path $root "Shell\OpWin.csproj"
-if ($SelfContained) {
+if ($SelfContained -and $FrameworkDependent) { throw "-SelfContained and -FrameworkDependent exclude each other" }
+if (-not $FrameworkDependent) {
     Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
     # Trimmed (partial mode: only assemblies marked trimmable, such as the .NET libraries and
     # the Windows SDK projection, lose unused code) and English-only satellite resources.
@@ -158,5 +163,17 @@ Copy-Item (Join-Path $repo "catalogue\models.v0.json") $out -Force
 foreach ($name in "THIRD_PARTY_NOTICES.md", "LICENSE") {
     $file = Join-Path $repo $name
     if (Test-Path $file) { Copy-Item $file $out -Force } else { Write-Warning "$name not found at the repo root" }
+}
+if (-not $FrameworkDependent) {
+    # Guard: a self-contained build carries its own .NET host and the Windows App SDK runtime.
+    # If either is missing, OpWin.exe asks the user to install a runtime on a clean PC.
+    foreach ($name in "hostfxr.dll", "coreclr.dll", "Microsoft.WindowsAppRuntime.dll") {
+        if (-not (Test-Path (Join-Path $out $name))) { throw "$name is missing: the build is not self-contained" }
+    }
+    $rc = Get-Content (Join-Path $out "OpWin.runtimeconfig.json") -Raw | ConvertFrom-Json
+    if ($rc.runtimeOptions.PSObject.Properties.Name -contains "framework" -or
+        $rc.runtimeOptions.PSObject.Properties.Name -contains "frameworks") {
+        throw "OpWin.runtimeconfig.json asks for a shared .NET runtime: the build is not self-contained"
+    }
 }
 Write-Host "Built $out\OpWin.exe"

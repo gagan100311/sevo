@@ -7,14 +7,20 @@
 #              TERMS.txt, LICENSE and THIRD_PARTY_NOTICES.md, plus files.txt listing every
 #              shipped file. Our own binaries are signed if OP_SIGN_MODE is set (sign.ps1).
 #   installer  Inno Setup turns the staged app into Setup.exe (signed the same way).
-#   all        Both (default).
+#   portable   The Windows deliverable (decided 2026-12-12: no installer needed): the staged app
+#              plus the bundled model (BundledModel in release.psd1) in out/portable-<arch>/<AppName>,
+#              zipped as out/release/<AppName>-<version>-<arch>.zip. Unzip and run OpWin.exe;
+#              nothing to install. No updater.json (WinSparkle updates installed copies only).
+#              -NoModel leaves the model out (quick local runs).
+#   all        payload, installer and portable (default).
 # Needs the Swift for Windows toolchain, the .NET 10 SDK and Inno Setup 6.3+ or 7
 # (ISCC.exe on PATH, in Program Files, or set OP_ISCC).
 param(
     [Parameter(Mandatory)][string]$Version,
     [ValidateSet("x64", "ARM64")][string]$Arch = "x64",
-    [ValidateSet("all", "payload", "installer")][string]$Step = "all",
-    [switch]$SkipTests
+    [ValidateSet("all", "payload", "installer", "portable")][string]$Step = "all",
+    [switch]$SkipTests,
+    [switch]$NoModel
 )
 $ErrorActionPreference = "Stop"
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must be X.Y.Z, got $Version" }
@@ -131,4 +137,48 @@ if ($Step -in "all", "installer") {
     $lines = @(if (Test-Path $sums) { Get-Content $sums | Where-Object { $_ -notmatch [regex]::Escape(" $name.exe") + '$' } })
     ($lines + "$hash  $name.exe") | Set-Content $sums
     Write-Host "Built $setup ($([Math]::Round((Get-Item $setup).Length / 1MB, 1)) MB, sha256 $hash, signing: $mode)"
+}
+
+if ($Step -in "all", "portable") {
+    if (-not (Test-Path (Join-Path $payload "OpWin.exe"))) { throw "No staged app at $payload (run -Step payload first)" }
+    $portable = Join-Path $root "out\portable-$Arch\$($config.AppName)"
+    Remove-Item (Split-Path $portable) -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $portable | Out-Null
+    Copy-Item (Join-Path $payload "*") $portable -Recurse -Force
+    # The updater replaces an installed copy by running a new Setup.exe; a portable folder has none.
+    Remove-Item (Join-Path $portable "updater.json") -ErrorAction SilentlyContinue
+    if (-not $NoModel -and $config.BundledModel) {
+        $model = Join-Path $portable "Models\$($config.BundledModel)"
+        python -I (Join-Path $repo "scripts\fetch_bundled_model.py") $config.BundledModel --out (Join-Path $repo "vendor\models\$($config.BundledModel)")
+        if ($LASTEXITCODE -ne 0) { throw "fetching the bundled model $($config.BundledModel) failed" }
+        New-Item -ItemType Directory -Force $model | Out-Null
+        Copy-Item (Join-Path $repo "vendor\models\$($config.BundledModel)\*") $model -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force $release | Out-Null
+    $name = "$($config.AppName)-$Version-$Arch"
+    $zip = Join-Path $release "$name.zip"
+    Remove-Item $zip -ErrorAction SilentlyContinue
+    # The zip holds the <AppName> folder. Model weights are stored (deflate gains nothing and
+    # would grow them slightly); everything else gets the strongest deflate, to stay under 2 GiB.
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $base = Split-Path $portable
+        foreach ($file in Get-ChildItem $portable -Recurse -File) {
+            $entry = $file.FullName.Substring($base.Length + 1).Replace('\', '/')
+            $level = if ($file.Extension -in ".gguf", ".safetensors") { [IO.Compression.CompressionLevel]::NoCompression }
+                     else { [IO.Compression.CompressionLevel]::SmallestSize }
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry, $level)
+        }
+    } finally {
+        $archive.Dispose()
+    }
+    $size = (Get-Item $zip).Length
+    # GitHub refuses release files of 2 GiB or more; keep a margin.
+    if ($size -ge 2GB - 4MB) { throw "$name.zip is $([Math]::Round($size / 1GB, 2)) GiB: over GitHub's 2 GiB release-file cap" }
+    $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+    $sums = Join-Path $release "SHA256SUMS.txt"
+    $lines = @(if (Test-Path $sums) { Get-Content $sums | Where-Object { $_ -notmatch [regex]::Escape(" $name.zip") + '$' } })
+    ($lines + "$hash  $name.zip") | Set-Content $sums
+    Write-Host "Built $zip ($([Math]::Round($size / 1MB, 1)) MB, sha256 $hash)"
 }

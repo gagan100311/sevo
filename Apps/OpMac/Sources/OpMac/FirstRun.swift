@@ -62,6 +62,11 @@ struct FirstRunView: View {
     var model: ModelCatalogue.Model? { center.catalogue?.defaultModel }
     var state: NetworkCenter.DownloadState? { model.flatMap { center.downloads[$0.id] } }
     var installed: Bool { model.map { center.isInstalled($0) && state?.running != true } ?? false }
+    /// Another model is ready, such as the one the full DMG ships: Sevo works now and the default
+    /// model is an optional upgrade.
+    var otherModelReady: Bool {
+        center.catalogue?.models.contains { $0.id != model?.id && center.isInstalled($0) } ?? false
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -73,7 +78,17 @@ struct FirstRunView: View {
                 }
             }
 
-            step(1, "Download the model") { modelCard }
+            if otherModelReady && !installed {
+                step(1, "Your model is ready") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Sevo came with a model that plans tasks and answers questions on this Mac, with nothing to download. For better results you can download the larger default model now or later in Settings > Models.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        modelCard
+                    }
+                }
+            } else {
+                step(1, "Download the model") { modelCard }
+            }
             step(2, "Open the Quick Panel") {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Press Option+Space anywhere, type what you need, then press Return.")
@@ -85,7 +100,7 @@ struct FirstRunView: View {
             HStack {
                 Text("You can download models later in Settings > Models.").font(.footnote).foregroundStyle(.secondary)
                 Spacer()
-                if installed {
+                if installed || otherModelReady {
                     Button("Done", action: onFinish).keyboardShortcut(.defaultAction)
                 } else {
                     Button("Skip for Now", action: onFinish)

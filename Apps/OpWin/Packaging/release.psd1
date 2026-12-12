@@ -30,4 +30,9 @@
     # EdDSA public key of the update signatures: the same key as the Mac's Sparkle feed
     # (OP_SPARKLE_PUBLIC_KEY in Apps/OpMac/Packaging/release.env; package.ps1 checks they match).
     UpdateKey    = "0sgrBjFAkidN1bRkYgFoUSkr7touJfQVuLwPtTxPclY="
+
+    # Model shipped inside the full installer (decided 2026-12-12): a catalogue id. SmolLM3-3B is
+    # the largest pinned model that keeps Setup.exe under GitHub's 2 GiB release-file cap.
+    # Must match OP_BUNDLED_MODEL in Apps/OpMac/Packaging/release.env (same model, its MLX build).
+    BundledModel = "smollm3-3b-q4km"
 }
