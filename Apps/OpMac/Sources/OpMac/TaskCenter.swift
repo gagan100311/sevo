@@ -103,7 +103,8 @@ final class TaskCenter: ObservableObject {
             try? await store.updateStatus(taskId: taskId, to: failed ? .failed : .succeeded, at: Date().timeIntervalSince1970)
             VoiceCenter.shared.finished(answer: failed ? nil : outcome.answer, failed: failed)
             if let run = current, run.id == taskId, run.inPanel {
-                if let answer = Self.panelAnswer(outcome, run: run), QuickPanelController.shared.isShowingTask {
+                if let answer = Self.panelAnswer(outcome, run: run),
+                   QuickPanelController.shared.isShowingTask || QuickPanelController.shared.waitingForTask {
                     QuickPanelController.shared.showTaskAnswer(answer, sources: KnowledgeCitations.sources(
                         steps: outcome.steps.filter { $0.status == .ran }.map { ($0.tool, $0.output) }, answer: answer), folder: folder)
                 } else {

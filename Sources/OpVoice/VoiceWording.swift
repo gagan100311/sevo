@@ -14,7 +14,7 @@ public enum VoiceWording {
     /// Hold-to-talk before the speech model is downloaded.
     public static let needsModel = "Voice needs its speech model first. You can download it in Settings, under Voice."
     /// The first hold: the system is asking for microphone access.
-    public static let allowMic = "Allow the microphone, then hold the shortcut again."
+    public static let allowMic = "Allow the microphone in the macOS prompt. Listening starts once you do."
     /// Spoken when a task finished without a written answer.
     public static let done = "Done. The details are in the task window."
     public static let failed = "That didn't work. The task window says why."

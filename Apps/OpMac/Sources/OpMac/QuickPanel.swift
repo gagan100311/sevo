@@ -62,6 +62,11 @@ final class QuickPanelController {
     var isVisible: Bool { panel?.isVisible ?? false }
     /// Still showing "Thinking…" for a task (not closed, not typed over).
     var isShowingTask: Bool { isVisible && sourcesView?.isHidden == false }
+    /// A task asked from the panel is still working: losing focus (a macOS permission prompt,
+    /// say) must not close the panel, or the answer would have nowhere to go.
+    private(set) var waitingForTask = false
+    /// Set while a macOS prompt the panel opened (the microphone) is up.
+    var holdOpen = false
 
     func prepare(model: AppModel) {
         self.model = model
@@ -219,7 +224,7 @@ final class QuickPanelController {
 
         panel.contentView = root
         panel.onResignKey = { [weak self] in
-            guard let self, self.isVisible, self.openStartedAt == nil else { return }
+            guard let self, self.isVisible, self.openStartedAt == nil, !self.waitingForTask, !self.holdOpen else { return }
             self.hide()
         }
         panel.onScopeShortcut = { [weak self] index in
@@ -310,7 +315,14 @@ final class QuickPanelController {
         }
     }
 
+    /// Takes focus back after a macOS prompt, without moving the panel or clearing it.
+    func refocus() {
+        guard let panel, panel.isVisible else { return }
+        panel.makeKeyAndOrderFront(nil)
+    }
+
     func hide() {
+        waitingForTask = false
         panel?.orderOut(nil)
         clearAnswer()
     }
@@ -348,6 +360,7 @@ final class QuickPanelController {
             showSources()
             sourcesView?.showMessage("Thinking\u{2026}", detail: value)
             hintLabel?.stringValue = "Working on this Mac \u{00B7} Esc to close (a task that changes files opens its own window)"
+            waitingForTask = true
             TaskCenter.shared.run(value, inputMode: inputMode, inPanel: true)
             return
         }
@@ -417,6 +430,7 @@ final class QuickPanelController {
     /// A task's answer from the Quick Panel, with the files it came from.
     func showTaskAnswer(_ text: String, sources: [KnowledgeCitations.Source], folder: URL) {
         guard let sourcesView else { return }
+        waitingForTask = false
         showSources()
         let files = sources.map { s in
             (label: s.label, url: s.path.hasPrefix("/") ? URL(fileURLWithPath: s.path) : folder.appendingPathComponent(s.path))
@@ -432,6 +446,7 @@ final class QuickPanelController {
 
     /// The task needs its window (a change, a confirmation, an error): the panel steps aside.
     func taskMovedToWindow() {
+        waitingForTask = false
         guard isVisible, let sourcesView, !sourcesView.isHidden else { return }
         textView?.string = ""
         scope = nil
