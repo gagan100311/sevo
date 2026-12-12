@@ -341,7 +341,9 @@ struct ConfirmationCardView: View {
                       systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
-            Text(card.record.recoveryClass == .irreversible ? Voice.irreversibleNotice : "You can undo this from the result.")
+            Text(card.record.recoveryClass == .irreversible ? Voice.irreversibleNotice
+                 : center.current?.readOnlyTools.contains(card.tool) == true ? "This only reads. Nothing is changed."
+                 : "You can undo this from the result.")
                 .font(.callout).foregroundStyle(card.record.recoveryClass == .irreversible ? .red : .secondary)
             HStack {
                 Spacer()

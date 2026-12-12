@@ -347,6 +347,12 @@ final class QuickPanelController {
             hide()
             return
         }
+        // The clock, opening an app, live information: answered here, never planned.
+        if let quick = QuickActions.answer(value) {
+            show(answer: quick)
+            VoiceCenter.shared.finished(answer: quick)
+            return
+        }
         // With a model installed, anything the deterministic router can't answer is planned (M6).
         // A plain answer (the task only read) shows here with its sources; a task that changes
         // files or needs a confirmation moves to the task window.

@@ -117,7 +117,10 @@ public struct RiskEngine: Sendable {
             apply("R007", .consequential, Escalation(.untrustedControlArgument, argument: name, sources: argument.sourceRefs))
         }
 
-        if step.addedBy.contains(where: { !$0.isTrusted }) || step.addedAfterPlanFixed == true {
+        // Searching Sevo's own index opens no file and changes nothing; its results are untrusted
+        // like any read. Late file reads still ask (R008 kept by owner decision 2026-12-11).
+        let indexSearch = tool.category == .knowledge && tool.effect == .read && tool.permissions == [.fileRead]
+        if !indexSearch, step.addedBy.contains(where: { !$0.isTrusted }) || step.addedAfterPlanFixed == true {
             apply("R008", .consequential, Escalation(.untrustedAddedStep))
         }
 

@@ -118,6 +118,8 @@ public actor TaskSession {
         return matches.isEmpty
     }
 
+    static let cannotDoThat = "I can't do that yet. Sevo can answer questions and work with files in your task folder."
+
     /// The first plan, a turn after reads, and one more after reads that turn proposed.
     public static let maxModelTurns = 3
     /// Longest tool result text shown to the model, per step.
@@ -195,6 +197,12 @@ public actor TaskSession {
             outcome.steps = firstReports
             first.answer = nil
             outcome.answer = nil
+        }
+
+        // Nothing planned and nothing said: say so, rather than an empty result.
+        if outcome.deterministic == nil, provider != nil, first.calls.isEmpty, (first.answer ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
+            outcome.answer = Self.cannotDoThat
+            return outcome
         }
 
         // Second turn: the first only read, and did not answer. A second turn that again only

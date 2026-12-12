@@ -157,6 +157,13 @@ final class TaskSessionTests: XCTestCase {
         XCTAssertNotEqual(outcome.answer, "The meeting is on Thursday at 3:30 PM.")  // 3:30 is not in notes.txt
     }
 
+    func testAnEmptyPlanSaysItCannotDoThat() async throws {
+        let planner = FakePlanner([#"{"calls":[]}"#])
+        let outcome = try await session(planner).run("launch calendar") { _ in .decline }
+        XCTAssertEqual(outcome.answer, TaskSession.cannotDoThat)
+        XCTAssertTrue(outcome.steps.isEmpty)
+    }
+
     func testPromptUsesTheSharedContract() async throws {
         let p = try await session(nil).prompt(for: "tidy up")
         XCTAssertTrue(p.hasPrefix(PlannerContract.instructions))
