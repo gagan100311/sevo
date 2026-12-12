@@ -100,6 +100,16 @@ final class VoiceSessionTests: XCTestCase {
         XCTAssertEqual(s.handle(.tick(atMs: 10_050)), [])
     }
 
+    /// Gagan's test: while a task ran the mic looked off. Listening must show, and the transcript
+    /// becomes a new request (the app queues it behind the running task).
+    func testMicWhileWorkingShowsListeningAndSubmits() {
+        var s = VoiceSession()
+        s.typedRequestStarted()
+        XCTAssertEqual(s.handle(.micClicked(atMs: 0)), [.openPanel(listening: true), .startCapture])
+        XCTAssertEqual(s.handle(.micClicked(atMs: 2_000)), [.stopCapture(send: true)])
+        XCTAssertEqual(s.handle(.transcribed("Rotate scan.pdf 90 degrees.")), [.submitRequest("Rotate scan.pdf 90 degrees")])
+    }
+
     /// Gagan's test: the panel opened listening, he typed instead, and the mic stayed open.
     func testTypingClosesAnOpenMicrophone() {
         var s = VoiceSession()

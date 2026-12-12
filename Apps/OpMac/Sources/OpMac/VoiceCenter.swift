@@ -97,6 +97,11 @@ final class VoiceCenter: ObservableObject {
         }
     }
 
+    /// A request was queued behind a running task. Said aloud when it was spoken.
+    func queued(spoken: Bool) {
+        if spoken, replyAloud != .never { speaker.speak(VoiceWording.queued) }
+    }
+
     func typedRequestStarted() {
         for effect in session.typedRequestStarted() { perform(effect) }
         listening = false
