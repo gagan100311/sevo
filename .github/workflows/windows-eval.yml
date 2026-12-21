@@ -44,7 +44,7 @@ jobs:
     env:
       OP_MODELS_DIR: ${{ github.workspace }}\..\models
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: sevo  # SwiftPM path dependencies use the folder name
       - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
@@ -52,7 +52,7 @@ jobs:
           branch: swift-6.2.4-release
           tag: 6.2.4-RELEASE
       - name: Cached llama.cpp Windows build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: sevo/vendor/llama
           key: llama-win-x64-${{ hashFiles('sevo/scripts/fetch_llama_windows.py') }}
@@ -60,7 +60,7 @@ jobs:
         shell: pwsh
         run: if (-not (Test-Path sevo/vendor/llama/win-x64/lib/llama.lib)) { python -I sevo/scripts/fetch_llama_windows.py }
       - name: Cached model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}\..\models
           key: eval-model-${{ inputs.model || 'qwen3.5-4b-q4km' }}-${{ hashFiles('sevo/catalogue/models.v0.json') }}
@@ -97,7 +97,7 @@ jobs:
           "Model: $($model.FullName); tasks: $ids"
           .build/release/op-eval.exe run --runtime llama.cpp --model $model.FullName --out "runs/shard-$env:SHARD.json" --repo ../.. --tasks $ids
           if ($LASTEXITCODE -ne 0) { throw ("op-eval failed with exit code 0x{0:X8}" -f $LASTEXITCODE) }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: eval-shard-${{ matrix.shard }}
           path: sevo/Tools/OpEval/runs/
@@ -109,7 +109,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: sevo
       - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
@@ -117,7 +117,7 @@ jobs:
           branch: swift-6.2.4-release
           tag: 6.2.4-RELEASE
       - name: Cached llama.cpp Windows build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: sevo/vendor/llama
           key: llama-win-x64-${{ hashFiles('sevo/scripts/fetch_llama_windows.py') }}
@@ -126,7 +126,7 @@ jobs:
         run: |
           if (-not (Test-Path sevo/vendor/llama/win-x64/lib/llama.lib)) { python -I sevo/scripts/fetch_llama_windows.py }
           python -I sevo/scripts/fetch_pdfium.py win-x64
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: eval-shard-*
           path: shards
@@ -145,7 +145,7 @@ jobs:
           .build/release/op-eval.exe report --runs runs --json "out/windows-eval-$date.json" --md "out/windows-eval-$date.md" --repo ../.. --title "Windows eval (GitHub runner, CPU), $date"
           if ($LASTEXITCODE -ne 0) { throw "report failed" }
           Get-Content "out/windows-eval-$date.md"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-eval-report
           path: sevo/Tools/OpEval/out/

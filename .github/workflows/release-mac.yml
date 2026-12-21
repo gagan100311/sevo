@@ -45,7 +45,7 @@ jobs:
     env:
       HAS_SIGNING: ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 != '' && secrets.APPLE_NOTARY_KEY_P8_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # CFBundleVersion is the commit count
 
@@ -120,7 +120,7 @@ jobs:
       # The model the full DMG ships (OP_BUNDLED_MODEL in release.env, ~1.75 GB from Hugging Face,
       # SHA-256 checked by fetch_bundled_model.py), cached so each run downloads it once.
       - name: Cached bundled model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/models
           key: bundled-model-mac-${{ hashFiles('catalogue/models.v0.json', 'Apps/OpMac/Packaging/release.env') }}
@@ -161,7 +161,7 @@ jobs:
           rm -f "$RUNNER_TEMP/sparkle-ed-key"
 
       - name: Keep the files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mac-${{ env.OP_VERSION }}-${{ steps.mode.outputs.signed == 'true' && 'signed' || 'dry-run' }}
           path: |
